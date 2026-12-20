@@ -22,6 +22,17 @@
 
 	const importedIds = $derived(new Set(((page.data.imported as Recipe[]) ?? []).map(r => r.id)));
 	let confirmingId = $state<string | null>(null);
+	let regeneratingId = $state<string | null>(null);
+
+	async function regenerateRecipe(id: string) {
+		regeneratingId = id;
+		try {
+			const res = await fetch(`/api/recipes/${id}/regenerate`, { method: 'POST' });
+			if (res.ok) await invalidateAll();
+		} finally {
+			regeneratingId = null;
+		}
+	}
 
 	async function deleteRecipe(id: string) {
 		const res = await fetch(`/api/recipes/${id}`, { method: 'DELETE' });
@@ -157,11 +168,21 @@
 							<span class="whitespace-nowrap">Serves {recipe.serves}</span>
 						</div>
 					</div>
-					<svg class="h-4 w-4 flex-shrink-0 text-[var(--color-line)] transition-colors group-hover:text-[var(--color-accent)] {importedIds.has(recipe.id) ? 'mr-9' : ''}" viewBox="0 0 20 20" fill="none">
+					<svg class="h-4 w-4 flex-shrink-0 text-[var(--color-line)] transition-colors group-hover:text-[var(--color-accent)] {importedIds.has(recipe.id) ? 'mr-[5.5rem]' : ''}" viewBox="0 0 20 20" fill="none">
 						<path d="M7 5l5 5-5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
 					</svg>
 				</a>
 				{#if importedIds.has(recipe.id)}
+					<button
+						onclick={() => regenerateRecipe(recipe.id)}
+						disabled={regeneratingId !== null}
+						aria-label="Regenerate {recipe.title}"
+						class="absolute right-12 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full text-[var(--color-muted)] transition-colors hover:bg-[var(--color-soft)] hover:text-[var(--color-accent)] disabled:opacity-40"
+					>
+						<svg class="h-4 w-4 {regeneratingId === recipe.id ? 'animate-spin' : ''}" viewBox="0 0 16 16" fill="none">
+							<path d="M13 8a5 5 0 1 1-1.5-3.5M13 2.5V5h-2.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+						</svg>
+					</button>
 					<button
 						onclick={() => confirmingId = recipe.id}
 						aria-label="Delete {recipe.title}"
