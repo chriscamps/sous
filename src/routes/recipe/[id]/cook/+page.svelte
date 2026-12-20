@@ -206,6 +206,7 @@
 				stepId,
 				action: item.step.action ?? 'prep',
 				goal,
+				makes: item.step.makes ?? null,
 				instructions,
 				notes: item.step.note ? [item.step.note] : [],
 				timer: item.step.timer ?? null,
@@ -227,6 +228,7 @@
 			stepId,
 			action: item.steps[0].action ?? 'prep',
 			goal,
+			makes: item.steps.find(st => st.makes)?.makes ?? null,
 			instructions,
 			notes,
 			timer,
@@ -256,6 +258,26 @@
 			lastIndex = pattern.lastIndex;
 		}
 		if (lastIndex < text.length) tokens.push({ type: 'text', value: text.slice(lastIndex) });
+		return tidyAroundPills(tokens);
+	}
+
+	const LEADING_AMOUNT = /(?:\b(?:half|all|quarter)\s+(?:of\s+)?(?:the\s+)?|\b\d+(?:[.,]\d+)?\s*(?:ml|g|kg|l|tbsp|tsp|cups?)\s+(?:of\s+)?(?:the\s+)?)$/i;
+
+	function tidyAroundPills(tokens: Token[]): Token[] {
+		for (let i = 0; i < tokens.length; i++) {
+			const t = tokens[i];
+			if (t.type !== 'ref') continue;
+			const prev = tokens[i - 1];
+			if (prev?.type === 'text') prev.value = prev.value.replace(LEADING_AMOUNT, '');
+			const next = tokens[i + 1];
+			if (next?.type === 'text') {
+				const label = t.ref.inline ?? `${t.ref.qty} ${t.ref.name}`;
+				const last = label.trim().split(/\s+/).pop()!.replace(/[.,;:]+$/, '');
+				const escaped = last.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+				next.value = next.value.replace(new RegExp(`^\\s*${escaped}(?![\\p{L}])`, 'iu'), '');
+				if (next.value && !/^[\s,.;:!?)]/.test(next.value)) next.value = ' ' + next.value;
+			}
+		}
 		return tokens;
 	}
 
@@ -266,7 +288,8 @@
 		return 'missing-sub';
 	}
 
-	function pillStyle(status: 'ok' | 'missing-sub' | 'missing-gap') {
+	function pillStyle(status: 'ok' | 'missing-sub' | 'missing-gap', ref?: StepRef) {
+		if (ref?.mix) return 'background-color: color-mix(in srgb, var(--color-mix) 12%, transparent); color: var(--color-mix)';
 		if (status === 'missing-gap') return 'background-color: color-mix(in srgb, var(--color-red) 12%, transparent); color: var(--color-red)';
 		if (status === 'missing-sub') return 'background-color: color-mix(in srgb, var(--color-amber) 12%, transparent); color: var(--color-amber)';
 		return 'background-color: color-mix(in srgb, var(--color-accent) 10%, transparent); color: var(--color-accent)';
@@ -417,7 +440,9 @@
 				</div>
 
 				<!-- Goal — de-emphasised context -->
-				{#if content.goal}
+				{#if content.makes}
+				<p class="mb-3 text-[13px] font-semibold tracking-[.01em]" style="color: var(--color-mix)">{content.goal ?? 'Making'} · set aside {content.makes} for later</p>
+				{:else if content.goal}
 				<p class="mb-3 text-[13px] font-semibold tracking-[.01em]" style="color: var(--color-muted)">{content.goal}</p>
 				{/if}
 
@@ -428,7 +453,7 @@
 				{@const bigSize = !content.goal && rest.length === 0 ? '28px' : '22px'}
 				<p class="mb-4 font-semibold leading-[1.25]" style="font-size: {bigSize}; color: var(--color-ink); overflow-wrap: break-word">
 					{#each tokenize(first.text, first.refs, first.removedIds) as token}
-						{#if token.type === 'text'}{token.value}{:else if token.removed}{:else}<span class="pill" style={pillStyle(token.status)}>{scaleQty(token.ref.inline ?? `${token.ref.qty} ${token.ref.name.toLowerCase()}`)}</span>{/if}
+						{#if token.type === 'text'}{token.value}{:else if token.removed}{:else}<span class="pill" style={pillStyle(token.status, token.ref)}>{token.ref.mix ? (token.ref.inline ?? token.ref.name.toLowerCase()) : scaleQty(token.ref.inline ?? `${token.ref.qty} ${token.ref.name.toLowerCase()}`)}</span>{/if}
 					{/each}
 				</p>
 
@@ -440,7 +465,7 @@
 						<span class="mt-[8px] h-[4px] w-[4px] flex-shrink-0 rounded-full" style="background-color: var(--color-accent); opacity: 0.4"></span>
 						<span>
 							{#each tokenize(instr.text, instr.refs, instr.removedIds) as token}
-								{#if token.type === 'text'}{token.value}{:else if token.removed}{:else}<span class="pill" style={pillStyle(token.status)}>{scaleQty(token.ref.inline ?? `${token.ref.qty} ${token.ref.name.toLowerCase()}`)}</span>{/if}
+								{#if token.type === 'text'}{token.value}{:else if token.removed}{:else}<span class="pill" style={pillStyle(token.status, token.ref)}>{token.ref.mix ? (token.ref.inline ?? token.ref.name.toLowerCase()) : scaleQty(token.ref.inline ?? `${token.ref.qty} ${token.ref.name.toLowerCase()}`)}</span>{/if}
 							{/each}
 						</span>
 					</li>

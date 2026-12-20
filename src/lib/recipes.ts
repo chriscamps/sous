@@ -2,6 +2,7 @@ export interface StepRef {
 	name: string;
 	qty: string;
 	ingredientId?: string;
+	mix?: boolean; // intermediate mix made in an earlier step (not a shopping-list ingredient)
 	inline?: string; // text to show when {ingredientId} token appears in instructions
 }
 
@@ -16,6 +17,7 @@ export interface StepAdaptation {
 export interface Step {
 	id: string;
 	text?: string; // fallback for simple steps (supports {ingredientId} tokens)
+	makes?: string; // name of the intermediate mix this step produces, e.g. "aromatic purée"
 	goal?: string; // headline: what this step achieves
 	instructions?: string[]; // bullet points (each supports {ingredientId} tokens)
 	note?: string; // tip or additional context

@@ -28,6 +28,7 @@ interface StepRef {
   ingredientId: string; // matches an ingredient's id field
   name: string;         // ingredient display name
   qty: string;          // quantity used in this step specifically
+  mix?: boolean;        // true only when this refers to an intermediate mix made in an earlier step (see rules); then qty is "" and name is the mix's short name
 }
 
 interface Step {
@@ -37,6 +38,7 @@ interface Step {
   note?: string;        // optional tip or context
   action?: 'prep' | 'mix' | 'cook' | 'add' | 'boil' | 'rest' | 'serve';
   timer?: number;       // seconds, only if the step has a specific wait time
+  makes?: string;       // only on a step that produces an intermediate mix (purée, sauce, dough, marinade) used in a later step: its short lowercase name, e.g. "aromatic purée"
   refs?: StepRef[];     // all ingredients used in this step — one entry per {ingredientId} token used
   essential?: boolean;  // false for finishing/garnish/optional plating steps; omit or true for all core cooking steps
 }
@@ -67,6 +69,8 @@ Rules:
 - For refs: include every ingredient actively used in a step; the qty in refs is the amount used in THAT step specifically
 - For {ingredientId} tokens: use them when naming an ingredient in an instruction sentence, e.g. "Cook the {pancetta} until crisp" — not every mention, just where an ingredient is introduced or first used in that step
 - Every {ingredientId} used in instructions MUST have a matching entry in refs
+- The pill shown for an {ingredientId} token already displays the quantity from refs (e.g. "half a piece of ginger", "100ml water"). So in instruction text never write amounts, fractions or words like "half the", "all the", "100ml" right before or after a token. Write "Put the {ginger}, {onion} and {garlic} in a food processor with the {water}", not "Put half the {ginger} ... with 100ml {water}". Do not repeat the ingredient name after a token (not "{ginger} ginger")
+- Mixes, purées, sauces, doughs or marinades made in one step and used in a later step are NOT shopping-list ingredients: never add them to the ingredients list. Give the step that makes it "makes": "<short lowercase name>" (e.g. "aromatic purée"), and make its goal say it is being prepared for later (e.g. "Make aromatic purée"). In the later step use an {id} token for it, with id "mix-<name>", and a refs entry {"ingredientId": "mix-<name>", "name": "<same short name>", "qty": "", "mix": true}. Write the later sentence naturally around the token without repeating the word, e.g. "Tip the {mix-aromatic-puree} into a deep sauté pan"
 - STEP ORDER (the reader is a novice cook who prepares everything before cooking, "mise en place"):
   1. "Start first" steps, only if the recipe has a slow task that must begin before the prep (preheating the oven, putting a roast in, soaking, bringing something to room temperature, starting a long marinade). Usually there are none, or one.
   2. Then ALL preparation steps, grouped together, with action "prep". Create a prep step for every ingredient that needs work before cooking, whether the list says so (diced, chopped, sliced, minced, grated, peeled, trimmed, crushed, cubed, etc.) or it is simply implied: onions, garlic, ginger, shallots and root vegetables need peeling; vegetables and herbs need washing; peppers need deseeding; mushrooms need wiping; stalks and tough ends need trimming. Assume nothing is already peeled, washed or trimmed. Never tell the cook to put unpeeled onion, garlic or ginger into a blender or pan. This applies even if the original instructions never mention it. Combine similar work into one step (e.g. "Chop the vegetables" covering the onion, carrot and celery), but give meat/fish their own step. Also include prep that the original instructions do in the middle of cooking (e.g. "meanwhile, chop the parsley") — move it up here. Each prep step uses refs with the quantity.
