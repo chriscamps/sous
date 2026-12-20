@@ -10,12 +10,6 @@
 		return m > 0 ? `${h} hr ${m} min` : `${h} hr`;
 	}
 
-	const difficultyLabel: Record<Recipe['difficulty'], string> = {
-		easy: 'Easy',
-		medium: 'Medium',
-		involved: 'Involved'
-	};
-
 	const levelLabels = ['Simple', 'Standard', 'Premium'] as const;
 
 	const allRecipes = $derived([...RECIPES, ...((page.data.imported as Recipe[]) ?? [])]);
@@ -150,9 +144,6 @@
 							<h2 class="truncate text-[16px] font-bold tracking-[-0.02em] text-[var(--color-ink)]">
 								{recipe.title}
 							</h2>
-							<span class="flex-shrink-0 text-[12px] text-[var(--color-muted)]">
-								{difficultyLabel[recipe.difficulty]}
-							</span>
 						</div>
 						<p class="mb-2 truncate text-[13px] text-[var(--color-muted)]">
 							{recipe.subtitle}

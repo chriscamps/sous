@@ -7,7 +7,10 @@
 		(page.url.searchParams.get('level') ?? 'standard') as 'simple' | 'standard' | 'premium'
 	);
 	const levelLabel = $derived(level.charAt(0).toUpperCase() + level.slice(1));
-	const ingredients = $derived(recipe?.ingredients?.[level] ?? []);
+	// Optional/essential flags are only trusted for hand-checked recipes (those with levels)
+	const ingredients = $derived(
+		(recipe?.ingredients?.[level] ?? []).map(i => recipe?.levels ? i : { ...i, essential: true })
+	);
 
 	// Serving size scaling
 	let serves = $state(0); // 0 = unset, will be initialised from recipe
