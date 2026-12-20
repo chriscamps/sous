@@ -22,3 +22,11 @@ export function upsertImported(recipe: Recipe): Recipe[] {
 	writeImported(updated);
 	return updated;
 }
+
+export function deleteImported(id: string): boolean {
+	const existing = readImported();
+	const updated = existing.filter(r => r.id !== id);
+	if (updated.length === existing.length) return false;
+	writeImported(updated);
+	return true;
+}

@@ -20,6 +20,15 @@
 
 	const allRecipes = $derived([...RECIPES, ...((page.data.imported as Recipe[]) ?? [])]);
 
+	const importedIds = $derived(new Set(((page.data.imported as Recipe[]) ?? []).map(r => r.id)));
+	let confirmingId = $state<string | null>(null);
+
+	async function deleteRecipe(id: string) {
+		const res = await fetch(`/api/recipes/${id}`, { method: 'DELETE' });
+		confirmingId = null;
+		if (res.ok) await invalidateAll();
+	}
+
 	// Sheet state
 	let sheetOpen = $state(false);
 	let importMode = $state<'url' | 'paste'>('url');
@@ -117,6 +126,7 @@
 		<!-- Recipe cards -->
 		<div class="mb-4 flex flex-col gap-3">
 			{#each allRecipes as recipe}
+				<div class="relative">
 				<a
 					href="/recipe/{recipe.id}"
 					class="group flex items-center gap-4 rounded-[16px] border border-[var(--color-line)] bg-[var(--color-card)] p-4 transition-all duration-150 hover:border-[var(--color-accent)] hover:shadow-[0_4px_24px_rgba(255,107,0,0.08)]"
@@ -147,10 +157,31 @@
 							<span class="whitespace-nowrap">Serves {recipe.serves}</span>
 						</div>
 					</div>
-					<svg class="h-4 w-4 flex-shrink-0 text-[var(--color-line)] transition-colors group-hover:text-[var(--color-accent)]" viewBox="0 0 20 20" fill="none">
+					<svg class="h-4 w-4 flex-shrink-0 text-[var(--color-line)] transition-colors group-hover:text-[var(--color-accent)] {importedIds.has(recipe.id) ? 'mr-9' : ''}" viewBox="0 0 20 20" fill="none">
 						<path d="M7 5l5 5-5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
 					</svg>
 				</a>
+				{#if importedIds.has(recipe.id)}
+					<button
+						onclick={() => confirmingId = recipe.id}
+						aria-label="Delete {recipe.title}"
+						class="absolute right-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full text-[var(--color-muted)] transition-colors hover:bg-[var(--color-soft)] hover:text-red-500"
+					>
+						<svg class="h-4 w-4" viewBox="0 0 16 16" fill="none">
+							<path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.5 8h6l.5-8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+						</svg>
+					</button>
+				{/if}
+				{#if confirmingId === recipe.id}
+					<div class="absolute inset-0 flex items-center justify-between gap-3 rounded-[16px] border border-red-300 bg-[var(--color-card)] px-5">
+						<span class="truncate text-[14px] font-semibold text-[var(--color-ink)]">Delete this recipe?</span>
+						<div class="flex flex-shrink-0 gap-2">
+							<button onclick={() => confirmingId = null} class="rounded-[10px] border border-[var(--color-line)] px-4 py-2 text-[13px] font-semibold text-[var(--color-muted)]">Cancel</button>
+							<button onclick={() => deleteRecipe(recipe.id)} class="rounded-[10px] bg-red-500 px-4 py-2 text-[13px] font-semibold text-white">Delete</button>
+						</div>
+					</div>
+				{/if}
+				</div>
 			{/each}
 		</div>
 
