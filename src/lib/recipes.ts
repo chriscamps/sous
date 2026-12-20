@@ -74,6 +74,7 @@ export interface Recipe {
 	levels?: Level[];
 	ingredients?: LevelIngredients;
 	steps?: LevelSteps;
+	source?: { url?: string; text: string }; // original recipe text, kept so the recipe can be regenerated
 }
 
 export const RECIPES: Recipe[] = [
