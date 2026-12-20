@@ -134,6 +134,12 @@ Rules:
 - For refs: include every ingredient actively used in a step; the qty in refs is the amount used in THAT step specifically
 - For {ingredientId} tokens: use them when naming an ingredient in an instruction sentence, e.g. "Cook the {pancetta} until crisp" — not every mention, just where an ingredient is introduced or first used in that step
 - Every {ingredientId} used in instructions MUST have a matching entry in refs
+- STEP ORDER (the reader is a novice cook who prepares everything before cooking, "mise en place"):
+  1. "Start first" steps, only if the recipe has a slow task that must begin before the prep (preheating the oven, putting a roast in, soaking, bringing something to room temperature, starting a long marinade). Usually there are none, or one.
+  2. Then ALL preparation steps, grouped together, with action "prep". Create a prep step for every ingredient whose list entry implies work before cooking (diced, chopped, sliced, minced, grated, peeled, trimmed, crushed, cubed, etc.), even if the original instructions never mention it. Combine similar work into one step (e.g. "Chop the vegetables" covering the onion, carrot and celery), but give meat/fish their own step. Also include prep that the original instructions do in the middle of cooking (e.g. "meanwhile, chop the parsley") — move it up here. Each prep step uses refs with the quantity.
+  3. Then the cooking steps, in order. Cooking steps must NOT repeat prep work; they refer to the ingredient as already prepared (e.g. "Brown the {beef}" not "Dice and brown the beef").
+  4. Finally serving/finishing steps.
+  Mark prep steps for garnish-only ingredients essential: false.
 - Return ONLY the raw JSON object — no markdown code fences, no explanation
 
 Recipe to convert:
@@ -148,7 +154,7 @@ ${recipeText}`;
 		},
 		body: JSON.stringify({
 			model: 'claude-haiku-4-5',
-			max_tokens: 4096,
+			max_tokens: 8192,
 			messages: [{ role: 'user', content: prompt }]
 		})
 	});

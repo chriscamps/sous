@@ -139,16 +139,19 @@
 
 		<!-- Header -->
 		<div class="mb-8">
-			<a href="/recipe/{recipe.id}" class="mb-6 inline-flex items-center gap-1.5 text-[13px] font-semibold text-[var(--color-muted)] transition-colors hover:text-[var(--color-ink)]">
+			<a href={recipe.levels ? `/recipe/${recipe.id}` : '/'} class="mb-6 inline-flex items-center gap-1.5 text-[13px] font-semibold text-[var(--color-muted)] transition-colors hover:text-[var(--color-ink)]">
 				<svg class="h-4 w-4" viewBox="0 0 16 16" fill="none">
 					<path d="M10 3L5 8l5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
 				</svg>
 				Back
 			</a>
-			<div class="flex items-start justify-between gap-4">
-				<div class="flex items-baseline gap-3 min-w-0">
-					<h1 class="text-[26px] font-bold tracking-[-0.025em] truncate">{recipe.title}</h1>
+			<h1 class="mb-3 text-[30px] font-bold leading-[1.05] tracking-[-0.03em]">Check ingredients</h1>
+			<div class="flex items-center justify-between gap-4">
+				<div class="flex items-center gap-2.5 min-w-0">
+					<p class="text-[15px] font-semibold leading-snug text-[var(--color-muted)]">{recipe.title}</p>
+					{#if recipe.levels}
 					<span class="flex-shrink-0 rounded-full bg-[var(--color-soft)] px-2.5 py-0.5 text-[12px] font-semibold tracking-[.04em] text-[var(--color-muted)]">{levelLabel}</span>
+					{/if}
 				</div>
 				<!-- Serves control -->
 				<div class="flex-shrink-0 flex items-center gap-1 rounded-[10px] border border-[var(--color-line)] bg-[var(--color-soft)] p-1">
