@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { scaleQty as scaleQtyShared, scaleQtyDetail } from '../../../../lib/scale';
 	import { page } from '$app/state';
 	import { RECIPES, type Recipe } from '../../../../lib/recipes.js';
 
@@ -23,33 +24,8 @@
 	}
 
 	// Quantity scaling utility
-	function fmt(n: number): string {
-		const fracs: [number, string][] = [
-			[0.25,'¼'],[0.33,'⅓'],[0.5,'½'],[0.67,'⅔'],[0.75,'¾'],
-			[1.25,'1¼'],[1.33,'1⅓'],[1.5,'1½'],[1.75,'1¾'],
-			[2.5,'2½'],[3.5,'3½'],[4.5,'4½'],
-		];
-		for (const [v, s] of fracs) if (Math.abs(n - v) < 0.09) return s;
-		if (n >= 100) return String(Math.round(n / 5) * 5);
-		if (n >= 10)  return String(Math.round(n));
-		if (n === Math.round(n)) return String(n);
-		return String(Math.round(n * 2) / 2); // nearest 0.5
-	}
-
-	function scaleQty(qty: string): string {
-		if (multiplier === 1) return qty;
-		// qualitative pass-through
-		if (/^(to\b|pinch|a\s|small\b|large\s+bunch)/i.test(qty.trim())) return qty;
-		// "2 × 400g cans"
-		const times = qty.match(/^(\d+(?:\.\d+)?)\s*[×x]\s*(.+)$/i);
-		if (times) return `${fmt(parseFloat(times[1]) * multiplier)} × ${times[2]}`;
-		// "2-3 tbsp" range
-		const range = qty.match(/^(\d+(?:\.\d+)?)\s*[-–]\s*(\d+(?:\.\d+)?)(.*)/);
-		if (range) return `${fmt(parseFloat(range[1]) * multiplier)}–${fmt(parseFloat(range[2]) * multiplier)}${range[3]}`;
-		// leading number, preserve spacing: "250g" vs "4 cloves"
-		const num = qty.match(/^(\d+(?:\.\d+)?)([ ]?)(.*)/);
-		if (num) return `${fmt(parseFloat(num[1]) * multiplier)}${num[2]}${num[3]}`;
-		return qty;
+	function scaleQty(qty: string, name = ''): string {
+		return scaleQtyShared(qty, multiplier, name);
 	}
 
 	let simplified = $state(false);
@@ -241,7 +217,7 @@
 
 					<span class="text-[13px] transition-opacity"
 						style="color: var(--color-muted); opacity: {itemMissing && !autoExcluded ? 0.35 : 1}">
-						{scaleQty(ing.qty)}
+						{scaleQty(ing.qty, ing.name)}{#if scaleQtyDetail(ing.qty, multiplier, ing.name).hint}<span class="block text-[11px] text-right" style="opacity: 0.7">{scaleQtyDetail(ing.qty, multiplier, ing.name).hint}</span>{/if}
 					</span>
 
 					<!-- Essential gap warning dot -->

@@ -1,0 +1,153 @@
+export interface Scaled {
+	text: string;
+	hint?: string;
+}
+
+const FRAC: Record<string, number> = { '¼': 0.25, '½': 0.5, '¾': 0.75, '⅓': 1 / 3, '⅔': 2 / 3 };
+const NUM = /^(\d+(?:\.\d+)?\s?[¼½¾⅓⅔]|\d+\s+\d\/\d|\d+\/\d+|[¼½¾⅓⅔]|\d+(?:\.\d+)?)/;
+const PACK = /\b(can|tin|jar|pack|packet|carton|bottle|tub|bag|block)s?\b/i;
+const HALVES = /onion|pepper|lemon|lime|avocado|aubergine|courgette|bunch|block|head\b/i;
+const QUALITATIVE = /^(to\b|pinch|a\s|handful|small\b|large\s+bunch|bunch)/i;
+const UNIT = /^(kg|g|ml|l|tbsp|tsp|tablespoons?|teaspoons?|cups?|oz|lb)\b/i;
+
+function parseNum(s: string): number {
+	let t = s.trim();
+	let total = 0;
+	const frac = t.match(/[¼½¾⅓⅔]$/);
+	if (frac) {
+		total += FRAC[frac[0]];
+		t = t.slice(0, -1).trim();
+	}
+	const mixed = t.match(/^(\d+)\s+(\d)\/(\d)$/);
+	if (mixed) return total + +mixed[1] + +mixed[2] / +mixed[3];
+	const simple = t.match(/^(\d+)\/(\d+)$/);
+	if (simple) return total + +simple[1] / +simple[2];
+	return total + (t ? parseFloat(t) : 0);
+}
+
+function fmt(n: number, step = 0.25): string {
+	const r = Math.round(n / step) * step;
+	const whole = Math.floor(r + 1e-9);
+	const f = Math.round((r - whole) * 4) / 4;
+	const sym = f === 0.25 ? '¼' : f === 0.5 ? '½' : f === 0.75 ? '¾' : '';
+	if (!whole && !sym) return '0';
+	return `${whole || ''}${sym}`;
+}
+
+function roundMetric(n: number): number {
+	if (n < 30) return Math.max(1, Math.round(n));
+	if (n <= 250) return Math.round(n / 5) * 5;
+	if (n <= 1000) return Math.round(n / 10) * 10;
+	return Math.round(n / 50) * 50;
+}
+
+function roundWhole(n: number, halves: boolean): number {
+	if (halves) return Math.max(0.5, Math.round(n * 2) / 2);
+	return Math.max(1, Math.round(n));
+}
+
+function roundPacks(n: number): { value: number; hint?: string } {
+	const value = Math.max(1, Math.floor(n + 0.5));
+	const diff = value - n;
+	if (diff >= 0.35) return { value, hint: 'a little extra is fine' };
+	if (diff <= -0.35) return { value, hint: 'a little less is fine' };
+	return { value };
+}
+
+function pluralisePack(rest: string, count: number): string {
+	return rest.replace(PACK, (_m, w: string) => (count === 1 ? w : `${w}s`));
+}
+
+const COUNTABLE = /^(egg|onion|shallot|pepper|clove|slice|carrot|tomato|potato|lemon|lime|thigh|breast|fillet|sausage|stick|sprig|chilli|courgette|apple|banana|leaf|rasher|steak|chop|bulb|bunch|aubergine|block)(e?s)?$/i;
+
+function pluraliseItem(rest: string, n: number): string {
+	const words = rest.split(' ');
+	for (let i = 0; i < Math.min(words.length, 3); i++) {
+		const m = words[i].match(/^([A-Za-z]+)([,;.]?)$/);
+		if (!m || !COUNTABLE.test(m[1])) continue;
+		const base = m[1].replace(/(es|s)$/i, (x) => (/^(tomato|potato|onion|chilli)/i.test(m[1]) && x === 'es' ? '' : x === 'es' ? 'e' : ''));
+		const root = /^(tomato|potato)e?s?$/i.test(m[1]) ? m[1].replace(/e?s$/i, '') : base || m[1];
+		words[i] = (n > 1 ? root + (/(o|ch|sh)$/i.test(root) ? 'es' : 's') : root) + m[2];
+		break;
+	}
+	return words.join(' ');
+}
+
+export function scaleQtyDetail(qty: string, m: number, name = ''): Scaled {
+	if (m === 1) return { text: qty };
+	const q = qty.trim();
+	if (QUALITATIVE.test(q)) return { text: qty };
+
+	const first = q.match(NUM);
+	if (!first) return { text: qty };
+	let after = q.slice(first[0].length);
+	let lo = parseNum(first[0]) * m;
+	let hi: number | null = null;
+
+	const times = after.match(/^\s*[×x]\s*(.+)$/i);
+	const range = after.match(/^\s*[-–]\s*(\d+(?:\.\d+)?)(.*)$/);
+	if (times) {
+		const rest = times[1];
+		if (PACK.test(rest)) {
+			const { value, hint } = roundPacks(lo);
+			return { text: `${value} × ${pluralisePack(rest, value)}`, hint };
+		}
+		return { text: `${roundWhole(lo, false)} × ${rest}` };
+	}
+	if (range) {
+		hi = parseFloat(range[1]) * m;
+		after = range[2];
+	}
+
+	const modifier = after.trimStart().match(/^(heaped|level|rounded)\s+/i);
+	const unit = after.trimStart().slice(modifier ? modifier[0].length : 0).match(UNIT);
+	const gap = after.startsWith(' ') ? ' ' : '';
+	const rest = after.trimStart().slice(modifier ? modifier[0].length : 0);
+	const modText = modifier ? modifier[0] : '';
+
+	if (unit) {
+		let u = unit[1];
+		const tail = rest.slice(unit[0].length);
+		let a = lo;
+		let b = hi;
+		if (/^(tbsp|tablespoons?)$/i.test(u) && a < 0.5) {
+			a *= 3;
+			if (b !== null) b *= 3;
+			u = 'tsp';
+		} else if (!modifier && /^(tsp|teaspoons?)$/i.test(u) && a >= 3) {
+			a /= 3;
+			if (b !== null) b /= 3;
+			u = 'tbsp';
+		}
+		if (/^(g|ml)$/i.test(u) && hi === null && PACK.test(tail) && !/^\s*\(/.test(tail)) {
+			const packs = roundPacks(lo / parseNum(first[0]));
+			const size = `${first[0]}${gap}${u}`;
+			return { text: packs.value === 1 ? `${size}${pluralisePack(tail, 1)}` : `${packs.value} × ${size}${pluralisePack(tail, packs.value)}`, hint: packs.hint };
+		}
+		const metric = /^(g|ml)$/i.test(u);
+		if (metric && a >= 1000 && b === null) {
+			const kg = Math.round((a / 1000) * 4) / 4;
+			return { text: `${fmt(kg)}${u === 'ml' ? ' litres' : `${gap}kg`}${tail}` };
+		}
+		const f = (n: number) => (metric ? String(roundMetric(n)) : fmt(n, n >= 1.75 ? 0.5 : 0.25));
+		const nums = b === null ? f(a) : `${f(a)}–${f(b)}`;
+		return { text: `${nums}${gap}${modText}${u}${tail}` };
+	}
+
+	if (/^\s?\(/.test(after) && !PACK.test(after)) return { text: qty };
+
+	if (PACK.test(rest) && hi === null) {
+		const { value, hint } = roundPacks(lo);
+		return { text: `${value} ${pluralisePack(rest, value)}`, hint };
+	}
+
+	const halves = HALVES.test(rest) || HALVES.test(name);
+	const nums =
+		hi === null ? fmt(roundWhole(lo, halves), 0.5) : `${fmt(roundWhole(lo, halves), 0.5)}–${fmt(roundWhole(hi, halves), 0.5)}`;
+	const count = hi ?? roundWhole(lo, halves);
+	return { text: `${nums}${gap}${pluraliseItem(rest, hi === null ? roundWhole(lo, halves) : count)}` };
+}
+
+export function scaleQty(qty: string, m: number, name = ''): string {
+	return scaleQtyDetail(qty, m, name).text;
+}

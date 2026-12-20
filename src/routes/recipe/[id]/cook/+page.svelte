@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { scaleQty as scaleQtyShared } from '../../../../lib/scale';
 	import { page } from '$app/state';
 	import { RECIPES, type Recipe } from '../../../../lib/recipes.js';
 	import type { StepRef, Step } from '../../../../lib/recipes.js';
@@ -16,29 +17,8 @@
 	const servesParam = $derived(parseInt(page.url.searchParams.get('serves') ?? '0', 10));
 	const multiplier = $derived(recipe && servesParam > 0 ? servesParam / recipe.serves : 1);
 
-	function fmt(n: number): string {
-		const fracs: [number, string][] = [
-			[0.25,'¼'],[0.33,'⅓'],[0.5,'½'],[0.67,'⅔'],[0.75,'¾'],
-			[1.25,'1¼'],[1.33,'1⅓'],[1.5,'1½'],[1.75,'1¾'],
-			[2.5,'2½'],[3.5,'3½'],[4.5,'4½'],
-		];
-		for (const [v, s] of fracs) if (Math.abs(n - v) < 0.09) return s;
-		if (n >= 100) return String(Math.round(n / 5) * 5);
-		if (n >= 10)  return String(Math.round(n));
-		if (n === Math.round(n)) return String(n);
-		return String(Math.round(n * 2) / 2);
-	}
-
 	function scaleQty(qty: string): string {
-		if (multiplier === 1) return qty;
-		if (/^(to\b|pinch|a\s|small\b|large\s+bunch)/i.test(qty.trim())) return qty;
-		const times = qty.match(/^(\d+(?:\.\d+)?)\s*[×x]\s*(.+)$/i);
-		if (times) return `${fmt(parseFloat(times[1]) * multiplier)} × ${times[2]}`;
-		const range = qty.match(/^(\d+(?:\.\d+)?)\s*[-–]\s*(\d+(?:\.\d+)?)(.*)/);
-		if (range) return `${fmt(parseFloat(range[1]) * multiplier)}–${fmt(parseFloat(range[2]) * multiplier)}${range[3]}`;
-		const num = qty.match(/^(\d+(?:\.\d+)?)([ ]?)(.*)/);
-		if (num) return `${fmt(parseFloat(num[1]) * multiplier)}${num[2]}${num[3]}`;
-		return qty;
+		return scaleQtyShared(qty, multiplier);
 	}
 
 	let currentIndex = $state(0);  // scroll-driven, for progress bar
