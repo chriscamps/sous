@@ -166,6 +166,28 @@
 		return result;
 	})());
 
+	const sectionOf = $derived.by(() => {
+		const out: number[] = [];
+		let n = -1, prev: string | undefined;
+		for (const item of displayItems) {
+			const name = (item.type === 'single' ? item.step : item.steps[0]).section;
+			if (name !== prev || n < 0) n++;
+			prev = name;
+			out.push(n);
+		}
+		return out;
+	});
+	const sections = $derived.by(() => {
+		if (!displayItems.length || !displayItems.every(it => (it.type === 'single' ? it.step : it.steps[0]).section)) return null;
+		const list: { name: string; start: number; count: number }[] = [];
+		displayItems.forEach((it, i) => {
+			const name = (it.type === 'single' ? it.step : it.steps[0]).section!;
+			if (sectionOf[i] === list.length) list.push({ name, start: i, count: 1 });
+			else list[list.length - 1].count++;
+		});
+		return list;
+	});
+
 	const currentItem = $derived(displayItems[currentIndex]);
 
 	function resolveStepAdaptations(step: Step) {
@@ -206,7 +228,7 @@
 				stepId,
 				action: item.step.action ?? 'prep',
 				goal,
-				makes: item.step.makes ?? null,
+				section: item.step.section ?? null,
 				instructions,
 				notes: item.step.note ? [item.step.note] : [],
 				timer: item.step.timer ?? null,
@@ -228,7 +250,7 @@
 			stepId,
 			action: item.steps[0].action ?? 'prep',
 			goal,
-			makes: item.steps.find(st => st.makes)?.makes ?? null,
+			section: item.steps[0].section ?? null,
 			instructions,
 			notes,
 			timer,
@@ -289,7 +311,7 @@
 	}
 
 	function pillStyle(status: 'ok' | 'missing-sub' | 'missing-gap', ref?: StepRef) {
-		if (ref?.mix) return 'background-color: color-mix(in srgb, var(--color-mix) 12%, transparent); color: var(--color-mix)';
+		if (ref?.mix) return 'background-color: var(--color-soft); color: var(--color-ink)';
 		if (status === 'missing-gap') return 'background-color: color-mix(in srgb, var(--color-red) 12%, transparent); color: var(--color-red)';
 		if (status === 'missing-sub') return 'background-color: color-mix(in srgb, var(--color-amber) 12%, transparent); color: var(--color-amber)';
 		return 'background-color: color-mix(in srgb, var(--color-accent) 10%, transparent); color: var(--color-accent)';
@@ -371,6 +393,22 @@
 					<path d="M12 5l-5 5 5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
 				</svg>
 			</a>
+			{#if sections}
+			<div class="flex flex-1 items-center gap-[5px]">
+				{#each sections as sec, si}
+				<button
+					onclick={() => scrollToCard(sec.start)}
+					class="py-2"
+					style="flex: {sec.count} 1 0; min-width: 0"
+					aria-label="Go to {sec.name}"
+				>
+					<div class="relative h-[3px] w-full overflow-hidden rounded-full" style="background-color: var(--color-line)">
+						<div class="absolute inset-y-0 left-0 rounded-full transition-all duration-300" style="width: {si < sectionOf[currentIndex] ? 100 : si > sectionOf[currentIndex] ? 0 : Math.round((currentIndex - sec.start + 1) / sec.count * 100)}%; background-color: var(--color-ink)"></div>
+					</div>
+				</button>
+				{/each}
+			</div>
+			{:else}
 			<div class="flex flex-1 items-center gap-[3px]">
 				{#each displayItems as _, i}
 				<div
@@ -379,6 +417,7 @@
 				></div>
 				{/each}
 			</div>
+			{/if}
 			<span class="flex-shrink-0 text-[12px] font-semibold tabular-nums" style="color: var(--color-muted)">
 				{currentIndex + 1}<span style="opacity:.4">/{displayItems.length}</span>
 			</span>
@@ -440,8 +479,9 @@
 				</div>
 
 				<!-- Goal — de-emphasised context -->
-				{#if content.makes}
-				<p class="mb-3 text-[13px] font-semibold tracking-[.01em]" style="color: var(--color-mix)">{content.goal ?? 'Making'} · set aside {content.makes} for later</p>
+				{#if sections}
+				{@const sec = sections[sectionOf[i]]}
+				<p class="mb-3 text-[14px] font-semibold" style="color: var(--color-ink)">{sec.name} <span class="font-normal" style="color: var(--color-muted)">· {i - sec.start + 1} of {sec.count}</span></p>
 				{:else if content.goal}
 				<p class="mb-3 text-[13px] font-semibold tracking-[.01em]" style="color: var(--color-muted)">{content.goal}</p>
 				{/if}

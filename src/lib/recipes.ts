@@ -17,7 +17,7 @@ export interface StepAdaptation {
 export interface Step {
 	id: string;
 	text?: string; // fallback for simple steps (supports {ingredientId} tokens)
-	makes?: string; // name of the intermediate mix this step produces, e.g. "aromatic purée"
+	section?: string; // objective this step belongs to, e.g. "Aromatic purée"; consecutive steps share a name
 	goal?: string; // headline: what this step achieves
 	instructions?: string[]; // bullet points (each supports {ingredientId} tokens)
 	note?: string; // tip or additional context
