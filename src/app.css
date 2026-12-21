@@ -13,7 +13,6 @@
   --color-amber: #c27c1a;
   --color-green: #16a34a;
   --color-red: #dc2626;
-  --color-mix: #0f7f8f;
 
   --font-sans: 'Bricolage Grotesque', ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-display: 'Bricolage Grotesque', ui-sans-serif, system-ui, -apple-system, sans-serif;
@@ -33,7 +32,6 @@
     --color-soft: #252018;
     --color-accent: #ff7a1a;
     --color-accent-hover: #ff9240;
-    --color-mix: #4cc3d3;
   }
 }
 
