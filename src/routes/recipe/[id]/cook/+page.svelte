@@ -311,7 +311,7 @@
 	}
 
 	function pillStyle(status: 'ok' | 'missing-sub' | 'missing-gap', ref?: StepRef) {
-		if (ref?.mix) return 'background-color: var(--color-soft); color: var(--color-ink)';
+		if (ref?.mix) return 'background-color: color-mix(in srgb, var(--color-mix) 12%, transparent); color: var(--color-mix)';
 		if (status === 'missing-gap') return 'background-color: color-mix(in srgb, var(--color-red) 12%, transparent); color: var(--color-red)';
 		if (status === 'missing-sub') return 'background-color: color-mix(in srgb, var(--color-amber) 12%, transparent); color: var(--color-amber)';
 		return 'background-color: color-mix(in srgb, var(--color-accent) 10%, transparent); color: var(--color-accent)';
@@ -418,10 +418,15 @@
 				{/each}
 			</div>
 			{/if}
+			{#if !sections}
 			<span class="flex-shrink-0 text-[12px] font-semibold tabular-nums" style="color: var(--color-muted)">
 				{currentIndex + 1}<span style="opacity:.4">/{displayItems.length}</span>
 			</span>
+			{/if}
 		</div>
+		{#if sections}
+		<p class="mt-0.5 pl-[30px] text-[12px] font-semibold" style="color: var(--color-muted)">{sections[sectionOf[currentIndex]]?.name}</p>
+		{/if}
 
 		<!-- Active timers — floating, tap to dismiss -->
 		{#if activeTimers.length > 0}
@@ -471,18 +476,19 @@
 			<div class="mx-auto w-full max-w-[420px] px-6">
 
 				<!-- Step label — always at top (visible in next card's peek) -->
+				{#if !sections}
 				<div class="mb-5 flex items-center gap-2 pt-5">
 					<svg class="h-[13px] w-[13px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="color: var(--color-accent); opacity: 0.65">
 						{@html actionIcons[content.action]}
 					</svg>
 					<span class="text-[10px] font-bold tracking-[.12em] uppercase" style="color: var(--color-accent)">Step {i + 1}</span>
 				</div>
+				{:else}
+				<div class="pt-5"></div>
+				{/if}
 
 				<!-- Goal — de-emphasised context -->
-				{#if sections}
-				{@const sec = sections[sectionOf[i]]}
-				<p class="mb-3 text-[14px] font-semibold" style="color: var(--color-ink)">{sec.name} <span class="font-normal" style="color: var(--color-muted)">· {i - sec.start + 1} of {sec.count}</span></p>
-				{:else if content.goal}
+				{#if !sections && content.goal}
 				<p class="mb-3 text-[13px] font-semibold tracking-[.01em]" style="color: var(--color-muted)">{content.goal}</p>
 				{/if}
 
@@ -490,7 +496,7 @@
 				{#if content.instructions.length > 0}
 				{@const first = content.instructions[0]}
 				{@const rest = content.instructions.slice(1)}
-				{@const bigSize = !content.goal && rest.length === 0 ? '28px' : '22px'}
+				{@const bigSize = (sections || !content.goal) && rest.length === 0 ? '28px' : '22px'}
 				<p class="mb-4 font-semibold leading-[1.25]" style="font-size: {bigSize}; color: var(--color-ink); overflow-wrap: break-word">
 					{#each tokenize(first.text, first.refs, first.removedIds) as token}
 						{#if token.type === 'text'}{token.value}{:else if token.removed}{:else}<span class="pill" style={pillStyle(token.status, token.ref)}>{token.ref.mix ? (token.ref.inline ?? token.ref.name.toLowerCase()) : scaleQty(token.ref.inline ?? `${token.ref.qty} ${token.ref.name.toLowerCase()}`)}</span>{/if}
