@@ -283,7 +283,7 @@
 		return tidyAroundPills(tokens);
 	}
 
-	const LEADING_AMOUNT = /(?:\b(?:half|all|quarter)\s+(?:of\s+)?(?:the\s+)?|\b\d+(?:[.,]\d+)?\s*(?:ml|g|kg|l|tbsp|tsp|cups?)\s+(?:of\s+)?(?:the\s+)?)$/i;
+	const LEADING_AMOUNT = /(?:(?<=\S\s+)\b(?:half|all)\s+(?:of\s+)?(?:the\s+)?|\b\d+(?:[.,]\d+)?\s*(?:ml|g|kg|l|tbsp|tsp|cups?)\s+(?:of\s+)?(?:the\s+)?)$/i;
 
 	function tidyAroundPills(tokens: Token[]): Token[] {
 		for (let i = 0; i < tokens.length; i++) {
