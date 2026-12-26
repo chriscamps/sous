@@ -62,11 +62,12 @@ const COUNTABLE = /^(egg|onion|shallot|pepper|clove|slice|carrot|tomato|potato|l
 
 function pluraliseItem(rest: string, n: number): string {
 	const words = rest.split(' ');
+	// "2 sticks celery": the first word is what is being counted, so leave the rest alone
 	for (let i = 0; i < Math.min(words.length, 3); i++) {
 		const m = words[i].match(/^([A-Za-z]+)([,;.]?)$/);
 		if (!m || !COUNTABLE.test(m[1])) continue;
 		const base = m[1].replace(/(es|s)$/i, (x) => (/^(tomato|potato|onion|chilli)/i.test(m[1]) && x === 'es' ? '' : x === 'es' ? 'e' : ''));
-		const root = /^(tomato|potato)e?s?$/i.test(m[1]) ? m[1].replace(/e?s$/i, '') : base || m[1];
+		const root = /^(tomato|potato|bunch)e?s?$/i.test(m[1]) ? m[1].replace(/e?s$/i, '') : base || m[1];
 		words[i] = (n > 1 ? root + (/(o|ch|sh)$/i.test(root) ? 'es' : 's') : root) + m[2];
 		break;
 	}
@@ -75,8 +76,12 @@ function pluraliseItem(rest: string, n: number): string {
 
 export function scaleQtyDetail(qty: string, m: number, name = ''): Scaled {
 	if (m === 1) return { text: qty };
-	const q = qty.trim();
+	let q = qty.trim();
+	// "300ml + 1 can": scale each amount
+	if (/\s\+\s/.test(q)) return { text: q.split(/\s\+\s/).map(part => scaleQtyDetail(part, m, name).text).join(' + ') };
+	if (/^(a\s+)?thumb/i.test(q) && m >= 1.5) return { text: `${Math.round(m)} × ${q.replace(/^a\s+/i, '')}` };
 	if (QUALITATIVE.test(q)) return { text: qty };
+	q = q.replace(/^half\b\s*(?:an?\s+)?/i, '½ ').replace(/^one\s+/i, '1 ');
 
 	const first = q.match(NUM);
 	if (!first) return { text: qty };
@@ -134,7 +139,15 @@ export function scaleQtyDetail(qty: string, m: number, name = ''): Scaled {
 		return { text: `${nums}${gap}${modText}${u}${tail}` };
 	}
 
-	if (/^\s?\(/.test(after) && !PACK.test(after)) return { text: qty };
+	// "2 (about 300g)": scale the weight in the brackets too, and drop any other numbers
+	const bracket = after.match(/^\s?\(([^)]*)\)(.*)$/);
+	if (bracket && !PACK.test(after)) {
+		const inner = /\d\s?(g|kg|ml|l)\b/i.test(bracket[1])
+			? ` (${bracket[1].replace(/\d+(?:\.\d+)?\s?(?:kg|g|ml|l)\b/gi, w => scaleQtyDetail(w, m).text)})`
+			: /\d/.test(bracket[1]) ? '' : ` (${bracket[1]})`;
+		const n = roundWhole(lo, HALVES.test(name));
+		return { text: `${fmt(n, 0.5)}${inner}${bracket[2] ? pluraliseItem(bracket[2], n) : ''}` };
+	}
 
 	if (PACK.test(rest) && hi === null) {
 		const { value, hint } = roundPacks(lo);
@@ -150,4 +163,14 @@ export function scaleQtyDetail(qty: string, m: number, name = ''): Scaled {
 
 export function scaleQty(qty: string, m: number, name = ''): string {
 	return scaleQtyDetail(qty, m, name).text;
+}
+
+/** The amount and name together, as shown in a step: "2 onions", "200g butter", "salt". */
+export function amountAndName(qty: string, name: string, m: number): string {
+	const q = qty.trim();
+	// "to taste salt" and "to serve rice" read badly in a sentence
+	if (/^(to|as|for)\b/i.test(q)) return name;
+	const text = scaleQty(`${q} ${name}`.trim(), m, name);
+	const count = text.match(/^(\d+)\s+(.*)$/);
+	return m === 1 && count && !UNIT.test(count[2]) && !/^[×x]\s/.test(count[2]) && +count[1] > 1 ? `${count[1]} ${pluraliseItem(count[2], +count[1])}` : text;
 }

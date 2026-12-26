@@ -1,0 +1,21 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { amountAndName, scaleQty } from './scale.ts';
+
+test('amounts read naturally in a step', () => {
+	for (const [qty, name, m, want] of [
+		['2', 'onion', 1, '2 onions'], ['1', 'onion', 1, '1 onion'], ['2 sticks', 'celery', 1, '2 sticks celery'],
+		['to taste', 'salt', 1, 'salt'], ['to serve', 'basmati rice', 2, 'basmati rice'], ['', 'turkey', 1, 'turkey'],
+		['200g', 'butter', 1, '200g butter'], ['2', 'tomatoes', 1, '2 tomatoes'], ['4 cloves', 'garlic', 1, '4 cloves garlic'],
+		['2 × 400g tins', 'tomatoes', 1, '2 × 400g tins tomatoes'], ['2', 'red onions', 2, '4 red onions']
+	] as const) assert.equal(amountAndName(qty, name, m), want);
+});
+
+test('scaling', () => {
+	for (const [qty, m, want] of [
+		['200g', 2, '400g'], ['400g can', 2, '2 × 400g cans'], ['300ml + 1 can', 2, '600ml + 2 cans'], ['4-6kg', 2, '8–12kg'],
+		['1 tbsp', 0.25, '¾ tsp'], ['2 (about 300g)', 2, '4 (about 600g)'], ['3 (1 for meatballs, 2 for pasta)', 2, '6'],
+		['thumb-sized piece', 2, '2 × thumb-sized piece'], ['half', 2, '1'], ['1 bunch', 2, '2 bunches'], ['2 bunches', 0.5, '1 bunch'],
+		['to taste', 3, 'to taste'], ['600g', 2, '1¼kg'], ['1 (400g) tin', 1, '1 (400g) tin'], ['1.5kg', 2, '3kg'], ['3 tbsp', 3, '9 tbsp']
+	] as const) assert.equal(scaleQty(qty, m).trim(), want, `${qty} × ${m}`);
+});
