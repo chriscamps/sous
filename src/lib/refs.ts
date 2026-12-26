@@ -13,7 +13,8 @@ export function hideRepeatedAmounts(recipe: Recipe): Recipe {
 	const added = new Set<string>(); // ids already added in full during cooking
 
 	const standard = steps.map((step): Step => {
-		const isPrep = step.action === 'prep';
+		// Taking butter out of the fridge in the first section is still preparation
+		const isPrep = step.action === 'prep' || (!!step.section && steps.length > 1 && step.section === steps[0].section);
 		const refs = (step.refs ?? []).map(ref => {
 			const id = ref.ingredientId;
 			const qty = ref.qty?.trim().toLowerCase();
