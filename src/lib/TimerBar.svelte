@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { timers, fmtCountdown, type Timer } from './timers.svelte';
 
-	let { onopen }: { onopen: (timer: Timer) => void } = $props();
+	let { onopen, list = timers.list }: { onopen: (timer: Timer) => void; list?: Timer[] } = $props();
 
-	const sorted = $derived([...timers.list].sort((a, b) => a.endsAt - b.endsAt));
+	const sorted = $derived([...list].sort((a, b) => a.endsAt - b.endsAt));
 
 	// Going to a finished timer's step also clears it
 	function open(timer: Timer) {

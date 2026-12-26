@@ -5,6 +5,8 @@
 	import { timers, place, fmtDuration, fmtCountdown, type Timer } from '../../../../lib/timers.svelte';
 	import { recipeEmoji } from '../../../../lib/emoji';
 	import TimerBar from '../../../../lib/TimerBar.svelte';
+	import KitBar from '../../../../lib/KitBar.svelte';
+	import { kitFor, timersByItem } from '../../../../lib/kit';
 	import { page } from '$app/state';
 	import { RECIPES, type Recipe } from '../../../../lib/recipes.js';
 	import type { StepRef, Step } from '../../../../lib/recipes.js';
@@ -116,7 +118,7 @@
 		for (let i = 1; i < displayItems.length; i++) if (cardEls[i] && cardTop(i) <= line) idx = i;
 		currentIndex = idx;
 		if (idx === pendingTarget) pendingTarget = -1;
-		moreBelow = cardTop(idx) + cardHeight(idx) - containerEl.scrollTop > containerEl.clientHeight - 40;
+		moreBelow = cardTop(idx) + cardHeight(idx) - containerEl.scrollTop > containerEl.clientHeight - barHeight - (barHeight ? 12 : 40);
 	}
 
 	$effect(() => {
@@ -139,7 +141,7 @@
 
 	function showMore() {
 		if (!containerEl) return;
-		const end = cardTop(currentIndex) + cardHeight(currentIndex) - containerEl.clientHeight + 90;
+		const end = cardTop(currentIndex) + cardHeight(currentIndex) - containerEl.clientHeight + barHeight + 90;
 		containerEl.scrollTo({ top: Math.min(containerEl.scrollTop + containerEl.clientHeight * 0.5, end), behavior: 'smooth' });
 	}
 
@@ -159,6 +161,16 @@
 			if (moreBelow) showMore(); else step(1);
 		} else if (e.clientY < rect.top - 10) step(-1);
 	}
+
+	// Equipment bar. A timer it has no room for stays in the row at the top.
+	const kit = $derived(kitFor(recipe, steps));
+	const kitTimers = $derived(kit ? timersByItem(kit, recipe!.id, timers.list) : new Map<string, Timer>());
+	const topTimers = $derived(timers.list.filter(t => ![...kitTimers.values()].includes(t)));
+	const inUse = $derived.by(() => {
+		const item = displayItems[currentIndex];
+		return !kit || !item ? [] : (item.type === 'single' ? [item.step] : item.steps).flatMap(s => kit.uses[s.id] ?? []);
+	});
+	let barHeight = $state(0);
 
 	let stopping = $state<string | null>(null); // a running timer needs a second tap to stop
 
@@ -441,7 +453,7 @@
 </div>
 
 {:else}
-<div class="cook">
+<div class="cook" style="--bar: {kit ? barHeight : 0}px">
 
 	<!-- Header: where you are in the recipe, then any running timers -->
 	<div class="head">
@@ -467,8 +479,8 @@
 				{sections ? sections[sectionOf[currentIndex]]?.name : `Step ${currentIndex + 1} of ${displayItems.length}`}
 			</p>
 			<!-- The steps have their own fixed position, so this row coming and going never moves them -->
-			{#if timers.list.length}
-			<div class="mt-2.5 h-[34px] max-[359px]:-mr-6"><TimerBar onopen={openTimer} /></div>
+			{#if topTimers.length}
+			<div class="mt-2.5 h-[34px] max-[359px]:-mr-6"><TimerBar onopen={openTimer} list={topTimers} /></div>
 			{/if}
 		</div>
 	</div>
@@ -564,6 +576,10 @@
 			<button style="color: var(--color-pill)" onclick={() => { resumed = false; scrollToCard(0); }}>Go to step 1</button>
 		</div>
 	</div>
+	{/if}
+
+	{#if kit}
+	<div class="kit" bind:offsetHeight={barHeight}><KitBar {kit} {inUse} timerFor={kitTimers} onopen={openTimer} /></div>
 	{/if}
 
 </div>
@@ -686,9 +702,18 @@
 		box-decoration-break: clone;
 	}
 
-	.fade {
+	.kit {
 		position: absolute;
 		inset: auto 0 0;
+		z-index: 2;
+		padding: 7px 14px max(7px, env(safe-area-inset-bottom, 0px));
+		background: var(--color-bg);
+		border-top: 1px solid var(--color-edge);
+	}
+
+	.fade {
+		position: absolute;
+		inset: auto 0 var(--bar);
 		height: 48px;
 		pointer-events: none;
 		background: linear-gradient(transparent, var(--color-bg));
@@ -696,7 +721,7 @@
 
 	.float {
 		position: absolute;
-		inset: auto 0 max(18px, env(safe-area-inset-bottom, 0px));
+		inset: auto 0 max(18px, env(safe-area-inset-bottom, 0px), calc(var(--bar) + 12px));
 		z-index: 2;
 		display: flex;
 		justify-content: center;
