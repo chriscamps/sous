@@ -23,8 +23,8 @@ test('scaling', () => {
 test('prepared items say how much of the original to add', () => {
 	for (const [qty, name, of, m, want] of [
 		['2', 'chopped onions', 'onions', 1, '2 chopped onions'], ['1', 'chopped onions', 'onions', 1, '1 chopped onion'],
-		['2', 'lemon quarters', 'unwaxed lemons', 1, 'lemon quarters (2 unwaxed lemons)'], ['1', 'onion quarters', 'onions', 2, 'onion quarters (2 onions)'],
+		['2', 'lemon quarters', 'unwaxed lemons', 1, 'lemon quarters (2 lemons)'], ['1', 'onion quarters', 'onions', 2, 'onion quarters (2 onions)'],
 		['2 cloves', 'crushed garlic', 'garlic', 1, '2 cloves crushed garlic'], ['1', 'lime juice', 'limes', 1, 'lime juice (1 lime)'],
-		['small bunch', 'thyme leaves', 'thyme', 1, 'thyme leaves (small bunch)'], ['', 'sauce', undefined, 1, 'sauce']
+		['20g', 'thyme leaves', 'thyme', 1, 'thyme leaves'], ['2', 'carrot chunks', 'carrots', 1, 'carrot chunks (2 carrots)'], ['500g', 'carrot batons', 'carrots', 2, '1kg carrot batons'], ['', 'sauce', undefined, 1, 'sauce']
 	] as const) assert.equal(preparedAmount(qty, name, of, m), want);
 });

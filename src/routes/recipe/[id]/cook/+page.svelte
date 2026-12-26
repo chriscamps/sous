@@ -260,7 +260,7 @@
 	const shortTimes = (text: string) => text
 		.replace(/(\d)\s*[-–]\s*(\d+)[ -](min(?:ute)?s?|hours?)\b/g, '$1–$2 $3')
 		.replace(/(\d+)[ -](?:minutes?|mins?)\b/g, '$1\u00a0min')
-		.replace(/(\d+)[ -](?:hours?|hrs?)\b(?: (?=\d+\u00a0min))?/g, (m, n) => `${n}\u00a0hr${m.endsWith(' ') ? '\u00a0' : ''}`);
+		.replace(/(\d+[½¼¾]?)[ -](?:hours?|hrs?)\b(?: (?=\d+\u00a0min))?/g, (m, n) => `${n}\u00a0hr${m.endsWith(' ') ? '\u00a0' : ''}`);
 
 	type InstrLine = { text: string; refs: StepRef[]; removedIds: Set<string> };
 
@@ -338,6 +338,9 @@
 
 	// "the 2 crushed [2 crushed garlic cloves]" or "4 of the [4 onion quarters]": say it once
 	function dropRepeat(text: string, label: string[]): string {
+		// "Add a splash of [a splash water]"
+		const ending = text.replace(/\s+of(?:\s+the)?\s*$/i, '');
+		if (ending !== text && label.length > 1 && ending.toLowerCase().endsWith(label.slice(0, 2).join(' ').toLowerCase())) return ending.slice(0, -label.slice(0, 2).join(' ').length);
 		const words = text.trimEnd().split(/\s+/);
 		for (let n = Math.min(3, label.length - 1, words.length - 1); n > 0; n--) {
 			if (words.slice(-n).join(' ').toLowerCase() === label.slice(0, n).join(' ').toLowerCase()) return `${words.slice(0, -n).join(' ')} `;

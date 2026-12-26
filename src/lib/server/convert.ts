@@ -110,7 +110,7 @@ ORDER
 TIMES
 - Always write the time in the instruction as the source gives it, with the sign that it is done: "Simmer for 4-5 minutes, until thick." Write "minutes", not "mins". The timer is that time in seconds. For a range use the shorter time. No timer without a time in the source.
 - Overlaps: put the step that cooks unattended first, with its timer, then the work to do during it as normal steps. A long roast or simmer always comes BEFORE the jobs done during it.
-- If a dish is served with rice, pasta or similar and no method is given, add a step to cook it following the packet, placed during the main cooking so both are ready together.
+- If a dish is served with rice, pasta or similar and no method is given, add a step to cook it following the packet. Rice and pasta take about 20 minutes, so this step goes BEFORE the last long wait ends, straight after the step that starts that wait, and never in the serving section: "Wait until the lamb timer shows 20 minutes." "Cook the {rice} following the packet."
 
 SECTIONS
 - 3 to 5 sections in cooking order, each a goal of the dish: "Prep", "Marinate the chicken", "Make the sauce", "Serve". 1-4 words, sentence case. Steps of a section are consecutive and carry identical text.

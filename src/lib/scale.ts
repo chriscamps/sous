@@ -60,7 +60,7 @@ function pluralisePack(rest: string, count: number): string {
 
 const COUNTABLE = /^(egg|onion|shallot|pepper|clove|slice|carrot|tomato|potato|lemon|lime|thigh|breast|fillet|sausage|stick|sprig|chilli|courgette|apple|banana|leaf|rasher|steak|chop|bulb|bunch|aubergine|block)(e?s)?$/i;
 
-export const PART = /^(quarters?|halves|half|wedges?|slices?|juice|zest|leaves|stalks?|matchsticks|cloves?|rings?|pur[eé]e|skins?)\b/i;
+export const PART = /^(quarters?|halves|half|wedges?|slices?|juice|zest|leaves|stalks?|matchsticks|cloves?|rings?|chunks?|batons?|pieces?|cubes?|strips?|florets?|pur[eé]e|skins?)\b/i;
 
 function pluraliseItem(rest: string, n: number): string {
 	const words = rest.split(' ');
@@ -178,13 +178,19 @@ export function amountAndName(qty: string, name: string, m: number): string {
 	return m === 1 && count && !UNIT.test(count[2]) && !/^[×x]\s/.test(count[2]) ? `${count[1]} ${pluraliseItem(count[2], +count[1])}` : text;
 }
 
+// Leaves, stalks and so on: all of what was prepared goes in, and a weight would describe the
+// whole bunch rather than this part of it
+const WHOLE_PART = /^(leaves|stalks?|sprigs?)\b/i;
+const DESCRIBING = /^(?:(?:unwaxed|large|small|medium|fresh|ripe|free-range)\s+)+/i;
+
 /** Something prepared earlier, with how much to add: "2 chopped onions", "lemon quarters (2 lemons)". */
 export function preparedAmount(qty: string, name: string, ofName: string | undefined, m: number): string {
-	if (!qty.trim()) return name;
+	const q = qty.trim();
 	const last = name.split(' ').pop()!;
-	// The amount counts whole lemons, so "2 lemon quarters" would be wrong
-	if (PART.test(last) && !new RegExp(`\\b${last}\\b`, 'i').test(qty)) {
-		return `${name} (${/^[\d½¼¾⅓⅔.\s–-]+$/.test(qty.trim()) && ofName ? amountAndName(qty, ofName, m) : scaleQty(qty, m, name)})`;
+	if (!q || WHOLE_PART.test(last)) return name;
+	// A bare number counts whole lemons, so "2 lemon quarters" would be wrong
+	if (PART.test(last) && !new RegExp(`\\b${last}\\b`, 'i').test(q) && !/\d\s?(?:g|kg|ml|l)$/i.test(q)) {
+		return `${name} (${/^[\d½¼¾⅓⅔.\s–-]+$/.test(q) && ofName ? amountAndName(q, ofName.replace(DESCRIBING, ''), m) : scaleQty(q, m, name)})`;
 	}
-	return amountAndName(qty, name, m);
+	return amountAndName(q, name, m);
 }
