@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
-	import { scaleQty, amountAndName } from '../../../../lib/scale';
+	import { scaleQty, amountAndName, preparedAmount } from '../../../../lib/scale';
 	import { timers, place, fmtDuration, fmtCountdown, type Timer } from '../../../../lib/timers.svelte';
 	import { recipeEmoji } from '../../../../lib/emoji';
 	import TimerBar from '../../../../lib/TimerBar.svelte';
@@ -277,7 +277,7 @@
 				notes: item.step.note ? [item.step.note] : [],
 				missing: missingNotes(r.refs, r.removedIds),
 				timer: item.step.timer ?? null,
-				timerLabel: goal ?? (instructions[0]?.text.replace(/\{[^}]+\}/g, '…').slice(0, 50) ?? ''),
+				timerLabel: item.step.timerName ?? goal ?? (instructions[0]?.text.replace(/\{[^}]+\}/g, '…').slice(0, 50) ?? ''),
 			};
 		}
 		const instructions: InstrLine[] = [];
@@ -302,7 +302,7 @@
 			notes,
 			missing,
 			timer,
-			timerLabel: goal ?? (instructions[0]?.text.replace(/\{[^}]+\}/g, '…').slice(0, 50) ?? ''),
+			timerLabel: item.steps.find(s => s.timer)?.timerName ?? goal ?? (instructions[0]?.text.replace(/\{[^}]+\}/g, '…').slice(0, 50) ?? ''),
 		};
 	}
 
@@ -348,7 +348,7 @@
 			const t = tokens[i];
 			if (t.type !== 'ref') continue;
 			const prev = tokens[i - 1];
-			const label = (t.ref.mix ? t.ref.name : pillText(t.ref)).trim().split(/\s+/);
+			const label = (t.ref.mix && !t.ref.of ? t.ref.name : pillText(t.ref).replace(/\s*\([^)]*\)$/, '')).trim().split(/\s+/);
 			if (prev?.type === 'text') prev.value = dropRepeat(prev.value.replace(LEADING_AMOUNT, ''), label);
 			const next = tokens[i + 1];
 			if (next?.type === 'text') {
@@ -388,8 +388,7 @@
 
 	function pillText(ref: StepRef): string {
 		if (ref.mix) {
-			const qty = ref.qty ? scaleQty(ref.qty, multiplier, ref.name) : '';
-			return `${ref.inline ?? ref.name.toLowerCase()}${qty ? ` (${qty})` : ''}`;
+			return ref.inline ?? preparedAmount(ref.qty, ref.name.toLowerCase(), ingredientById.get(ref.of ?? '')?.name.toLowerCase(), multiplier);
 		}
 		return ref.inline ? scaleQty(ref.inline, multiplier) : amountAndName(ref.qty, ref.name.toLowerCase(), multiplier);
 	}

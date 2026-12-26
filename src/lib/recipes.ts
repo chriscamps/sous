@@ -24,6 +24,7 @@ export interface Step {
 	note?: string; // tip or additional context
 	action?: 'prep' | 'mix' | 'cook' | 'add' | 'boil' | 'rest' | 'serve';
 	timer?: number; // seconds
+	timerName?: string; // the food being timed, e.g. "Potatoes"
 	dirtyHands?: boolean;
 	essential?: boolean; // false = skip in essentials-only mode (default: true)
 	refs?: StepRef[];

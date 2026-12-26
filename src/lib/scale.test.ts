@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { amountAndName, scaleQty } from './scale.ts';
+import { amountAndName, preparedAmount, scaleQty } from './scale.ts';
 
 test('amounts read naturally in a step', () => {
 	for (const [qty, name, m, want] of [
@@ -18,4 +18,13 @@ test('scaling', () => {
 		['thumb-sized piece', 2, '2 × thumb-sized piece'], ['half', 2, '1'], ['1 bunch', 2, '2 bunches'], ['2 bunches', 0.5, '1 bunch'],
 		['to taste', 3, 'to taste'], ['600g', 2, '1¼kg'], ['1 (400g) tin', 1, '1 (400g) tin'], ['1.5kg', 2, '3kg'], ['3 tbsp', 3, '9 tbsp']
 	] as const) assert.equal(scaleQty(qty, m).trim(), want, `${qty} × ${m}`);
+});
+
+test('prepared items say how much of the original to add', () => {
+	for (const [qty, name, of, m, want] of [
+		['2', 'chopped onions', 'onions', 1, '2 chopped onions'], ['1', 'chopped onions', 'onions', 1, '1 chopped onion'],
+		['2', 'lemon quarters', 'unwaxed lemons', 1, 'lemon quarters (2 unwaxed lemons)'], ['1', 'onion quarters', 'onions', 2, 'onion quarters (2 onions)'],
+		['2 cloves', 'crushed garlic', 'garlic', 1, '2 cloves crushed garlic'], ['1', 'lime juice', 'limes', 1, 'lime juice (1 lime)'],
+		['small bunch', 'thyme leaves', 'thyme', 1, 'thyme leaves (small bunch)'], ['', 'sauce', undefined, 1, 'sauce']
+	] as const) assert.equal(preparedAmount(qty, name, of, m), want);
 });

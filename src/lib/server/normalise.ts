@@ -71,11 +71,34 @@ function tokenisePlainMentions(steps: Step[], ingredients: Ingredient[]) {
 
 const usedIds = (steps: Step[]) => new Set(steps.flatMap(s => (s.refs ?? []).flatMap(r => [r.ingredientId, r.of])));
 
-export function normaliseRecipe(raw: Record<string, unknown>): Recipe {
+const CUTS = 'crush|chop|slice|mince|grate|cut|dice|halve|quarter|bash';
+const PEELED = /^(?:(?:red|white|brown|large|small|banana)\s+)*(?:garlic(?:\s+cloves?)?|onions?|shallots?|ginger|root ginger|fresh ginger)$/i;
+
+// A novice does exactly what the step says, so nobody should be told to crush garlic in its skin
+function addPeeling(steps: Step[], ingredients: Ingredient[], source: string) {
+	if (/unpeeled|skins? on|in (?:its|their) skins?/i.test(source)) return;
+	for (const ingredient of ingredients) {
+		// Whole bulbs are halved and roasted in their skin
+		if (!PEELED.test(ingredient.name.trim()) || /bulb|head/i.test(ingredient.qty)) continue;
+		const token = `{${ingredient.id}}`;
+		if (steps.some(s => s.instructions!.some(t => t.includes(token) && /peel/i.test(t)))) continue;
+		const cut = new RegExp(`^((?:\\w+ly\\s+)?)(${CUTS})(\\s+(?:the\\s+)?(?:\\d+\\s+)?)\\{${ingredient.id}\\}`, 'i');
+		for (const step of steps) {
+			const at = step.instructions!.findIndex(t => cut.test(t));
+			if (at < 0) continue;
+			const text = step.instructions![at];
+			step.instructions![at] = `Peel and ${text[0].toLowerCase()}${text.slice(1)}`;
+			break;
+		}
+	}
+}
+
+export function normaliseRecipe(raw: Record<string, unknown>, source = ''): Recipe {
 	const given = raw.ingredients as Ingredient[] | { standard: Ingredient[] };
 	const ingredients = (Array.isArray(given) ? given : given?.standard ?? []).map(i => ({ ...i, qty: i.qty ?? '', essential: i.essential !== false }));
 	const steps = ((raw.steps as { standard?: Step[] })?.standard ?? []).map((s, i) => normaliseStep(s, i, ingredients)).filter(s => s.instructions!.length);
 	tokenisePlainMentions(steps, ingredients);
+	addPeeling(steps, ingredients, source);
 	const title = String(raw.title ?? 'Untitled recipe');
 	return {
 		...(raw as unknown as Recipe),

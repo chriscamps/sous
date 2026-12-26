@@ -81,6 +81,17 @@ test('an ingredient written as plain words still shows its amount', () => {
 	const [a, b] = r.steps!.standard;
 	assert.equal(a.instructions![0], 'Mix the {bread-flour} and {yeast} on a floured surface.');
 	assert.equal(a.refs!.find(x => x.ingredientId === 'bread-flour')!.qty, '500g');
-	assert.equal(b.instructions![0], 'Crush 2 {garlic}.');
+	assert.equal(b.instructions![0], 'Peel and crush 2 {garlic}.');
 	assert.equal(b.refs![0].qty, '');
+});
+
+test('garlic and onions are always peeled, unless they roast in their skins', () => {
+	const make = (qty: string, line: string, source = '') => normaliseRecipe({
+		title: 'T', ingredients: [{ id: 'garlic', name: 'garlic cloves', qty }],
+		steps: { standard: [{ id: 'a', instructions: [line], refs: [{ ingredientId: 'garlic', name: 'garlic cloves', qty }] }] }
+	}, source).steps!.standard[0].instructions![0];
+	assert.equal(make('2', 'Finely crush the {garlic}.'), 'Peel and finely crush the {garlic}.');
+	assert.equal(make('2', 'Peel and crush the {garlic}.'), 'Peel and crush the {garlic}.');
+	assert.equal(make('1 bulb', 'Halve the {garlic}.'), 'Halve the {garlic}.');
+	assert.equal(make('2', 'Crush the {garlic}.', '2 unpeeled garlic cloves'), 'Crush the {garlic}.');
 });

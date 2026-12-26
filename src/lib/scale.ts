@@ -60,7 +60,7 @@ function pluralisePack(rest: string, count: number): string {
 
 const COUNTABLE = /^(egg|onion|shallot|pepper|clove|slice|carrot|tomato|potato|lemon|lime|thigh|breast|fillet|sausage|stick|sprig|chilli|courgette|apple|banana|leaf|rasher|steak|chop|bulb|bunch|aubergine|block)(e?s)?$/i;
 
-const PART = /^(quarters?|halves|half|wedges?|slices?|juice|zest|leaves|stalks?|matchsticks|cloves?|rings?|pur[eé]e|skins?)\b/i;
+export const PART = /^(quarters?|halves|half|wedges?|slices?|juice|zest|leaves|stalks?|matchsticks|cloves?|rings?|pur[eé]e|skins?)\b/i;
 
 function pluraliseItem(rest: string, n: number): string {
 	const words = rest.split(' ');
@@ -176,4 +176,15 @@ export function amountAndName(qty: string, name: string, m: number): string {
 	const text = scaleQty(`${q} ${name}`.trim(), m, name);
 	const count = text.match(/^(\d+)\s+(.*)$/);
 	return m === 1 && count && !UNIT.test(count[2]) && !/^[×x]\s/.test(count[2]) ? `${count[1]} ${pluraliseItem(count[2], +count[1])}` : text;
+}
+
+/** Something prepared earlier, with how much to add: "2 chopped onions", "lemon quarters (2 lemons)". */
+export function preparedAmount(qty: string, name: string, ofName: string | undefined, m: number): string {
+	if (!qty.trim()) return name;
+	const last = name.split(' ').pop()!;
+	// The amount counts whole lemons, so "2 lemon quarters" would be wrong
+	if (PART.test(last) && !new RegExp(`\\b${last}\\b`, 'i').test(qty)) {
+		return `${name} (${/^[\d½¼¾⅓⅔.\s–-]+$/.test(qty.trim()) && ofName ? amountAndName(qty, ofName, m) : scaleQty(qty, m, name)})`;
+	}
+	return amountAndName(qty, name, m);
 }

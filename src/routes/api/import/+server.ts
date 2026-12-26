@@ -1,12 +1,15 @@
 import { json, error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { convertRecipe } from '../../../lib/server/convert.js';
+import { convertRecipe, TRIAL_MODELS } from '../../../lib/server/convert.js';
 import { extractRecipeText } from '../../../lib/server/extract.js';
 import { freeId } from '../../../lib/server/normalise.js';
 import { readImported, upsertImported } from '../../../lib/server/store.js';
 import { RECIPES } from '../../../lib/recipes.js';
 
 const PASTE_INSTEAD = 'Try copying the recipe from the page and using "Paste text" instead.';
+
+// Enough for any recipe plus the clutter of a copied page, without paying to read a whole site
+const MAX_TEXT = 40_000;
 
 async function fetchPage(url: string): Promise<string> {
 	let parsed: URL;
@@ -29,20 +32,20 @@ async function fetchPage(url: string): Promise<string> {
 		throw error(422, `That page couldn't be reached. Check the address, or: ${PASTE_INSTEAD}`);
 	}
 	if (res.status === 404) throw error(422, "That page doesn't exist. Check the address.");
-	if (!res.ok) throw error(422, `That website won't let Sous read the page. ${PASTE_INSTEAD}`);
+	if (!res.ok) throw error(424, "This website doesn't let Sous read its pages.");
 	return res.text();
 }
 
 export const POST: RequestHandler = async ({ request }) => {
 	const body = await request.json();
-	const { url, text: pastedText } = body as { url?: string; text?: string };
+	const { url, text: pastedText, model } = body as { url?: string; text?: string; model?: string };
 
 	if (!url && !pastedText) throw error(400, 'Add a web address or some recipe text first.');
 
 	const recipeText = pastedText ? pastedText.trim() : extractRecipeText(await fetchPage(url!.trim()));
 	if (!recipeText) throw error(422, `No recipe was found on that page. ${PASTE_INSTEAD}`);
 
-	const { recipe, usage, unused } = await convertRecipe(recipeText);
+	const { recipe, usage, unused } = await convertRecipe(recipeText.slice(0, MAX_TEXT), TRIAL_MODELS.includes(model ?? '') ? model : undefined);
 	recipe.id = freeId(recipe.id, [...RECIPES, ...readImported()].map(r => r.id));
 	recipe.source = { ...(url ? { url } : {}), text: recipeText };
 
