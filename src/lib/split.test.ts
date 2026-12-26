@@ -21,3 +21,13 @@ test('work on one ingredient, and mixing, stay together', () => {
 	assert.equal(run([{ id: 'b', action: 'prep', instructions: ['Put the {butter} in a bowl.', 'Add the {mix-thyme}.', 'Mix well.'], refs: [ref('butter'), ref('mix-thyme', '', true)] }]).length, 1);
 	assert.equal(run([{ id: 'c', action: 'cook', timer: 60, instructions: ['Add the {cumin}.', 'Add the {chilli}.', 'Fry for 1 minute.'], refs: [ref('cumin'), ref('chilli')] }]).length, 1);
 });
+
+test('one ingredient cut two ways is one step', () => {
+	const onion = (id: string, how: string) => ({ id, action: 'prep', section: 'Prep', instructions: ['Peel the {onions}.', how], refs: [ref('onions', '1')] });
+	const go = (total: string) => splitLongSteps({ ingredients: { standard: [{ id: 'onions', name: 'onions', qty: total }] }, steps: { standard: [onion('a', 'Cut into quarters.'), onion('b', 'Chop finely.')] } } as unknown as Recipe).steps!.standard;
+	const [step, ...rest] = go('2');
+	assert.equal(rest.length, 0);
+	assert.deepEqual(step.instructions, ['Peel the {onions}.', 'Cut {onions--part1} into quarters.', 'Chop the other {onions--part2} finely.']);
+	assert.deepEqual(step.refs!.map(r => [r.qty, r.of]), [['2', undefined], ['1', 'onions'], ['1', 'onions']]);
+	assert.equal(go('3').length, 2);
+});

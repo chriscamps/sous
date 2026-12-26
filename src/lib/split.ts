@@ -128,6 +128,42 @@ export function splitStep(step: Step): Step[] {
 	});
 }
 
+const VERB = /^((?:\w+ly\s+)?\w+)\s*(.*?)\.?$/;
+
+// Two onions cut in different ways: "Peel the 1 onion. Cut into quarters." followed by
+// "Peel the 1 onion. Chop finely." reads as a contradiction, so they become one step:
+// "Peel the 2 onions. Cut 1 onion into quarters. Chop the other 1 onion finely."
+function joinSharedPrep(steps: Step[], totals: Map<string, string>): Step[] {
+	const out: Step[] = [];
+	for (const step of steps) {
+		const last = out.at(-1);
+		const [a, b] = [last?.instructions, step.instructions];
+		const [refA, refB] = [last?.refs?.[0], step.refs?.[0]];
+		const total = totals.get(refA?.ingredientId ?? '') ?? '';
+		const joins = last?.action === 'prep' && step.action === 'prep' && last.section === step.section
+			&& !last.timer && !step.timer && a?.length === 2 && b?.length === 2 && a[0] === b[0]
+			&& last.refs!.length === 1 && step.refs!.length === 1 && refA!.ingredientId === refB!.ingredientId && !refA!.mix
+			&& [refA!.qty, refB!.qty].every(q => /^\d+$/.test(q)) && +refA!.qty + +refB!.qty === parseFloat(total)
+			&& ![a[1], b[1]].some(t => t.includes('{')) && a[1] !== b[1];
+		if (!joins) { out.push(step); continue; }
+		const id = refA!.ingredientId!;
+		const part = (text: string, n: number, other: string) => {
+			const [, verb, rest] = text.match(VERB)!;
+			return `${verb} ${other}{${id}--part${n}}${rest ? ` ${rest}` : ''}.`;
+		};
+		out[out.length - 1] = {
+			...last!,
+			instructions: [a[0], part(a[1], 1, ''), part(b[1], 2, 'the other ')],
+			refs: [
+				{ ...refA!, qty: total },
+				{ ...refA!, ingredientId: `${id}--part1`, of: id },
+				{ ...refB!, ingredientId: `${id}--part2`, of: id }
+			]
+		};
+	}
+	return out;
+}
+
 // Timers and the saved place find a step by its id, so two steps must never share one
 function uniqueIds(steps: Step[]): Step[] {
 	const seen = new Set<string>();
@@ -141,8 +177,9 @@ function uniqueIds(steps: Step[]): Step[] {
 /** Returns the recipe with over-long steps split up. The stored recipe is not changed. */
 export function splitLongSteps(recipe: Recipe): Recipe {
 	if (!recipe.steps) return recipe;
+	const totals = new Map((recipe.ingredients?.standard ?? []).map(i => [i.id, i.qty.trim()]));
 	const steps = Object.fromEntries(
-		Object.entries(recipe.steps).map(([level, list]) => [level, uniqueIds((list as Step[]).flatMap(prepJobs).flatMap(splitStep))])
+		Object.entries(recipe.steps).map(([level, list]) => [level, uniqueIds(joinSharedPrep((list as Step[]).flatMap(prepJobs), totals).flatMap(splitStep))])
 	) as unknown as Recipe['steps'];
 	return { ...recipe, steps };
 }

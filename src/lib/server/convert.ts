@@ -87,6 +87,7 @@ Example. Source: "3 garlic cloves, 1 onion, chopped, 2 tbsp oil ... Fry the onio
 STEPS
 - A step is ONE job on ONE thing. If the cook would put one thing down and pick up another, that is a new step. Many short steps are better than a few full ones.
 - Preparation: one ingredient per step, even for small jobs. Never "Peel the onions. Peel the carrots. Cut the celery." in one step: that is three steps. The sentences of a prep step all work on the same ingredient: "Peel the {onions}." "Cut into quarters."
+- If one ingredient is cut in two different ways, use ONE prep step that says what each part is for: "Peel the {onions}." "Cut 1 into quarters, for the stock." "Finely chop the other, for the filling." Never write two prep steps that look like they contradict each other.
 - Cooking: things that go into the pan or bowl together may share a step. Changing pan, changing the heat after a wait, or starting on another food is a new step.
 - A step has at most one timed action, and the timed action comes last.
 - Only what the source says, plus the implied work below. Never invent ingredients, times, temperatures or extra uses for something. Keep every ingredient in the source's list, even one that an earlier step also produces (such as stock). Where the source says something is optional, start that sentence with "Optional:".
