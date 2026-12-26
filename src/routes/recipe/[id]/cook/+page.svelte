@@ -42,61 +42,82 @@
 	let containerEl: HTMLElement | null = $state(null);
 	let cardEls = $state<(HTMLElement | null)[]>([]);
 
-	// Visual effect: opacity + scale driven by scroll position
+	// Cards rest PEEK px below the top of the container, so the previous card peeks above.
+	// A card is at least (container - 300px) tall and grows to fit its text, so positions
+	// are always measured from the cards rather than assumed to be equal.
+	const PEEK = 80;
+	const CARD_GAP = 32; // blank space at the bottom of a card (matches .card-snap padding)
+	const minCardH = () => containerEl!.clientHeight - 300;
+	const cardTop = (i: number) => cardEls[i]?.offsetTop ?? 0;
+	const cardBottom = (i: number) => cardTop(i) + (cardEls[i]?.offsetHeight ?? 0);
+
+	let moreBelow = $state(false); // current card has text below the screen
+
+	function syncScroll() {
+		if (!containerEl || minCardH() <= 0) return;
+		const top = containerEl.scrollTop;
+		const h = minCardH();
+
+		// Current card: the last one that has reached the middle of the resting area
+		let idx = 0;
+		for (let i = 1; i < displayItems.length; i++) {
+			if (cardEls[i] && cardTop(i) <= top + PEEK + h / 2) idx = i;
+		}
+		currentIndex = idx;
+		if (idx === pendingTarget) pendingTarget = -1;
+		moreBelow = cardBottom(idx) - top > containerEl.clientHeight + CARD_GAP;
+
+		// Fade and shrink cards as they leave the resting area. Applied to the card's
+		// contents, because scaling the card itself shifts where scroll-snap lands.
+		cardEls.forEach((card, i) => {
+			if (!card) return;
+			const below = (cardTop(i) - top - PEEK) / h;
+			const above = (PEEK + h - (cardBottom(i) - top)) / h;
+			const offset = Math.min(1.2, Math.max(0, below, above));
+			const inner = card.firstElementChild as HTMLElement;
+			inner.style.opacity = `${Math.max(0.1, 1 - offset * (above > below ? 0.9 : 0.7))}`;
+			inner.style.transform = `scale(${Math.max(0.9, 1 - offset * 0.08)})`;
+		});
+	}
+
 	$effect(() => {
 		if (!containerEl) return;
-
-		function updateVisuals() {
-			const containerH = containerEl!.clientHeight;
-			const containerRect = containerEl!.getBoundingClientRect();
-			cardEls.forEach((card) => {
-				if (!card) return;
-				const rect = card.getBoundingClientRect();
-				const cardCenterY = rect.top - containerRect.top + rect.height / 2;
-				const normalizedOffset = (cardCenterY - containerH / 2) / rect.height;
-				const absOffset = Math.min(1.2, Math.abs(normalizedOffset));
-				card.style.opacity = `${Math.max(0.1, 1 - absOffset * 0.82)}`;
-				card.style.transform = `scale(${Math.max(0.9, 1 - absOffset * 0.08)})`;
-			});
-		}
-
-		containerEl.addEventListener('scroll', updateVisuals, { passive: true });
-		requestAnimationFrame(updateVisuals);
-		return () => containerEl?.removeEventListener('scroll', updateVisuals);
+		const el = containerEl;
+		el.addEventListener('scroll', syncScroll, { passive: true });
+		// Card heights change on rotation, font load and when a timer starts
+		const observer = new ResizeObserver(syncScroll);
+		observer.observe(el);
+		cardEls.forEach(card => card && observer.observe(card));
+		return () => {
+			el.removeEventListener('scroll', syncScroll);
+			observer.disconnect();
+		};
 	});
 
-	// Track currentIndex from scroll; clear pendingTarget when scroll settles
-	$effect(() => {
-		if (!containerEl) return;
-		function onScroll() {
-			const cardH = containerEl!.clientHeight - 300;
-			if (cardH <= 0) return;
-			const idx = Math.min(Math.round(containerEl!.scrollTop / cardH), displayItems.length - 1);
-			currentIndex = idx;
-			if (pendingTarget >= 0 && idx === pendingTarget) pendingTarget = -1;
-		}
-		containerEl.addEventListener('scroll', onScroll, { passive: true });
-		onScroll();
-		return () => containerEl?.removeEventListener('scroll', onScroll);
-	});
-
-	// Scroll to a card using deterministic math (avoids mid-animation rects).
-	// scrollPos[i] = i * cardH where cardH = containerH - 300 (spacers are 150px each).
 	function scrollToCard(index: number) {
-		if (!containerEl) return;
-		const cardH = containerEl.clientHeight - 300;
-		containerEl.scrollTo({ top: index * cardH, behavior: 'smooth' });
+		containerEl?.scrollTo({ top: cardTop(index) - PEEK, behavior: 'smooth' });
 	}
 
 	function advance() {
+		if (!containerEl) return;
 		const base = pendingTarget >= 0 ? pendingTarget : currentIndex;
+		// Long step: reveal the rest of it before moving on
+		const top = Math.max(containerEl.scrollTop, cardTop(base) - PEEK);
+		const maxTop = cardBottom(base) - containerEl.clientHeight;
+		if (maxTop - top > CARD_GAP) {
+			containerEl.scrollTo({ top: Math.min(top + containerEl.clientHeight * 0.6, maxTop), behavior: 'smooth' });
+			return;
+		}
 		if (base >= displayItems.length - 1) { done = true; return; }
 		pendingTarget = base + 1;
 		scrollToCard(pendingTarget);
 	}
 
 	function goBack() {
+		if (!containerEl) return;
 		const base = pendingTarget >= 0 ? pendingTarget : currentIndex;
+		// Part-way down a long step: return to its start first
+		if (pendingTarget < 0 && containerEl.scrollTop - (cardTop(base) - PEEK) > 40) { scrollToCard(base); return; }
 		if (base <= 0) return;
 		pendingTarget = base - 1;
 		scrollToCard(pendingTarget);
@@ -456,14 +477,15 @@
 	</div>
 
 	<!-- Step carousel — vertical scroll snap -->
+	<div class="relative min-h-0 flex-1">
 	<div
 		bind:this={containerEl}
 		onclick={handleTap}
-		class="relative flex-1 overflow-y-scroll overflow-x-hidden"
-		style="scroll-snap-type: y mandatory; scroll-padding-top: 80px; -webkit-overflow-scrolling: touch; overscroll-behavior: none"
+		class="relative h-full overflow-y-scroll overflow-x-hidden"
+		style="scroll-snap-type: y mandatory; scroll-padding-top: {PEEK}px; -webkit-overflow-scrolling: touch; overscroll-behavior: none"
 	>
 		<!-- Leading spacer so card 0 can scroll to show prev-card peek area above -->
-		<div style="height: 80px; flex-shrink: 0"></div>
+		<div style="height: {PEEK}px; flex-shrink: 0"></div>
 
 		{#each displayItems as item, i}
 		{@const content = getCardContent(item)}
@@ -473,7 +495,7 @@
 			class="card-snap"
 			style="scroll-snap-align: start; scroll-snap-stop: always"
 		>
-			<div class="mx-auto w-full max-w-[420px] px-6">
+			<div class="card-inner mx-auto w-full max-w-[420px] px-6">
 
 				<!-- Step label — always at top (visible in next card's peek) -->
 				{#if !sections}
@@ -496,7 +518,8 @@
 				{#if content.instructions.length > 0}
 				{@const first = content.instructions[0]}
 				{@const rest = content.instructions.slice(1)}
-				{@const bigSize = (sections || !content.goal) && rest.length === 0 ? '28px' : '22px'}
+				{@const long = first.text.length > 160}
+				{@const bigSize = long ? '19px' : (sections || !content.goal) && rest.length === 0 ? '28px' : '22px'}
 				<p class="mb-4 font-semibold leading-[1.25]" style="font-size: {bigSize}; color: var(--color-ink); overflow-wrap: break-word">
 					{#each tokenize(first.text, first.refs, first.removedIds) as token}
 						{#if token.type === 'text'}{token.value}{:else if token.removed}{:else}<span class="pill" style={pillStyle(token.status, token.ref)}>{token.ref.mix ? (token.ref.inline ?? token.ref.name.toLowerCase()) : scaleQty(token.ref.inline ?? `${token.ref.qty} ${token.ref.name.toLowerCase()}`)}</span>{/if}
@@ -554,16 +577,31 @@
 		<div style="height: 220px; flex-shrink: 0"></div>
 	</div>
 
+	<!-- Long step: more text below -->
+	{#if moreBelow}
+	<div class="pointer-events-none absolute inset-x-0 bottom-0 flex h-24 items-end justify-center pb-4" style="background: linear-gradient(to top, var(--color-bg) 35%, transparent)">
+		<button
+			onclick={advance}
+			class="pointer-events-auto rounded-full px-4 py-2 text-[13px] font-semibold"
+			style="background-color: var(--color-soft); color: var(--color-ink); border: 1px solid var(--color-line)"
+		>More ↓</button>
+	</div>
+	{/if}
+	</div>
+
 </div>
 {/if}
 
 <style>
 	.card-snap {
-		/* Height leaves 300px for peek (150px above, 150px below) */
-		height: calc(100% - 300px);
+		/* Leaves 300px for the neighbouring cards to peek; grows when a step is long */
+		padding-bottom: 32px;
 		min-height: calc(100% - 300px);
 		display: flex;
 		flex-direction: column;
+	}
+
+	.card-inner {
 		will-change: opacity, transform;
 	}
 
