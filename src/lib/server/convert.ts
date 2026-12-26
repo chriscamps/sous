@@ -56,7 +56,7 @@ interface Step {
   action: 'prep' | 'mix' | 'cook' | 'add' | 'boil' | 'rest' | 'serve';
   refs: StepRef[];      // one entry for every {token} in the instructions
   timer?: number;       // seconds
-  note?: string;        // optional short tip or safety warning
+  note?: string;        // optional short tip or safety warning from the source; never repeats the instruction
   essential?: boolean;  // false only for garnishing and other optional touches
 }
 interface StepRef {

@@ -64,5 +64,7 @@ test('a range rings at its shorter end, and odd tokens still name the food', () 
 		] }
 	});
 	assert.deepEqual(r.steps!.standard.map(s => s.timer), [480, 4800, 7200]);
+	const braces = normaliseRecipe({ title: 'T', ingredients: [], steps: { standard: [{ id: 'a', instructions: ['Boil the {{egg}} in {salt}ed water.'], refs: [{ ingredientId: 'egg', name: 'Egg', qty: '1' }, { ingredientId: 'salt', name: 'Salt', qty: '1 tsp' }] }] } });
+	assert.equal(braces.steps!.standard[0].instructions![0], 'Boil the {egg} in salted water.');
 	assert.equal(r.steps!.standard[0].instructions![0], 'Simmer the {chicken} for 8-10 minutes.');
 });

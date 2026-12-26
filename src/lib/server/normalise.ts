@@ -23,7 +23,9 @@ function earliest(seconds: number, text: string): number {
 function normaliseStep(step: Step, i: number, ingredients: Ingredient[]): Step {
 	const refs: StepRef[] = (step.refs ?? []).filter(r => r?.ingredientId).map(r => ({ ...r, name: r.name || r.ingredientId!, qty: r.qty ?? '' }));
 	const instructions = (step.instructions ?? (step.text ? [step.text] : [])).filter(t => typeof t === 'string' && t.trim()).map(text =>
-		text.replace(/\{([^}]+)\}/g, (_, id: string) => {
+		text.replace(/\{+\s*([^{}]+?)\s*\}+([a-z]+)?/g, (_, id: string, joined?: string) => {
+			// "{salt}ed water" is a word, not an ingredient to add
+			if (joined) return `${(refs.find(r => r.ingredientId === id)?.name ?? id).toLowerCase()}${joined}`;
 			if (refs.some(r => r.ingredientId === id)) return `{${id}}`;
 			// Made-up ids such as {inline-chicken} still name a real ingredient
 			const bare = id.replace(/^(?:inline|repeat|mix)-/, '');
@@ -36,7 +38,7 @@ function normaliseStep(step: Step, i: number, ingredients: Ingredient[]): Step {
 			}
 			console.warn('Unknown token in step', step.id, id);
 			return bare.replace(/-/g, ' ');
-		})
+		}).trim()
 	);
 	const { timer, ...rest } = step;
 	const seconds = typeof timer === 'number' && timer > 0 ? earliest(Math.round(timer), instructions.join(' ')) : undefined;
