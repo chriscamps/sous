@@ -42,12 +42,12 @@ export const POST: RequestHandler = async ({ request }) => {
 	const recipeText = pastedText ? pastedText.trim() : extractRecipeText(await fetchPage(url!.trim()));
 	if (!recipeText) throw error(422, `No recipe was found on that page. ${PASTE_INSTEAD}`);
 
-	const { recipe, usage } = await convertRecipe(recipeText);
+	const { recipe, usage, unused } = await convertRecipe(recipeText);
 	recipe.id = freeId(recipe.id, [...RECIPES, ...readImported()].map(r => r.id));
 	recipe.source = { ...(url ? { url } : {}), text: recipeText };
 
 	// Persist to server-side file store
 	upsertImported(recipe);
 
-	return json({ recipe, usage });
+	return json({ recipe, usage, unused });
 };

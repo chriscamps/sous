@@ -2,7 +2,7 @@ import { readFileSync } from 'fs';
 import { resolve } from 'path';
 import { error } from '@sveltejs/kit';
 import type { Recipe } from '../recipes.js';
-import { normaliseRecipe } from './normalise.js';
+import { normaliseRecipe, unusedIngredients } from './normalise.js';
 
 // Set IMPORT_MODEL on the server to try another model without changing the code
 const MODEL = process.env.IMPORT_MODEL || 'claude-haiku-4-5';
@@ -18,7 +18,7 @@ function getApiKey(): string {
 	} catch { return ''; }
 }
 
-export async function convertRecipe(recipeText: string): Promise<{ recipe: Recipe; usage: unknown }> {
+export async function convertRecipe(recipeText: string): Promise<{ recipe: Recipe; usage: unknown; unused: string[] }> {
 	const prompt = `You turn written recipes into step-by-step instructions for a novice cook, who reads one step at a time on a phone while cooking and never sees the original recipe. Whatever you leave out, they will not do.
 
 Answer in two parts: first a short <plan>, then the JSON object. Nothing else.
@@ -156,7 +156,9 @@ ${recipeText}
 
 	const recipe = normaliseRecipe(parsed);
 	if (!recipe.steps!.standard.length || !recipe.ingredients!.standard.length) throw error(502, "The recipe didn't convert properly. Try again.");
-	return { recipe, usage: claudeData.usage };
+	const unused = unusedIngredients(recipe);
+	if (unused.length) console.warn('Ingredients no step uses:', recipe.title, unused.map(i => i.name).join(', '));
+	return { recipe, usage: claudeData.usage, unused: unused.map(i => i.name) };
 }
 
 export function describeRecipe(r: Recipe): string {

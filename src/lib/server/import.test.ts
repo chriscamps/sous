@@ -68,3 +68,19 @@ test('a range rings at its shorter end, and odd tokens still name the food', () 
 	assert.equal(braces.steps!.standard[0].instructions![0], 'Boil the {egg} in salted water.');
 	assert.equal(r.steps!.standard[0].instructions![0], 'Simmer the {chicken} for 8-10 minutes.');
 });
+
+test('an ingredient written as plain words still shows its amount', () => {
+	const r = normaliseRecipe({
+		title: 'T',
+		ingredients: [{ id: 'bread-flour', name: 'strong bread flour', qty: '500g' }, { id: 'yeast', name: 'yeast', qty: '7g' }, { id: 'garlic', name: 'garlic cloves', qty: '4' }],
+		steps: { standard: [
+			{ id: 'a', instructions: ['Mix the flour and {yeast} on a floured surface.'], refs: [{ ingredientId: 'yeast', name: 'yeast', qty: '7g' }] },
+			{ id: 'b', instructions: ['Crush 2 garlic cloves.'] }
+		] }
+	});
+	const [a, b] = r.steps!.standard;
+	assert.equal(a.instructions![0], 'Mix the {bread-flour} and {yeast} on a floured surface.');
+	assert.equal(a.refs!.find(x => x.ingredientId === 'bread-flour')!.qty, '500g');
+	assert.equal(b.instructions![0], 'Crush 2 {garlic}.');
+	assert.equal(b.refs![0].qty, '');
+});

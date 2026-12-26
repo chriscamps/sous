@@ -45,10 +45,37 @@ function normaliseStep(step: Step, i: number, ingredients: Ingredient[]): Step {
 	return { ...rest, id: slug(step.id ?? `step-${i + 1}`), instructions, refs, ...(seconds ? { timer: seconds } : {}) };
 }
 
+// An ingredient written as plain words ("mix the flour and yeast") would never show its
+// amount, so its first plain mention becomes a token.
+function tokenisePlainMentions(steps: Step[], ingredients: Ingredient[]) {
+	const used = usedIds(steps);
+	for (const ingredient of ingredients.filter(i => !used.has(i.id))) {
+		const name = ingredient.name.toLowerCase().replace(/[,(].*$/, '').trim();
+		const last = name.split(' ').pop()!;
+		const shared = ingredients.some(i => i !== ingredient && i.name.toLowerCase().includes(last));
+		const names = [name, ...(shared || last.length < 3 ? [] : [last])];
+		const pattern = new RegExp(`(\\d\\S*\\s+)?(?<![\\p{L}{-])(?:${names.map(n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})(?![\\p{L}}-])`, 'iu');
+		for (const step of steps) {
+			const at = step.instructions!.findIndex(t => pattern.test(t.replace(/\{[^}]*\}/g, m => ' '.repeat(m.length))));
+			if (at < 0) continue;
+			const text = step.instructions![at];
+			const m = pattern.exec(text.replace(/\{[^}]*\}/g, x => ' '.repeat(x.length)))!;
+			const start = m.index + (m[1]?.length ?? 0);
+			step.instructions![at] = `${text.slice(0, start)}{${ingredient.id}}${text.slice(m.index + m[0].length)}`;
+			// "Crush 2 garlic cloves" already states how much, so only the name is needed
+			step.refs!.push({ ingredientId: ingredient.id, name: ingredient.name, qty: m[1] ? '' : ingredient.qty });
+			break;
+		}
+	}
+}
+
+const usedIds = (steps: Step[]) => new Set(steps.flatMap(s => (s.refs ?? []).flatMap(r => [r.ingredientId, r.of])));
+
 export function normaliseRecipe(raw: Record<string, unknown>): Recipe {
 	const given = raw.ingredients as Ingredient[] | { standard: Ingredient[] };
 	const ingredients = (Array.isArray(given) ? given : given?.standard ?? []).map(i => ({ ...i, qty: i.qty ?? '', essential: i.essential !== false }));
 	const steps = ((raw.steps as { standard?: Step[] })?.standard ?? []).map((s, i) => normaliseStep(s, i, ingredients)).filter(s => s.instructions!.length);
+	tokenisePlainMentions(steps, ingredients);
 	const title = String(raw.title ?? 'Untitled recipe');
 	return {
 		...(raw as unknown as Recipe),
@@ -75,6 +102,6 @@ export function freeId(id: string, taken: Iterable<string>): string {
 
 /** Shopping-list ingredients that no step ever uses. */
 export function unusedIngredients(recipe: Recipe): Ingredient[] {
-	const used = new Set((recipe.steps?.standard ?? []).flatMap(s => (s.refs ?? []).flatMap(r => [r.ingredientId, r.of])));
+	const used = usedIds(recipe.steps?.standard ?? []);
 	return (recipe.ingredients?.standard ?? []).filter(i => !used.has(i.id));
 }
