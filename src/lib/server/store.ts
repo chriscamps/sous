@@ -18,7 +18,10 @@ export function writeImported(recipes: Recipe[]): void {
 
 export function upsertImported(recipe: Recipe): Recipe[] {
 	const existing = readImported();
-	const updated = [...existing.filter(r => r.id !== recipe.id), recipe];
+	// Replace in place, so regenerating a recipe does not move it in the list
+	const updated = existing.some(r => r.id === recipe.id)
+		? existing.map(r => (r.id === recipe.id ? recipe : r))
+		: [...existing, recipe];
 	writeImported(updated);
 	return updated;
 }

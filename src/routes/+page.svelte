@@ -12,9 +12,11 @@
 
 	const levelLabels = ['Simple', 'Standard', 'Premium'] as const;
 
-	const allRecipes = $derived([...RECIPES, ...((page.data.imported as Recipe[]) ?? [])]);
+	// Newest imports first, then the built-in recipes
+	const allRecipes = $derived([...((page.data.imported as Recipe[]) ?? [])].reverse().concat(RECIPES));
 
 	const importedIds = $derived(new Set(((page.data.imported as Recipe[]) ?? []).map(r => r.id)));
+	let menuId = $state<string | null>(null);
 	let confirmingId = $state<string | null>(null);
 	let regeneratingId = $state<string | null>(null);
 
@@ -91,14 +93,27 @@
 	<title>Sous</title>
 </svelte:head>
 
+<svelte:window onkeydown={(e) => { if (e.key === 'Escape') menuId = null; }} />
+
 <!-- Recipe selection -->
 <section class="relative flex min-h-svh flex-col px-6 py-16 md:px-12">
 	<div class="mx-auto w-full max-w-2xl flex-1">
 
 		<!-- Header -->
-		<header class="mb-14">
-			<div class="mb-3 text-[13px] font-semibold tracking-[.08em] uppercase text-[var(--color-muted)]">
-				Sous
+		<header class="mb-10">
+			<div class="mb-3 flex items-center justify-between">
+				<div class="text-[13px] font-semibold tracking-[.08em] uppercase text-[var(--color-muted)]">
+					Sous
+				</div>
+				<button
+					onclick={openSheet}
+					aria-label="Import a recipe"
+					class="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-full bg-[var(--color-accent)] text-white transition-colors hover:bg-[var(--color-accent-hover)]"
+				>
+					<svg class="h-5 w-5" viewBox="0 0 16 16" fill="none">
+						<path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>
+					</svg>
+				</button>
 			</div>
 			<h1 class="text-[42px] font-bold leading-[1.05] tracking-[-0.03em] text-[var(--color-ink)]">
 				What are we<br>cooking tonight?
@@ -107,18 +122,18 @@
 
 		<!-- Recipe cards -->
 		<div class="mb-4 flex flex-col gap-3">
-			{#each allRecipes as recipe}
-				<div class="relative">
+			{#each allRecipes as recipe (recipe.id)}
+				<div class="relative {menuId === recipe.id ? 'z-20' : ''}">
 				<a
 					href="/recipe/{recipe.id}"
-					class="group flex items-center gap-4 rounded-[16px] border border-[var(--color-line)] bg-[var(--color-card)] p-4 transition-all duration-150 hover:border-[var(--color-accent)] hover:shadow-[0_4px_24px_rgba(255,107,0,0.08)]"
+					class="group flex items-center gap-4 rounded-[16px] border border-[var(--color-line)] bg-[var(--color-card)] p-4 {importedIds.has(recipe.id) ? 'pr-14' : ''} transition-all duration-150 hover:border-[var(--color-accent)] hover:shadow-[0_4px_24px_rgba(255,107,0,0.08)]"
 				>
 					<div class="flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-[10px] bg-[var(--color-soft)] text-2xl">
 						{recipe.id === 'spaghetti-meatballs' ? '🍝' : recipe.id === 'chicken-tikka-masala' ? '🍛' : recipe.tags?.includes('pasta') ? '🍝' : recipe.tags?.includes('chicken') ? '🍗' : recipe.tags?.includes('fish') || recipe.tags?.includes('seafood') ? '🐟' : recipe.tags?.includes('soup') ? '🍲' : recipe.tags?.includes('salad') ? '🥗' : recipe.tags?.includes('baking') || recipe.tags?.includes('bread') ? '🍞' : recipe.tags?.includes('dessert') || recipe.tags?.includes('cake') ? '🍰' : '🍴'}
 					</div>
 					<div class="min-w-0 flex-1">
 						<div class="mb-0.5 flex items-baseline gap-1.5">
-							<h2 class="truncate text-[16px] font-bold tracking-[-0.02em] text-[var(--color-ink)]">
+							<h2 class="line-clamp-2 text-[16px] font-bold leading-[1.25] tracking-[-0.02em] text-[var(--color-ink)]">
 								{recipe.title}
 							</h2>
 						</div>
@@ -136,30 +151,44 @@
 							<span class="whitespace-nowrap">Serves {recipe.serves}</span>
 						</div>
 					</div>
-					<svg class="h-4 w-4 flex-shrink-0 text-[var(--color-line)] transition-colors group-hover:text-[var(--color-accent)] {importedIds.has(recipe.id) ? 'mr-[5.5rem]' : ''}" viewBox="0 0 20 20" fill="none">
+					{#if !importedIds.has(recipe.id)}
+					<svg class="h-4 w-4 flex-shrink-0 text-[var(--color-line)] transition-colors group-hover:text-[var(--color-accent)]" viewBox="0 0 20 20" fill="none">
 						<path d="M7 5l5 5-5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
 					</svg>
+					{/if}
 				</a>
 				{#if importedIds.has(recipe.id)}
 					<button
-						onclick={() => regenerateRecipe(recipe.id)}
-						disabled={regeneratingId !== null}
-						aria-label="Regenerate {recipe.title}"
-						class="absolute right-12 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full text-[var(--color-muted)] transition-colors hover:bg-[var(--color-soft)] hover:text-[var(--color-accent)] disabled:opacity-40"
+						onclick={() => menuId = menuId === recipe.id ? null : recipe.id}
+						disabled={regeneratingId === recipe.id}
+						aria-label="Options for {recipe.title}"
+						aria-expanded={menuId === recipe.id}
+						class="absolute right-2 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full text-[var(--color-muted)] transition-colors hover:bg-[var(--color-soft)]"
 					>
-						<svg class="h-4 w-4 {regeneratingId === recipe.id ? 'animate-spin' : ''}" viewBox="0 0 16 16" fill="none">
+						{#if regeneratingId === recipe.id}
+						<svg class="h-4 w-4 animate-spin" viewBox="0 0 16 16" fill="none" aria-label="Regenerating">
 							<path d="M13 8a5 5 0 1 1-1.5-3.5M13 2.5V5h-2.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
 						</svg>
-					</button>
-					<button
-						onclick={() => confirmingId = recipe.id}
-						aria-label="Delete {recipe.title}"
-						class="absolute right-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full text-[var(--color-muted)] transition-colors hover:bg-[var(--color-soft)] hover:text-red-500"
-					>
-						<svg class="h-4 w-4" viewBox="0 0 16 16" fill="none">
-							<path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.5 8h6l.5-8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+						{:else}
+						<svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+							<circle cx="4.5" cy="10" r="1.5"/><circle cx="10" cy="10" r="1.5"/><circle cx="15.5" cy="10" r="1.5"/>
 						</svg>
+						{/if}
 					</button>
+					{#if menuId === recipe.id}
+					<button class="fixed inset-0 z-10 cursor-default" aria-label="Close options" onclick={() => menuId = null}></button>
+					<div class="absolute right-3 top-[calc(50%+22px)] z-20 w-44 overflow-hidden rounded-[12px] border border-[var(--color-line)] bg-[var(--color-card)] shadow-[0_8px_32px_rgba(0,0,0,0.14)]">
+						<button
+							onclick={() => { menuId = null; regenerateRecipe(recipe.id); }}
+							disabled={regeneratingId !== null}
+							class="block w-full px-4 py-3 text-left text-[15px] font-medium text-[var(--color-ink)] hover:bg-[var(--color-soft)] disabled:opacity-40"
+						>Regenerate</button>
+						<button
+							onclick={() => { menuId = null; confirmingId = recipe.id; }}
+							class="block w-full border-t border-[var(--color-line)] px-4 py-3 text-left text-[15px] font-medium text-[var(--color-red)] hover:bg-[var(--color-soft)]"
+						>Delete</button>
+					</div>
+					{/if}
 				{/if}
 				{#if confirmingId === recipe.id}
 					<div class="absolute inset-0 flex items-center justify-between gap-3 rounded-[16px] border border-red-300 bg-[var(--color-card)] px-5">
@@ -173,21 +202,7 @@
 				</div>
 			{/each}
 		</div>
-
-		<!-- Import -->
-		<button onclick={openSheet} class="flex w-full items-center gap-4 rounded-[16px] border border-dashed border-[var(--color-line)] bg-transparent px-5 py-4 text-left transition-colors hover:border-[var(--color-accent)] hover:bg-[var(--color-soft)]">
-			<div class="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-[10px] border border-[var(--color-line)] bg-[var(--color-soft)]">
-				<svg class="h-4 w-4 text-[var(--color-muted)]" viewBox="0 0 16 16" fill="none">
-					<path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-				</svg>
-			</div>
-			<div>
-				<div class="text-[15px] font-semibold text-[var(--color-ink)]">Import a recipe</div>
-				<div class="text-[13px] text-[var(--color-muted)]">Paste a URL — Claude converts it automatically</div>
-			</div>
-		</button>
 	</div>
-
 
 	<!-- Import sheet overlay -->
 	{#if sheetOpen}
