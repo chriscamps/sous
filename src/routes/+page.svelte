@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { invalidateAll } from '$app/navigation';
+	import { recipeEmoji } from '../lib/emoji';
 	import { RECIPES, type Recipe } from '../lib/recipes.js';
 
 	function formatTime(mins: number): string {
@@ -13,27 +14,36 @@
 	const levelLabels = ['Simple', 'Standard', 'Premium'] as const;
 
 	// Newest imports first, then the built-in recipes
-	const allRecipes = $derived([...((page.data.imported as Recipe[]) ?? [])].reverse().concat(RECIPES));
+	const allRecipes = $derived([...((page.data.imported as Recipe[]) ?? [])].reverse().concat(RECIPES.filter(r => r.steps))); // no steps yet = nothing to cook
 
 	const importedIds = $derived(new Set(((page.data.imported as Recipe[]) ?? []).map(r => r.id)));
 	let menuId = $state<string | null>(null);
 	let confirmingId = $state<string | null>(null);
 	let regeneratingId = $state<string | null>(null);
 
-	async function regenerateRecipe(id: string) {
-		regeneratingId = id;
+	let failed = $state<{ id: string; message: string } | null>(null);
+
+	async function send(id: string, path: string, method: string, fallback: string) {
+		failed = null;
 		try {
-			const res = await fetch(`/api/recipes/${id}/regenerate`, { method: 'POST' });
-			if (res.ok) await invalidateAll();
-		} finally {
-			regeneratingId = null;
+			const res = await fetch(`/api/recipes/${id}${path}`, { method });
+			if (res.ok) { await invalidateAll(); return; }
+			const err = await res.json().catch(() => null);
+			failed = { id, message: `${fallback} ${err?.message ?? ''}`.trim() };
+		} catch {
+			failed = { id, message: `${fallback} Check your connection and try again.` };
 		}
 	}
 
+	async function regenerateRecipe(id: string) {
+		regeneratingId = id;
+		await send(id, '/regenerate', 'POST', "Couldn't regenerate this recipe, so it hasn't changed.");
+		regeneratingId = null;
+	}
+
 	async function deleteRecipe(id: string) {
-		const res = await fetch(`/api/recipes/${id}`, { method: 'DELETE' });
 		confirmingId = null;
-		if (res.ok) await invalidateAll();
+		await send(id, '', 'DELETE', "Couldn't delete this recipe.");
 	}
 
 	// Sheet state
@@ -70,13 +80,15 @@
 				importState = 'idle';
 			}, 1200);
 		} catch (e: unknown) {
-			importError = e instanceof Error ? e.message : 'Something went wrong';
+			importError = e instanceof TypeError ? 'No connection. Check your signal and try again.' : e instanceof Error ? e.message : 'Something went wrong';
+			sheetOpen = true; // in case it was closed while waiting
 			importState = 'error';
 		}
 	}
 
 	function openSheet() {
 		sheetOpen = true;
+		if (importState === 'loading') return; // still working on the last one
 		importMode = 'url';
 		importUrl = '';
 		importText = '';
@@ -129,7 +141,7 @@
 					class="group flex items-center gap-4 rounded-[16px] border border-[var(--color-line)] bg-[var(--color-card)] p-4 {importedIds.has(recipe.id) ? 'pr-14' : ''} transition-all duration-150 hover:border-[var(--color-accent)] hover:shadow-[0_4px_24px_rgba(255,107,0,0.08)]"
 				>
 					<div class="flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-[10px] bg-[var(--color-soft)] text-2xl">
-						{recipe.id === 'spaghetti-meatballs' ? '🍝' : recipe.id === 'chicken-tikka-masala' ? '🍛' : recipe.tags?.includes('pasta') ? '🍝' : recipe.tags?.includes('chicken') ? '🍗' : recipe.tags?.includes('fish') || recipe.tags?.includes('seafood') ? '🐟' : recipe.tags?.includes('soup') ? '🍲' : recipe.tags?.includes('salad') ? '🥗' : recipe.tags?.includes('baking') || recipe.tags?.includes('bread') ? '🍞' : recipe.tags?.includes('dessert') || recipe.tags?.includes('cake') ? '🍰' : '🍴'}
+						{recipeEmoji(recipe)}
 					</div>
 					<div class="min-w-0 flex-1">
 						<div class="mb-0.5 flex items-baseline gap-1.5">
@@ -200,6 +212,12 @@
 					</div>
 				{/if}
 				</div>
+				{#if regeneratingId === recipe.id}
+				<p class="-mt-1 px-4 text-[13px] text-[var(--color-muted)]">Regenerating… this can take up to a minute.</p>
+				{/if}
+				{#if failed?.id === recipe.id}
+				<p role="alert" class="-mt-1 px-4 text-[13px] text-[var(--color-red)]">{failed.message}</p>
+				{/if}
 			{/each}
 		</div>
 	</div>
@@ -216,17 +234,17 @@
 			<div class="mx-auto mb-6 h-1 w-10 rounded-full bg-[var(--color-line)]"></div>
 
 			<h2 class="mb-1 text-[22px] font-bold tracking-[-0.02em] text-[var(--color-ink)]">Import a recipe</h2>
-			<p class="mb-5 text-[14px] text-[var(--color-muted)]">Claude converts it into Sous format automatically.</p>
+			<p class="mb-5 text-[14px] text-[var(--color-muted)]">Sous turns it into step-by-step instructions.</p>
 
 			<!-- Mode toggle -->
 			<div class="mb-4 flex rounded-[10px] border border-[var(--color-line)] bg-[var(--color-soft)] p-1">
 				<button
 					onclick={() => { importMode = 'url'; importError = ''; }}
-					class="flex-1 rounded-[8px] py-2 text-[13px] font-semibold transition-all {importMode === 'url' ? 'bg-white shadow-sm text-[var(--color-ink)]' : 'text-[var(--color-muted)]'}"
+					class="flex-1 rounded-[8px] py-2 text-[13px] font-semibold transition-all {importMode === 'url' ? 'bg-[var(--color-bg)] shadow-sm text-[var(--color-ink)]' : 'text-[var(--color-muted)]'}"
 				>Paste URL</button>
 				<button
 					onclick={() => { importMode = 'paste'; importError = ''; }}
-					class="flex-1 rounded-[8px] py-2 text-[13px] font-semibold transition-all {importMode === 'paste' ? 'bg-white shadow-sm text-[var(--color-ink)]' : 'text-[var(--color-muted)]'}"
+					class="flex-1 rounded-[8px] py-2 text-[13px] font-semibold transition-all {importMode === 'paste' ? 'bg-[var(--color-bg)] shadow-sm text-[var(--color-ink)]' : 'text-[var(--color-muted)]'}"
 				>Paste text</button>
 			</div>
 
@@ -234,11 +252,12 @@
 				{#if importMode === 'url'}
 				<input
 					type="url"
+					autocapitalize="off"
 					placeholder="https://www.bbcgoodfood.com/recipes/…"
 					bind:value={importUrl}
 					disabled={importState === 'loading'}
 					onkeydown={(e) => e.key === 'Enter' && handleImport()}
-					class="w-full rounded-[12px] border border-[var(--color-line)] bg-[var(--color-soft)] px-4 py-3 text-[15px] text-[var(--color-ink)] placeholder:text-[var(--color-muted)] outline-none focus:border-[var(--color-accent)] disabled:opacity-50"
+					class="w-full rounded-[12px] border border-[var(--color-line)] bg-[var(--color-soft)] px-4 py-3 text-[16px] text-[var(--color-ink)] placeholder:text-[var(--color-muted)] outline-none focus:border-[var(--color-accent)] disabled:opacity-50"
 				/>
 				{:else}
 				<textarea
@@ -246,7 +265,7 @@
 					bind:value={importText}
 					disabled={importState === 'loading'}
 					rows={7}
-					class="w-full resize-none rounded-[12px] border border-[var(--color-line)] bg-[var(--color-soft)] px-4 py-3 text-[15px] text-[var(--color-ink)] placeholder:text-[var(--color-muted)] outline-none focus:border-[var(--color-accent)] disabled:opacity-50"
+					class="w-full resize-none rounded-[12px] border border-[var(--color-line)] bg-[var(--color-soft)] px-4 py-3 text-[16px] text-[var(--color-ink)] placeholder:text-[var(--color-muted)] outline-none focus:border-[var(--color-accent)] disabled:opacity-50"
 				></textarea>
 				{/if}
 
@@ -264,7 +283,7 @@
 							<circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2" opacity="0.25"/>
 							<path d="M12 2a10 10 0 0 1 10 10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
 						</svg>
-						Converting…
+						Converting… (up to a minute)
 					{:else if importState === 'success'}
 						<svg class="h-4 w-4" viewBox="0 0 16 16" fill="none">
 							<path d="M3 8l3.5 3.5L13 4.5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
