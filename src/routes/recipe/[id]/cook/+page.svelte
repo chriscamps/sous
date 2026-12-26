@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
 	import { scaleQty, amountAndName, preparedAmount } from '../../../../lib/scale';
+	import { listLayout, listRow } from '../../../../lib/list';
 	import { timers, place, fmtDuration, fmtCountdown, type Timer } from '../../../../lib/timers.svelte';
 	import { recipeEmoji } from '../../../../lib/emoji';
 	import TimerBar from '../../../../lib/TimerBar.svelte';
@@ -399,6 +400,16 @@
 		return ref.inline ? scaleQty(ref.inline, multiplier) : amountAndName(ref.qty, ref.name.toLowerCase(), multiplier);
 	}
 
+	// Rows of an ingredient list, without exact repeats
+	function rowsOf(tokens: Token[]) {
+		const rows = tokens.flatMap(token => {
+			if (token.type !== 'ref') return [];
+			const color = token.status === 'missing-gap' ? 'var(--color-red)' : token.status === 'missing-sub' ? 'var(--color-amber)' : token.ref.mix ? 'var(--color-mix)' : 'var(--color-pill)';
+			return [{ ...listRow(token.ref, ingredientById.get(token.ref.of ?? '')?.name, multiplier), color, skip: token.status === 'missing-gap' }];
+		});
+		return rows.filter((row, i) => rows.findIndex(r => r.name === row.name && r.amount === row.amount) === i);
+	}
+
 	function pillStyle(status: 'ok' | 'missing-sub' | 'missing-gap', ref?: StepRef) {
 		if (status === 'missing-gap') return 'background-color: color-mix(in srgb, var(--color-red) 12%, transparent); color: var(--color-red)';
 		if (status === 'missing-sub') return 'background-color: color-mix(in srgb, var(--color-amber) 12%, transparent); color: var(--color-amber)';
@@ -411,6 +422,10 @@
 <svelte:head>
 	<title>{recipe?.title ?? 'Cook'} — Sous</title>
 </svelte:head>
+
+{#snippet sentence(tokens: Token[])}
+	{#each tokens as token}{#if token.type === 'text'}{token.value}{:else if !token.removed}<span class="pill" style={pillStyle(token.status, token.ref)}>{pillText(token.ref)}</span>{/if}{/each}
+{/snippet}
 
 {#if !recipe || displayItems.length === 0}
 <div class="flex h-svh flex-col items-center justify-center gap-4 px-6 text-center">
@@ -477,11 +492,19 @@
 			aria-current={ahead === 0 ? 'step' : undefined}
 		>
 			{#each content.instructions as line}
-			<p>
-				{#each tokenize(line.text, line.refs, line.removedIds) as token}
-					{#if token.type === 'text'}{token.value}{:else if token.removed}{:else}<span class="pill" style={pillStyle(token.status, token.ref)}>{pillText(token.ref)}</span>{/if}
+			{@const tokens = tokenize(line.text, line.refs, line.removedIds)}
+			{@const list = listLayout(tokens)}
+			{#if list}
+			<p class="list-lead">{@render sentence(list.before)}</p>
+			<ul class="list">
+				{#each rowsOf(list.rows) as row}
+				<li class:skip={row.skip}><span class="amount" style="color: {row.color}">{row.amount}</span><span>{row.name}</span></li>
 				{/each}
-			</p>
+			</ul>
+			{#if list.after.length}<p>{@render sentence(list.after)}</p>{/if}
+			{:else}
+			<p>{@render sentence(tokens)}</p>
+			{/if}
 			{/each}
 
 			<!-- What to do about ingredients the cook doesn't have -->
@@ -524,7 +547,7 @@
 	<div class="fade"></div>
 
 	{#if moreBelow}
-	<div class="float"><button class="box raised" onclick={showMore}>More ↓</button></div>
+	<div class="float" style="justify-content: flex-end; padding-right: 24px"><button class="box raised" onclick={showMore}>More ↓</button></div>
 	{:else if resumed}
 	<div class="float">
 		<div class="box raised">
@@ -584,6 +607,22 @@
 
 	.step p { margin-bottom: 10px; }
 	.step > :last-child { margin-bottom: 0; }
+	.step .list-lead { margin-bottom: 6px; }
+
+	.list {
+		display: grid;
+		grid-template-columns: max-content 1fr;
+		gap: 5px 14px;
+		margin: 0 0 12px;
+		padding-left: 14px;
+		border-left: 2px solid var(--color-line);
+	}
+
+	.list li { display: contents; }
+	.list .skip { text-decoration: line-through; }
+	.list .skip span:last-child { color: var(--color-muted); }
+	.list .amount { font-weight: 600; font-variant-numeric: tabular-nums; }
+
 	.step .note { color: var(--color-muted); font-weight: 400; }
 
 	.step .missing {

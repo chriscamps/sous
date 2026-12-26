@@ -180,8 +180,8 @@ export function amountAndName(qty: string, name: string, m: number): string {
 
 // Leaves, stalks and so on: all of what was prepared goes in, and a weight would describe the
 // whole bunch rather than this part of it
-const WHOLE_PART = /^(leaves|stalks?|sprigs?)\b/i;
-const DESCRIBING = /^(?:(?:unwaxed|large|small|medium|fresh|ripe|free-range)\s+)+/i;
+export const WHOLE_PART = /^(leaves|stalks?|sprigs?)\b/i;
+export const DESCRIBING = /^(?:(?:unwaxed|large|small|medium|fresh|ripe|free-range)\s+)+/i;
 
 /** Something prepared earlier, with how much to add: "2 chopped onions", "lemon quarters (2 lemons)". */
 export function preparedAmount(qty: string, name: string, ofName: string | undefined, m: number): string {
