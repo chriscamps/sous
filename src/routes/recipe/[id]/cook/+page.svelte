@@ -97,32 +97,23 @@
 	let containerEl: HTMLElement | null = $state(null);
 	let cardEls = $state<(HTMLElement | null)[]>([]);
 
-	// The current step rests in the centre of the space between the header and the bottom.
-	// A step too tall for that space starts at its top instead. Heights vary, so positions
-	// are always measured.
-	const STEP_GAP = 60; // matches .step margin
+	// Every step starts at the same height, a little below the header, with the step before
+	// it still showing above. Heights vary, so positions are always measured.
 	const cardTop = (i: number) => cardEls[i]?.offsetTop ?? 0;
 	const cardHeight = (i: number) => cardEls[i]?.offsetHeight ?? 0;
-	function space() {
-		const style = getComputedStyle(containerEl!);
-		const top = parseFloat(style.scrollPaddingTop) || 0;
-		return { top, height: containerEl!.clientHeight - top - (parseFloat(style.scrollPaddingBottom) || 0) };
-	}
+	const restLine = () => parseFloat(getComputedStyle(containerEl!).scrollPaddingTop) || 0;
 
 	let moreBelow = $state(false); // current step has text below the screen
 
-	function restingScroll(i: number): number {
-		const { top, height } = space();
-		return cardTop(i) - top - Math.max(0, (height - cardHeight(i)) / 2);
-	}
+	const restingScroll = (i: number) => cardTop(i) - restLine();
 
 	function syncScroll() {
 		if (!containerEl || !containerEl.clientHeight) return;
-		const { top, height } = space();
-		// Current step: the last one that has reached the centre line
-		const centre = containerEl.scrollTop + top + height / 2 + STEP_GAP / 2;
+		// Current step: the last one to have come up to the line. Even a one-line step keeps
+		// the next one 80px away, so 55px of slack never picks two.
+		const line = containerEl.scrollTop + restLine() + 55;
 		let idx = 0;
-		for (let i = 1; i < displayItems.length; i++) if (cardEls[i] && cardTop(i) <= centre) idx = i;
+		for (let i = 1; i < displayItems.length; i++) if (cardEls[i] && cardTop(i) <= line) idx = i;
 		currentIndex = idx;
 		if (idx === pendingTarget) pendingTarget = -1;
 		moreBelow = cardTop(idx) + cardHeight(idx) - containerEl.scrollTop > containerEl.clientHeight - 40;
@@ -465,18 +456,20 @@
 					{#each sections ?? displayItems.map((_, i) => ({ name: `step ${i + 1}`, start: i, count: 1 })) as part}
 					{@const filled = Math.max(0, Math.min(1, (currentIndex - part.start + 1) / part.count))}
 					<button onclick={() => scrollToCard(part.start)} class="flex h-9 items-center" style="flex: {part.count} 1 0; min-width: 0" aria-label="Go to {part.name}">
-						<span class="block h-[3px] w-full overflow-hidden rounded-full" style="background-color: var(--color-line)">
+						<span class="block h-[6px] w-full overflow-hidden rounded-full" style="background-color: var(--color-line)">
 							<span class="block h-full rounded-full transition-all duration-300" style="width: {filled * 100}%; background-color: var(--color-ink)"></span>
 						</span>
 					</button>
 					{/each}
 				</div>
 			</div>
-			<p class="-mt-1 pl-7 text-[14px] font-semibold leading-none" style="color: var(--color-muted)">
+			<p class="truncate text-[22px] font-bold leading-tight tracking-[-0.02em]" style="color: var(--color-ink)">
 				{sections ? sections[sectionOf[currentIndex]]?.name : `Step ${currentIndex + 1} of ${displayItems.length}`}
 			</p>
-			<!-- The space is kept when no timer runs, so steps never jump -->
-			<div class="mt-3 h-[34px] max-[359px]:-mx-3"><TimerBar onopen={openTimer} /></div>
+			<!-- The steps have their own fixed position, so this row coming and going never moves them -->
+			{#if timers.list.length}
+			<div class="mt-2.5 h-[34px] max-[359px]:-mx-3"><TimerBar onopen={openTimer} /></div>
+			{/if}
 		</div>
 	</div>
 
@@ -582,21 +575,22 @@
 		height: 100%;
 		overflow: hidden auto;
 		padding: 0 24px;
-		scroll-padding: 132px 0 max(6svh, 48px);
+		--rest: max(158px, 29svh); /* where the current step starts */
+		scroll-padding: var(--rest) 0 48px;
 		scroll-snap-type: y mandatory;
 		overscroll-behavior: none;
 		scrollbar-width: none;
 		-webkit-overflow-scrolling: touch;
 	}
 
-	/* Room for the first and last steps to reach the centre. Not padding: that would make
-	   the scrolling area taller than the screen. */
-	.steps::before { content: ''; display: block; height: 60svh; }
-	.steps::after { content: ''; display: block; height: 60svh; }
+	/* Room for the first and last steps to reach that line. Not padding: that would make the
+	   scrolling area taller than the screen. */
+	.steps::before { content: ''; display: block; height: var(--rest); }
+	.steps::after { content: ''; display: block; height: 80svh; }
 
 	.step {
 		margin-bottom: 60px;
-		scroll-snap-align: center;
+		scroll-snap-align: start;
 		scroll-snap-stop: always;
 		transition: opacity 0.25s;
 		font-size: clamp(19px, 5.15vw, 21px);
@@ -683,6 +677,11 @@
 	}
 
 	.float .box { margin: 0; font-size: 15px; height: 44px; }
+
+	/* Short phones: closer steps, so the one before still shows */
+	@media (max-height: 640px) {
+		.step { margin-bottom: 40px; }
+	}
 
 	@media (prefers-reduced-motion: reduce) {
 		.step { transition: none; }
