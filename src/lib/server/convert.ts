@@ -74,6 +74,7 @@ Each {token} is shown to the cook as a coloured label containing the amount and 
 - Never write an amount, or the ingredient's name, next to its token.
 - Token ids are only ingredient ids or "mix-..." ids that an earlier step made. To mention something again after it was added ("until the {chicken} is golden", "carve the {chicken}"), use the same id with qty "".
 - qty always counts the ORIGINAL ingredient, never the pieces: the quarters of 2 lemons have qty "2", not "8". If 4 onion quarters are used, that is qty "1".
+- If the source measures something after it is cut ("2 tbsp chopped parsley"), the list has {"name": "parsley", "qty": "2 tbsp, chopped"}, and the prep step is "Wash the {parsley}." with qty "", then "Chop finely. You need 2 tbsp."
 - One ingredient prepared earlier is {"ingredientId": "mix-chopped-onions", "name": "chopped onions", "qty": "2", "mix": true, "of": "onions"}. ALWAYS give its qty at EVERY step where some is added. If it is shared between steps, each step gets its own part: half of 2 onions is qty "1".
 - A mixture of several things is {"ingredientId": "mix-marinade", "name": "marinade", "qty": "", "mix": true}. If only part is used, say so: "Pour in half of the {mix-marinade}".
 
@@ -88,7 +89,7 @@ STEPS
 - Preparation: one ingredient per step, even for small jobs. Never "Peel the onions. Peel the carrots. Cut the celery." in one step: that is three steps. The sentences of a prep step all work on the same ingredient: "Peel the {onions}." "Cut into quarters."
 - Cooking: things that go into the pan or bowl together may share a step. Changing pan, changing the heat after a wait, or starting on another food is a new step.
 - A step has at most one timed action, and the timed action comes last.
-- Only what the source says, plus the implied work below. Never invent ingredients, times, temperatures or extra uses for something. Where the source says something is optional, start that sentence with "Optional:".
+- Only what the source says, plus the implied work below. Never invent ingredients, times, temperatures or extra uses for something. Keep every ingredient in the source's list, even one that an earlier step also produces (such as stock). Where the source says something is optional, start that sentence with "Optional:".
 
 LANGUAGE: simple technical English, like a good instruction manual
 - Every sentence starts with the action verb. One action per sentence. At most 12 words, fewer if possible.

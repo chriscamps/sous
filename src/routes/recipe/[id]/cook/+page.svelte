@@ -488,7 +488,7 @@
 		<section
 			bind:this={cardEls[i]}
 			class="step mx-auto w-full max-w-[412px]"
-			style="opacity: {ahead === 0 ? 1 : ahead === 1 ? 0.3 : ahead === 2 ? 0.13 : 0}"
+			style="opacity: {ahead === 0 ? 1 : ahead === 1 ? 0.3 : ahead === -1 ? 0.24 : ahead === 2 ? 0.13 : 0}"
 			aria-current={ahead === 0 ? 'step' : undefined}
 		>
 			{#each content.instructions as line}
