@@ -445,7 +445,7 @@
 
 	<!-- Header: where you are in the recipe, then any running timers -->
 	<div class="head">
-		<div class="mx-auto w-full max-w-[460px]">
+		<div class="mx-auto w-full max-w-[412px]">
 			<div class="flex items-center gap-1">
 				<a href={backHref} class="-ml-3 flex h-9 w-9 flex-shrink-0 items-center justify-center" style="color: var(--color-muted)" aria-label="Back to ingredients">
 					<svg class="h-5 w-5" viewBox="0 0 20 20" fill="none">
@@ -468,7 +468,7 @@
 			</p>
 			<!-- The steps have their own fixed position, so this row coming and going never moves them -->
 			{#if timers.list.length}
-			<div class="mt-2.5 h-[34px] max-[359px]:-mx-3"><TimerBar onopen={openTimer} /></div>
+			<div class="mt-2.5 h-[34px] max-[359px]:-mr-6"><TimerBar onopen={openTimer} /></div>
 			{/if}
 		</div>
 	</div>
