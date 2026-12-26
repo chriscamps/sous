@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { scaleQty as scaleQtyShared, scaleQtyDetail } from '../../../../lib/scale';
 	import { page } from '$app/state';
+	import { replaceState, afterNavigate } from '$app/navigation';
 	import { RECIPES, type Recipe } from '../../../../lib/recipes.js';
 
 	const recipe = $derived([...RECIPES, ...((page.data.imported as Recipe[]) ?? [])].find(r => r.id === page.params.id));
@@ -14,13 +15,16 @@
 	);
 
 	// Serving size scaling
-	let serves = $state(0); // 0 = unset, will be initialised from recipe
+	// Choices are kept in the address, so coming back from the cook view does not lose them
+	const params = page.url.searchParams;
+	const listParam = (key: string) => (params.get(key) ?? '').split(',').filter(Boolean);
+	let serves = $state(parseInt(params.get('serves') ?? '0', 10) || 0); // 0 = as the recipe says
 	$effect(() => { if (recipe && serves === 0) serves = recipe.serves; });
-	const multiplier = $derived(recipe ? serves / recipe.serves : 1);
+	const multiplier = $derived(recipe && serves > 0 ? serves / recipe.serves : 1);
 
 	function adjustServes(delta: number) {
 		const next = serves + delta;
-		if (next >= 2) serves = next;
+		if (next >= 1) serves = next;
 	}
 
 	// Quantity scaling utility
@@ -28,10 +32,22 @@
 		return scaleQtyShared(qty, multiplier, name);
 	}
 
-	let simplified = $state(false);
+	function startingMissing(): Record<string, boolean | undefined> {
+		const missing = listParam('missing');
+		const essentials = params.get('essentials') === '1';
+		const out: Record<string, boolean | undefined> = {};
+		for (const ing of ingredients) {
+			const gone = missing.includes(ing.id);
+			if (essentials && !ing.essential) { if (!gone) out[ing.id] = false; }
+			else if (gone) out[ing.id] = true;
+		}
+		return out;
+	}
+
+	let simplified = $state(params.get('essentials') === '1');
 	// explicit user toggles: true = manually excluded, false = manually re-included (overrides simplify)
-	let userMissing = $state<Record<string, boolean | undefined>>({});
-	let missingSub = $state<Record<string, boolean>>({});
+	let userMissing = $state<Record<string, boolean | undefined>>(startingMissing());
+	let missingSub = $state<Record<string, boolean>>(Object.fromEntries(listParam('missingSub').map(id => [id, true])));
 
 	// Effective state for each ingredient
 	function isMissing(ing: { id: string; essential: boolean }): boolean {
@@ -91,17 +107,24 @@
 		'Cook with subs →'
 	);
 
-	const cookHref = $derived((() => {
-		if (!recipe) return '#';
+	const choices = $derived((() => {
 		const missingIds = ingredients.filter(ing => isMissing(ing)).map(ing => ing.id);
 		const missingSubIds = Object.keys(missingSub).filter(k => missingSub[k]);
 		const params = new URLSearchParams({ level });
 		if (missingIds.length) params.set('missing', missingIds.join(','));
 		if (missingSubIds.length) params.set('missingSub', missingSubIds.join(','));
-		if (serves !== recipe.serves) params.set('serves', String(serves));
+		if (recipe && serves > 0 && serves !== recipe.serves) params.set('serves', String(serves));
 		if (simplified) params.set('essentials', '1');
-		return `/recipe/${recipe.id}/cook?${params}`;
+		return params.toString();
 	})());
+	const cookHref = $derived(`/recipe/${page.params.id}/cook?${choices}`);
+
+	let routerReady = $state(false);
+	afterNavigate(() => { routerReady = true; });
+	$effect(() => {
+		const search = `?${choices}`;
+		if (routerReady && location.search !== search) replaceState(search, {});
+	});
 
 	const hasNonEssential = $derived(ingredients.some(ing => !ing.essential));
 </script>
@@ -135,9 +158,10 @@
 				<!-- Serves control -->
 				<div class="flex-shrink-0 flex items-center gap-1 rounded-[10px] border border-[var(--color-line)] bg-[var(--color-soft)] p-1">
 					<button
-						onclick={() => adjustServes(-2)}
-						disabled={serves <= 2}
-						class="flex h-7 w-7 items-center justify-center rounded-[7px] text-[18px] font-light leading-none transition-all disabled:opacity-25"
+						onclick={() => adjustServes(-1)}
+						disabled={serves <= 1}
+						aria-label="Fewer servings"
+						class="flex h-9 w-9 items-center justify-center rounded-[7px] text-[18px] font-light leading-none transition-all disabled:opacity-25"
 						style="color: var(--color-ink);"
 					>−</button>
 					<div class="min-w-[3.5rem] text-center">
@@ -145,20 +169,27 @@
 						<span class="ml-0.5 text-[11px]" style="color: var(--color-muted)">serves</span>
 					</div>
 					<button
-						onclick={() => adjustServes(2)}
-						class="flex h-7 w-7 items-center justify-center rounded-[7px] text-[18px] font-light leading-none transition-all"
+						onclick={() => adjustServes(1)}
+						aria-label="More servings"
+						class="flex h-9 w-9 items-center justify-center rounded-[7px] text-[18px] font-light leading-none transition-all"
 						style="color: var(--color-ink);"
 					>+</button>
 				</div>
 			</div>
 		</div>
 
+		{#if recipe && serves > 0 && serves !== recipe.serves}
+		<p class="mb-6 rounded-[10px] bg-[var(--color-soft)] px-3 py-2 text-[13px] leading-snug text-[var(--color-muted)]">
+			Ingredient amounts are changed to serve {serves}. Cooking times stay as written for {recipe.serves}, so check that food is cooked.
+		</p>
+		{/if}
+
 		{#if ingredients.length > 0}
 
 		<!-- Controls row -->
 		<div class="mb-3 flex items-center justify-between">
 			<div class="text-[11px] font-bold tracking-[.08em] uppercase text-[var(--color-muted)]">
-				Tick what you have
+				Untick anything you don't have
 			</div>
 			{#if hasNonEssential}
 			<button

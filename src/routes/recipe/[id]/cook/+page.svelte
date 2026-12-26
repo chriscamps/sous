@@ -1,5 +1,9 @@
 <script lang="ts">
-	import { scaleQty as scaleQtyShared } from '../../../../lib/scale';
+	import { onMount, tick } from 'svelte';
+	import { scaleQty, amountAndName } from '../../../../lib/scale';
+	import { timers, place, fmtDuration, fmtCountdown, type Timer } from '../../../../lib/timers.svelte';
+	import { recipeEmoji } from '../../../../lib/emoji';
+	import TimerBar from '../../../../lib/TimerBar.svelte';
 	import { page } from '$app/state';
 	import { RECIPES, type Recipe } from '../../../../lib/recipes.js';
 	import type { StepRef, Step } from '../../../../lib/recipes.js';
@@ -17,27 +21,71 @@
 	const servesParam = $derived(parseInt(page.url.searchParams.get('serves') ?? '0', 10));
 	const multiplier = $derived(recipe && servesParam > 0 ? servesParam / recipe.serves : 1);
 
-	function scaleQty(qty: string): string {
-		return scaleQtyShared(qty, multiplier);
-	}
+	const ingredientById = $derived(new Map((recipe?.ingredients?.[level] ?? recipe?.ingredients?.standard ?? []).map(i => [i.id, i])));
+	// Same choices (servings, missing items) when going back to the ingredients
+	const backHref = $derived(`/recipe/${page.params.id}/ingredients${page.url.search || `?level=${level}`}`);
 
 	let currentIndex = $state(0);  // scroll-driven, for progress bar
 	let pendingTarget = $state(-1); // tap-driven target; -1 = follow scroll
 	let done = $state(false);
 
-	interface ActiveTimer {
-		stepId: string;
-		label: string;
-		endsAt: number;
-		total: number;
-	}
-	let activeTimers = $state<ActiveTimer[]>([]);
-	let now = $state(Date.now());
+	// Keep the screen on while cooking. The phone drops the lock whenever the page is hidden.
+	$effect(() => {
+		if (done || !('wakeLock' in navigator)) return;
+		let lock: WakeLockSentinel | null = null;
+		let stopped = false;
+		const request = async () => {
+			if (document.visibilityState !== 'visible' || (lock && !lock.released)) return;
+			try {
+				lock = await navigator.wakeLock.request('screen');
+				if (stopped) void lock.release();
+			} catch { /* refused, e.g. in low power mode */ }
+		};
+		void request();
+		document.addEventListener('visibilitychange', request);
+		document.addEventListener('pointerdown', request); // some phones only allow it after a tap
+		return () => {
+			stopped = true;
+			document.removeEventListener('visibilitychange', request);
+			document.removeEventListener('pointerdown', request);
+			void lock?.release();
+		};
+	});
+
+	// Return to the step the cook had reached, after a refresh or a trip to another page
+	let ready = $state(false);
+	let resumed = $state(false);
+	const itemHas = (item: DisplayItem, stepId: string) => (item.type === 'single' ? [item.step] : item.steps).some(s => s.id === stepId);
+	const itemId = (item: DisplayItem) => (item.type === 'single' ? item.step.id : item.steps[0].id);
+
+	onMount(async () => {
+		await tick();
+		const saved = place.get(page.params.id!);
+		const index = saved ? displayItems.findIndex(item => itemHas(item, saved)) : -1;
+		if (index > 0 && containerEl) {
+			containerEl.scrollTop = cardTop(index) - PEEK;
+			currentIndex = index;
+			resumed = true;
+			setTimeout(() => { resumed = false; }, 8000);
+		}
+		ready = true;
+	});
 
 	$effect(() => {
-		const interval = setInterval(() => { now = Date.now(); }, 1000);
-		return () => clearInterval(interval);
+		if (ready && !done && displayItems[currentIndex]) place.save(page.params.id!, itemId(displayItems[currentIndex]));
 	});
+
+	function finish() {
+		done = true;
+		place.clear(page.params.id!);
+	}
+
+	function openTimer(timer: Timer) {
+		const index = timer.recipeId === recipe?.id ? displayItems.findIndex(item => itemHas(item, timer.stepId)) : -1;
+		if (index >= 0) { done = false; tick().then(() => scrollToCard(index)); return; }
+		place.save(timer.recipeId, timer.stepId);
+		location.href = timer.href; // full load, so the cook view starts afresh for the other recipe
+	}
 
 	let containerEl: HTMLElement | null = $state(null);
 	let cardEls = $state<(HTMLElement | null)[]>([]);
@@ -108,7 +156,7 @@
 			containerEl.scrollTo({ top: Math.min(top + containerEl.clientHeight * 0.6, maxTop), behavior: 'smooth' });
 			return;
 		}
-		if (base >= displayItems.length - 1) { done = true; return; }
+		if (base >= displayItems.length - 1) { finish(); return; }
 		pendingTarget = base + 1;
 		scrollToCard(pendingTarget);
 	}
@@ -131,37 +179,14 @@
 		else goBack();
 	}
 
-	function startTimer(stepId: string, label: string, duration: number) {
-		if (activeTimers.find(t => t.stepId === stepId)) return;
-		activeTimers = [...activeTimers, { stepId, label, endsAt: Date.now() + duration * 1000, total: duration }];
-	}
-
-	function dismissTimer(stepId: string) {
-		activeTimers = activeTimers.filter(t => t.stepId !== stepId);
-	}
-
-	function fmtDuration(secs: number): string {
-		const m = Math.floor(secs / 60);
-		const s = secs % 60;
-		return s === 0 ? `${m} min` : `${m}:${String(s).padStart(2, '0')}`;
-	}
-
-	function fmtCountdown(timer: ActiveTimer): string {
-		const remaining = Math.max(0, Math.ceil((timer.endsAt - now) / 1000));
-		const m = Math.floor(remaining / 60);
-		const s = remaining % 60;
-		return `${m}:${String(s).padStart(2, '0')}`;
-	}
-
 	const visibleSteps = $derived(
 		(steps as Step[]).filter(step => {
 			if (essentialsOnly && step.essential === false) return false;
-			if (!step.refs?.length) return true;
-			return !step.refs.every((ref: StepRef) =>
-				ref.ingredientId &&
-				missingIds.has(ref.ingredientId) &&
-				missingSubIds.has(ref.ingredientId)
-			);
+			// Prep for something you don't have is the only thing left out. Any other step may
+			// also turn the heat down or set a time, so it stays and says what to skip.
+			const lines = step.instructions ?? [step.text ?? ''];
+			const onlyPreps = step.action === 'prep' && lines.every(t => /\{[^}]+\}/.test(t));
+			return !(onlyPreps && step.refs?.length && step.refs.every(ref => refStatus(ref) === 'missing-gap'));
 		})
 	);
 
@@ -209,16 +234,14 @@
 		return list;
 	});
 
-	const currentItem = $derived(displayItems[currentIndex]);
-
 	function resolveStepAdaptations(step: Step) {
 		let refs = [...(step.refs ?? [])];
 		const removedIds = new Set<string>();
-		let instructions = step.instructions ? [...step.instructions] : undefined;
+		let instructions = step.instructions ? [...step.instructions] : step.text ? [step.text] : undefined;
 		for (const adaptation of (step.adaptations ?? [])) {
 			const fires =
 				(adaptation.whenMissing?.some(id => missingIds.has(id)) ?? false) ||
-				(adaptation.whenGap?.some(id => missingIds.has(id) && missingSubIds.has(id)) ?? false);
+				(adaptation.whenGap?.some(id => idStatus(id) === 'missing-gap') ?? false);
 			if (!fires) continue;
 			for (const id of (adaptation.removeRefs ?? [])) removedIds.add(id);
 			if (adaptation.adjustRefs) {
@@ -252,18 +275,21 @@
 				section: item.step.section ?? null,
 				instructions,
 				notes: item.step.note ? [item.step.note] : [],
+				missing: missingNotes(r.refs, r.removedIds),
 				timer: item.step.timer ?? null,
 				timerLabel: goal ?? (instructions[0]?.text.replace(/\{[^}]+\}/g, '…').slice(0, 50) ?? ''),
 			};
 		}
 		const instructions: InstrLine[] = [];
 		const notes: string[] = [];
+		const missing: string[] = [];
 		let timer: number | null = null;
 		item.steps.forEach((step, si) => {
 			const r = resolveStepAdaptations(step);
 			if (si > 0 && step.goal) instructions.push({ text: step.goal, refs: r.refs, removedIds: r.removedIds });
 			for (const text of (r.instructions ?? [])) instructions.push({ text, refs: r.refs, removedIds: r.removedIds });
 			if (step.note) notes.push(step.note);
+			for (const m of missingNotes(r.refs, r.removedIds)) if (!missing.includes(m)) missing.push(m);
 			if (!timer && step.timer) timer = step.timer;
 		});
 		const goal = item.steps[0].goal ?? null;
@@ -274,6 +300,7 @@
 			section: item.steps[0].section ?? null,
 			instructions,
 			notes,
+			missing,
 			timer,
 			timerLabel: goal ?? (instructions[0]?.text.replace(/\{[^}]+\}/g, '…').slice(0, 50) ?? ''),
 		};
@@ -294,7 +321,7 @@
 			const id = match[1];
 			const ref = refs.find(r => r.ingredientId === id);
 			if (ref) {
-				tokens.push({ type: 'ref', ref, status: refStatus(id), removed: removed.has(id) });
+				tokens.push({ type: 'ref', ref, status: refStatus(ref), removed: removed.has(id) });
 			} else {
 				tokens.push({ type: 'text', value: match[0] });
 			}
@@ -314,7 +341,7 @@
 			if (prev?.type === 'text') prev.value = prev.value.replace(LEADING_AMOUNT, '');
 			const next = tokens[i + 1];
 			if (next?.type === 'text') {
-				const label = t.ref.inline ?? `${t.ref.qty} ${t.ref.name}`;
+				const label = t.ref.mix ? t.ref.name : pillText(t.ref);
 				const last = label.trim().split(/\s+/).pop()!.replace(/[.,;:]+$/, '');
 				const escaped = last.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 				next.value = next.value.replace(new RegExp(`^\\s*${escaped}(?![\\p{L}])`, 'iu'), '');
@@ -324,18 +351,44 @@
 		return tokens;
 	}
 
-	function refStatus(ingredientId?: string): 'missing-gap' | 'missing-sub' | 'ok' {
-		if (!ingredientId) return 'ok';
-		if (!missingIds.has(ingredientId)) return 'ok';
-		if (missingSubIds.has(ingredientId)) return 'missing-gap';
+	type Status = 'ok' | 'missing-sub' | 'missing-gap';
+
+	function idStatus(id?: string): Status {
+		if (!id || !missingIds.has(id)) return 'ok';
+		const ingredient = ingredientById.get(id);
+		if (missingSubIds.has(id) || !ingredient?.substitute) return 'missing-gap';
+		if (essentialsOnly && !ingredient.essential) return 'missing-gap'; // left out on purpose
 		return 'missing-sub';
 	}
 
+	// "Chopped onion" is missing when the onion is
+	const refStatus = (ref: StepRef) => idStatus(ref.of ?? ref.ingredientId);
+
+	function missingNotes(refs: StepRef[], removedIds: Set<string>): string[] {
+		const notes = new Set<string>();
+		for (const ref of refs) {
+			const ingredient = ingredientById.get(ref.of ?? ref.ingredientId ?? '');
+			const status = refStatus(ref);
+			if (!ingredient || status === 'ok' || removedIds.has(ingredient.id)) continue;
+			const name = ingredient.name.toLowerCase();
+			notes.add(status === 'missing-sub' ? `No ${name}? Use this instead: ${ingredient.substitute}` : `You don't have ${name}, so leave it out here.`);
+		}
+		return [...notes];
+	}
+
+	function pillText(ref: StepRef): string {
+		if (ref.mix) {
+			const qty = ref.qty ? scaleQty(ref.qty, multiplier, ref.name) : '';
+			return `${ref.inline ?? ref.name.toLowerCase()}${qty ? ` (${qty})` : ''}`;
+		}
+		return ref.inline ? scaleQty(ref.inline, multiplier) : amountAndName(ref.qty, ref.name.toLowerCase(), multiplier);
+	}
+
 	function pillStyle(status: 'ok' | 'missing-sub' | 'missing-gap', ref?: StepRef) {
-		if (ref?.mix) return 'background-color: color-mix(in srgb, var(--color-mix) 12%, transparent); color: var(--color-mix)';
 		if (status === 'missing-gap') return 'background-color: color-mix(in srgb, var(--color-red) 12%, transparent); color: var(--color-red)';
 		if (status === 'missing-sub') return 'background-color: color-mix(in srgb, var(--color-amber) 12%, transparent); color: var(--color-amber)';
-		return 'background-color: color-mix(in srgb, var(--color-accent) 10%, transparent); color: var(--color-accent)';
+		if (ref?.mix) return 'background-color: color-mix(in srgb, var(--color-mix) 12%, transparent); color: var(--color-mix)';
+		return 'background-color: color-mix(in srgb, var(--color-accent) 10%, transparent); color: var(--color-pill)';
 	}
 
 	const actionIcons: Record<string, string> = {
@@ -388,13 +441,16 @@
 
 {:else if done}
 <div class="flex h-svh flex-col items-center justify-center gap-6 px-8 text-center">
-	<div class="text-[64px] leading-none">🍝</div>
+	<div class="text-[64px] leading-none">{recipeEmoji(recipe)}</div>
 	<div>
 		<h1 class="mb-2 text-[32px] font-bold tracking-[-0.03em]" style="color: var(--color-ink)">That's it.</h1>
 		<p class="text-[16px]" style="color: var(--color-muted)">{recipe.title} — {displayItems.length} steps done.</p>
 	</div>
+	{#if timers.list.length}
+	<TimerBar onopen={openTimer} />
+	{/if}
 	<a href="/" class="mt-4 rounded-[12px] px-8 py-4 text-[17px] font-semibold text-white" style="background-color: var(--color-accent)">
-		Cook again
+		Back to recipes
 	</a>
 </div>
 
@@ -405,10 +461,10 @@
 	<div class="flex-shrink-0 px-5 pb-2" style="padding-top: max(20px, env(safe-area-inset-top, 0px))">
 		<div class="flex items-center gap-2.5">
 			<a
-				href="/recipe/{recipe.id}/ingredients?level={level}"
-				class="flex-shrink-0 rounded-full p-1"
+				href={backHref}
+				class="-m-2 flex-shrink-0 rounded-full p-3"
 				style="color: var(--color-muted)"
-				aria-label="Back"
+				aria-label="Back to ingredients"
 			>
 				<svg class="h-5 w-5" viewBox="0 0 20 20" fill="none">
 					<path d="M12 5l-5 5 5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
@@ -449,30 +505,8 @@
 		<p class="mt-0.5 pl-[30px] text-[12px] font-semibold" style="color: var(--color-muted)">{sections[sectionOf[currentIndex]]?.name}</p>
 		{/if}
 
-		<!-- Active timers — floating, tap to dismiss -->
-		{#if activeTimers.length > 0}
-		<div class="mt-2 flex flex-wrap gap-2">
-			{#each activeTimers as timer}
-			{@const expired = now >= timer.endsAt}
-			<button
-				onclick={() => dismissTimer(timer.stepId)}
-				class="flex items-center gap-2 rounded-full px-3 py-1.5 text-[12px] font-semibold transition-all"
-				style="background-color: {expired ? 'var(--color-red)' : 'var(--color-soft)'}; color: {expired ? 'white' : 'var(--color-ink)'}; border: 1px solid {expired ? 'transparent' : 'var(--color-line)'}"
-			>
-				{#if expired}
-				<span class="timer-pulse">⏱</span>
-				<span class="max-w-[140px] truncate">{timer.label} — done!</span>
-				{:else}
-				<svg class="h-3 w-3 flex-shrink-0" viewBox="0 0 12 12" fill="none">
-					<circle cx="6" cy="6" r="5" stroke="currentColor" stroke-width="1.2"/>
-					<path d="M6 3.5V6l1.5 1.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
-				</svg>
-				<span class="tabular-nums">{fmtCountdown(timer)}</span>
-				<span class="max-w-[110px] truncate" style="opacity: 0.6">— {timer.label}</span>
-				{/if}
-			</button>
-			{/each}
-		</div>
+		{#if timers.list.length > 0}
+		<div class="mt-2"><TimerBar onopen={openTimer} /></div>
 		{/if}
 	</div>
 
@@ -489,7 +523,7 @@
 
 		{#each displayItems as item, i}
 		{@const content = getCardContent(item)}
-		{@const isActive = activeTimers.some(t => t.stepId === content.stepId)}
+		{@const running = timers.find(recipe.id, content.stepId)}
 		<div
 			bind:this={cardEls[i]}
 			class="card-snap"
@@ -522,7 +556,7 @@
 				{@const bigSize = long ? '19px' : (sections || !content.goal) && rest.length === 0 ? '28px' : '22px'}
 				<p class="mb-4 font-semibold leading-[1.25]" style="font-size: {bigSize}; color: var(--color-ink); overflow-wrap: break-word">
 					{#each tokenize(first.text, first.refs, first.removedIds) as token}
-						{#if token.type === 'text'}{token.value}{:else if token.removed}{:else}<span class="pill" style={pillStyle(token.status, token.ref)}>{token.ref.mix ? (token.ref.inline ?? token.ref.name.toLowerCase()) : scaleQty(token.ref.inline ?? `${token.ref.qty} ${token.ref.name.toLowerCase()}`)}</span>{/if}
+						{#if token.type === 'text'}{token.value}{:else if token.removed}{:else}<span class="pill" style={pillStyle(token.status, token.ref)}>{pillText(token.ref)}</span>{/if}
 					{/each}
 				</p>
 
@@ -534,7 +568,7 @@
 						<span class="mt-[8px] h-[4px] w-[4px] flex-shrink-0 rounded-full" style="background-color: var(--color-accent); opacity: 0.4"></span>
 						<span>
 							{#each tokenize(instr.text, instr.refs, instr.removedIds) as token}
-								{#if token.type === 'text'}{token.value}{:else if token.removed}{:else}<span class="pill" style={pillStyle(token.status, token.ref)}>{token.ref.mix ? (token.ref.inline ?? token.ref.name.toLowerCase()) : scaleQty(token.ref.inline ?? `${token.ref.qty} ${token.ref.name.toLowerCase()}`)}</span>{/if}
+								{#if token.type === 'text'}{token.value}{:else if token.removed}{:else}<span class="pill" style={pillStyle(token.status, token.ref)}>{pillText(token.ref)}</span>{/if}
 							{/each}
 						</span>
 					</li>
@@ -542,6 +576,11 @@
 				</ul>
 				{/if}
 				{/if}
+
+				<!-- What to do about ingredients the cook doesn't have -->
+				{#each content.missing as text}
+				<p class="mb-3 rounded-[10px] px-3 py-2 text-[15px] font-semibold leading-snug" style="background-color: color-mix(in srgb, var(--color-amber) 12%, transparent); color: var(--color-ink)">{text}</p>
+				{/each}
 
 				<!-- Notes — italic annotation -->
 				{#each content.notes as note}
@@ -551,12 +590,12 @@
 				<!-- Timer: tap to start -->
 				{#if content.timer}
 				<div class="mt-4">
-					{#if isActive}
-					<p class="text-[12px]" style="color: var(--color-muted)">Timer running — see above.</p>
+					{#if running}
+					<p class="text-[15px] font-semibold tabular-nums" style="color: var(--color-muted)">{timers.now >= running.endsAt ? 'Timer finished' : `Timer running: ${fmtCountdown(running, timers.now)} left`}</p>
 					{:else}
 					<button
-						onclick={(e) => { e.stopPropagation(); startTimer(content.stepId, content.timerLabel, content.timer!); }}
-						class="inline-flex items-center gap-2 rounded-full px-4 py-2 text-[13px] font-semibold transition-colors"
+						onclick={() => timers.start({ recipeId: recipe.id, stepId: content.stepId, label: content.timerLabel, total: content.timer!, href: page.url.pathname + page.url.search })}
+						class="inline-flex items-center gap-2 rounded-full px-5 py-3 text-[15px] font-semibold transition-colors"
 						style="background-color: var(--color-soft); color: var(--color-ink); border: 1px solid var(--color-line)"
 					>
 						<svg class="h-3.5 w-3.5" viewBox="0 0 14 14" fill="none">
@@ -576,6 +615,15 @@
 		<!-- Trailing spacer -->
 		<div style="height: 220px; flex-shrink: 0"></div>
 	</div>
+
+	{#if resumed && !moreBelow}
+	<div class="absolute inset-x-0 bottom-0 flex justify-center pb-5">
+		<div class="flex items-center gap-3 rounded-full px-4 py-2.5 text-[13px] font-semibold" style="background-color: var(--color-soft); color: var(--color-ink); border: 1px solid var(--color-line)">
+			Back where you left off
+			<button style="color: var(--color-pill)" onclick={() => { resumed = false; scrollToCard(0); }}>Start from step 1</button>
+		</div>
+	</div>
+	{/if}
 
 	<!-- Long step: more text below -->
 	{#if moreBelow}
@@ -611,14 +659,5 @@
 		padding: 1px 5px;
 		font-weight: 600;
 		font-size: 0.95em;
-	}
-
-	.timer-pulse {
-		animation: pulse 1s infinite;
-	}
-
-	@keyframes pulse {
-		0%, 100% { opacity: 1; }
-		50% { opacity: 0.4; }
 	}
 </style>

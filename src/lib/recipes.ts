@@ -2,7 +2,8 @@ export interface StepRef {
 	name: string;
 	qty: string;
 	ingredientId?: string;
-	mix?: boolean; // intermediate mix made in an earlier step (not a shopping-list ingredient)
+	mix?: boolean; // something made or prepared in an earlier step (not a shopping-list ingredient)
+	of?: string; // for a prepared single ingredient ("chopped onion"): the ingredientId it came from
 	inline?: string; // text to show when {ingredientId} token appears in instructions
 }
 
@@ -152,15 +153,15 @@ export const RECIPES: Recipe[] = [
 		steps: {
 			simple: [
 				{ id: 's-1', action: 'prep', text: 'Get out a wide pan and a large pot for the pasta water.' },
-				{ id: 's-2', action: 'cook', text: 'Heat 2 tbsp olive oil in the pan over medium heat.', refs: [{ name: 'Olive oil', qty: '2 tbsp', ingredientId: 'olive-oil' }] },
-				{ id: 's-3', action: 'cook', text: 'Add the frozen meatballs. Cook for 8–10 minutes, turning occasionally, until browned all over.', timer: 600, refs: [{ name: 'Frozen meatballs', qty: '500g', ingredientId: 'meatballs-frozen' }] },
-				{ id: 's-4', action: 'add', text: 'Pour in the jarred tomato sauce. Stir to coat the meatballs.', refs: [{ name: 'Jarred tomato sauce', qty: '1 jar (680g)', ingredientId: 'sauce-jar' }] },
+				{ id: 's-2', action: 'cook', text: 'Heat {olive-oil} in the pan over medium heat.', refs: [{ name: 'Olive oil', qty: '2 tbsp', ingredientId: 'olive-oil' }] },
+				{ id: 's-3', action: 'cook', text: 'Add the {meatballs-frozen}. Cook for 8–10 minutes, turning occasionally, until browned all over.', timer: 600, refs: [{ name: 'Frozen meatballs', qty: '500g', ingredientId: 'meatballs-frozen' }] },
+				{ id: 's-4', action: 'add', text: 'Pour in the {sauce-jar}. Stir to coat the meatballs.', refs: [{ name: 'Jarred tomato sauce', qty: '1 jar (680g)', ingredientId: 'sauce-jar' }] },
 				{ id: 's-5', action: 'rest', text: 'Bring to a simmer, then reduce heat to low. Cook for 10 minutes while you sort the pasta.', timer: 600 },
 				{ id: 's-6', action: 'boil', text: 'Fill the large pot with water and bring to a boil. Add a generous pinch of salt.' },
-				{ id: 's-7', action: 'cook', text: 'Add the spaghetti and cook for 1 minute less than the packet says.', timer: 480, refs: [{ name: 'Dried spaghetti', qty: '400g', ingredientId: 'spaghetti' }] },
+				{ id: 's-7', action: 'cook', text: 'Add the {spaghetti} and cook for 1 minute less than the packet says.', timer: 480, refs: [{ name: 'Dried spaghetti', qty: '400g', ingredientId: 'spaghetti' }] },
 				{ id: 's-8', action: 'prep', text: 'Scoop out a mug of pasta water before you drain. Drain the pasta.' },
 				{ id: 's-9', action: 'add', text: 'Add the pasta to the sauce and toss to combine. Add a splash of pasta water if it looks dry.' },
-				{ id: 's-10', action: 'serve', text: 'Serve immediately. Finish with grated parmesan.', refs: [{ name: 'Parmesan', qty: 'To serve', ingredientId: 'parmesan' }] },
+				{ id: 's-10', action: 'serve', text: 'Serve immediately. Finish with grated {parmesan}.', refs: [{ name: 'Parmesan', qty: 'To serve', ingredientId: 'parmesan' }] },
 			],
 			standard: [
 				{
@@ -315,28 +316,28 @@ export const RECIPES: Recipe[] = [
 				},
 			],
 			premium: [
-				{ id: 'pr-1', action: 'prep', text: 'Start the sauce first — it needs the most time. Peel and finely chop the onion.', refs: [{ name: 'Onion', qty: '1 large', ingredientId: 'onion' }] },
-				{ id: 'pr-2', action: 'prep', text: 'Peel and mince all 6 cloves of garlic. Keep two-thirds for the sauce.', refs: [{ name: 'Garlic', qty: '6 cloves', ingredientId: 'garlic' }] },
-				{ id: 'pr-3', action: 'cook', text: 'Heat 2 tbsp extra virgin olive oil in a Dutch oven or heavy pan over medium-low heat.', refs: [{ name: 'Extra virgin olive oil', qty: '2 tbsp', ingredientId: 'olive-oil' }] },
-				{ id: 'pr-4', action: 'cook', text: 'Add the onion. Cook on low for 15 minutes until very soft and just starting to caramelise.', timer: 900 },
-				{ id: 'pr-5', action: 'add', text: 'Add the sauce garlic. Cook for 2 minutes.', timer: 120 },
-				{ id: 'pr-6', action: 'add', text: 'Add the tomato paste. Stir and cook for 3 minutes until it darkens slightly.', timer: 180, refs: [{ name: 'Tomato paste', qty: '3 tbsp', ingredientId: 'tomato-paste' }] },
-				{ id: 'pr-7', action: 'add', essential: false, text: 'Pour in the white wine. Let it bubble and reduce for 2 minutes.', timer: 120, refs: [{ name: 'Dry white wine', qty: '100ml', ingredientId: 'white-wine' }] },
-				{ id: 'pr-8', action: 'add', text: 'Add the canned tomatoes and parmesan rind if using. Crush the tomatoes. Season well.', refs: [{ name: 'Canned tomatoes', qty: '2 × 400g tins', ingredientId: 'canned-tomatoes' }, { name: 'Parmesan rind', qty: '1 piece', ingredientId: 'parmesan-rind' }] },
+				{ id: 'pr-1', action: 'prep', text: 'Start the sauce first — it needs the most time. Peel and finely chop the {onion}.', refs: [{ name: 'Onion', qty: '1 large', ingredientId: 'onion' }] },
+				{ id: 'pr-2', action: 'prep', text: 'Peel and mince the {garlic}. Keep two-thirds for the sauce.', refs: [{ name: 'Garlic', qty: '6 cloves', ingredientId: 'garlic' }] },
+				{ id: 'pr-3', action: 'cook', text: 'Heat {olive-oil} in a Dutch oven or heavy pan over medium-low heat.', refs: [{ name: 'Extra virgin olive oil', qty: '2 tbsp', ingredientId: 'olive-oil' }] },
+				{ id: 'pr-4', action: 'cook', text: 'Add the {onion}. Cook on low for 15 minutes until very soft and just starting to caramelise.', timer: 900, refs: [{ name: 'Onion', qty: '1 large', ingredientId: 'onion' }] },
+				{ id: 'pr-5', action: 'add', text: 'Add the {garlic}. Cook for 2 minutes.', timer: 120, refs: [{ name: 'Garlic', qty: '4 cloves', ingredientId: 'garlic' }] },
+				{ id: 'pr-6', action: 'add', text: 'Add the {tomato-paste}. Stir and cook for 3 minutes until it darkens slightly.', timer: 180, refs: [{ name: 'Tomato paste', qty: '3 tbsp', ingredientId: 'tomato-paste' }] },
+				{ id: 'pr-7', action: 'add', essential: false, text: 'Pour in the {white-wine}. Let it bubble and reduce for 2 minutes.', timer: 120, refs: [{ name: 'Dry white wine', qty: '100ml', ingredientId: 'white-wine' }] },
+				{ id: 'pr-8', action: 'add', text: 'Add the {canned-tomatoes} and {parmesan-rind} if using. Crush the tomatoes. Season well.', refs: [{ name: 'Canned tomatoes', qty: '2 × 400g tins', ingredientId: 'canned-tomatoes' }, { name: 'Parmesan rind', qty: '1 piece', ingredientId: 'parmesan-rind' }] },
 				{ id: 'pr-9', action: 'rest', text: 'Bring to a simmer then reduce to the lowest heat. Cook uncovered for 45 minutes, stirring every 10.', timer: 2700 },
-				{ id: 'pr-10', action: 'prep', text: 'While the sauce cooks: make the pasta dough. Mound 200g of flour on a clean surface. Make a well in the centre.', refs: [{ name: 'Tipo 00 flour', qty: '200g', ingredientId: 'pasta-flour' }] },
-				{ id: 'pr-11', action: 'mix', dirtyHands: true, text: 'Crack 2 eggs into the well. Beat with a fork, gradually drawing in flour from the edges.', refs: [{ name: 'Eggs', qty: '2', ingredientId: 'egg' }] },
+				{ id: 'pr-10', action: 'prep', text: 'While the sauce cooks: make the pasta dough. Mound the {pasta-flour} on a clean surface. Make a well in the centre.', refs: [{ name: 'Tipo 00 flour', qty: '200g', ingredientId: 'pasta-flour' }] },
+				{ id: 'pr-11', action: 'mix', dirtyHands: true, text: 'Crack the {egg} into the well. Beat with a fork, gradually drawing in flour from the edges.', refs: [{ name: 'Eggs', qty: '2', ingredientId: 'egg' }] },
 				{ id: 'pr-12', action: 'mix', dirtyHands: true, text: 'Once it comes together, knead for 8–10 minutes until smooth and elastic. Wrap in cling film and rest for 30 minutes.', timer: 1800 },
-				{ id: 'pr-13', action: 'mix', dirtyHands: true, text: 'Make the meatball mix: combine both minces, breadcrumbs, 1 egg, the meatball garlic, salt and pepper.', refs: [{ name: 'Pork mince', qty: '250g', ingredientId: 'pork-mince' }, { name: 'Beef mince', qty: '250g', ingredientId: 'beef-mince' }, { name: 'Fresh breadcrumbs', qty: '50g', ingredientId: 'breadcrumbs' }] },
+				{ id: 'pr-13', action: 'mix', dirtyHands: true, text: 'Make the meatball mix: combine the {pork-mince}, {beef-mince}, {breadcrumbs}, {egg}, the rest of the {garlic}, salt and pepper.', refs: [{ name: 'Garlic', qty: '2 cloves', ingredientId: 'garlic' }, { name: 'Pork mince', qty: '250g', ingredientId: 'pork-mince' }, { name: 'Beef mince', qty: '250g', ingredientId: 'beef-mince' }, { name: 'Fresh breadcrumbs', qty: '50g', ingredientId: 'breadcrumbs' }, { name: 'Egg', qty: '1', ingredientId: 'egg' }] },
 				{ id: 'pr-14', action: 'prep', dirtyHands: true, text: 'Mix gently with your hands. Roll into 14–16 small, tight balls.' },
-				{ id: 'pr-15', action: 'cook', text: 'Heat 2 tbsp oil in a frying pan over medium-high heat. Brown the meatballs on all sides — 6–8 minutes.', timer: 420 },
+				{ id: 'pr-15', action: 'cook', text: 'Heat {olive-oil} in a frying pan over medium-high heat. Brown the meatballs on all sides — 6–8 minutes.', timer: 420, refs: [{ name: 'Extra virgin olive oil', qty: '2 tbsp', ingredientId: 'olive-oil' }] },
 				{ id: 'pr-16', action: 'add', text: 'Add browned meatballs to the sauce. Continue simmering together.' },
 				{ id: 'pr-17', action: 'prep', text: 'Roll the pasta dough thin (setting 5–6 on a machine, or about 2mm by hand). Cut into rough spaghetti strips.' },
 				{ id: 'pr-18', action: 'boil', text: 'Bring a large pot of heavily salted water to a rolling boil.' },
 				{ id: 'pr-19', action: 'cook', text: 'Cook the fresh pasta for 2–3 minutes only — it\'s done when it floats and tastes just tender.', timer: 180 },
 				{ id: 'pr-20', action: 'add', text: 'Reserve a mug of pasta water. Drain and add pasta immediately to the sauce. Toss with a splash of pasta water.' },
-				{ id: 'pr-21', action: 'cook', essential: false, text: 'Make the toasted breadcrumbs: blitz the stale bread, fry in olive oil over medium heat until golden and crisp.', timer: 300, refs: [{ name: 'Stale bread', qty: '2 slices', ingredientId: 'toasted-breadcrumbs' }] },
-				{ id: 'pr-22', action: 'serve', text: 'Serve in warmed bowls. Finish with parmesan, torn basil, a drizzle of extra virgin olive oil, and scattered toasted breadcrumbs.', refs: [{ name: 'Parmesan', qty: 'To serve', ingredientId: 'parmesan' }, { name: 'Fresh basil', qty: 'Large bunch', ingredientId: 'fresh-basil' }] },
+				{ id: 'pr-21', action: 'cook', essential: false, text: 'Make the toasted breadcrumbs: blitz the {toasted-breadcrumbs}, fry in olive oil over medium heat until golden and crisp.', timer: 300, refs: [{ name: 'Stale bread', qty: '2 slices', ingredientId: 'toasted-breadcrumbs' }] },
+				{ id: 'pr-22', action: 'serve', text: 'Serve in warmed bowls. Finish with {parmesan}, torn {fresh-basil}, a drizzle of extra virgin olive oil, and scattered toasted breadcrumbs.', refs: [{ name: 'Parmesan', qty: 'To serve', ingredientId: 'parmesan' }, { name: 'Fresh basil', qty: 'Large bunch', ingredientId: 'fresh-basil' }] },
 			]
 		}
 	},

@@ -97,11 +97,21 @@ export function splitStep(step: Step): Step[] {
 	});
 }
 
+// Timers and the saved place find a step by its id, so two steps must never share one
+function uniqueIds(steps: Step[]): Step[] {
+	const seen = new Set<string>();
+	return steps.map((step, i) => {
+		const id = step.id && !seen.has(step.id) ? step.id : `${step.id ?? 'step'}-n${i + 1}`;
+		seen.add(id);
+		return id === step.id ? step : { ...step, id };
+	});
+}
+
 /** Returns the recipe with over-long steps split up. The stored recipe is not changed. */
 export function splitLongSteps(recipe: Recipe): Recipe {
 	if (!recipe.steps) return recipe;
 	const steps = Object.fromEntries(
-		Object.entries(recipe.steps).map(([level, list]) => [level, (list as Step[]).flatMap(splitStep)])
+		Object.entries(recipe.steps).map(([level, list]) => [level, uniqueIds((list as Step[]).flatMap(splitStep))])
 	) as unknown as Recipe['steps'];
 	return { ...recipe, steps };
 }
