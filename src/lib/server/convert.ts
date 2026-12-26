@@ -5,7 +5,7 @@ import type { Recipe } from '../recipes.js';
 import { normaliseRecipe, unusedIngredients } from './normalise.js';
 
 // Set IMPORT_MODEL on the server to try another model without changing the code
-const MODEL = process.env.IMPORT_MODEL || 'claude-haiku-4-5';
+const MODEL = process.env.IMPORT_MODEL || 'claude-sonnet-5-6';
 const MAX_TOKENS = 32000; // newer models also spend some of this on thinking
 
 function getApiKey(): string {
@@ -18,7 +18,10 @@ function getApiKey(): string {
 	} catch { return ''; }
 }
 
-export async function convertRecipe(recipeText: string): Promise<{ recipe: Recipe; usage: unknown; unused: string[] }> {
+// TEMPORARY, for one comparison the owner asked for
+export const TRIAL_MODEL = 'claude-haiku-5-5';
+
+export async function convertRecipe(recipeText: string, model = MODEL): Promise<{ recipe: Recipe; usage: unknown; unused: string[] }> {
 	const prompt = `You turn written recipes into step-by-step instructions for a novice cook, who reads one step at a time on a phone while cooking and never sees the original recipe. Whatever you leave out, they will not do. They read at a glance with busy hands, so every extra word costs them.
 
 Answer in two parts: first a short <plan>, then the JSON object. Nothing else.
@@ -74,7 +77,7 @@ Each {token} is shown to the cook as a coloured label containing the amount and 
 - Never write an amount, or the ingredient's name, next to its token.
 - Token ids are only ingredient ids or "mix-..." ids that an earlier step made. To mention something again after it was added ("until the {chicken} is golden", "carve the {chicken}"), use the same id with qty "".
 - qty always counts the ORIGINAL ingredient, never the pieces: the quarters of 2 lemons have qty "2", not "8". If 4 onion quarters are used, that is qty "1".
-- One ingredient prepared earlier is {"ingredientId": "mix-chopped-onions", "name": "chopped onions", "qty": "2", "mix": true, "of": "onions"}. ALWAYS give its qty at the step where it is added.
+- One ingredient prepared earlier is {"ingredientId": "mix-chopped-onions", "name": "chopped onions", "qty": "2", "mix": true, "of": "onions"}. ALWAYS give its qty at EVERY step where some is added. If it is shared between steps, each step gets its own part: half of 2 onions is qty "1".
 - A mixture of several things is {"ingredientId": "mix-marinade", "name": "marinade", "qty": "", "mix": true}. If only part is used, say so: "Pour in half of the {mix-marinade}".
 
 Example. Source: "3 garlic cloves, 1 onion, chopped, 2 tbsp oil ... Fry the onion for 8-10 mins, add 2 of the garlic cloves"
@@ -85,7 +88,7 @@ Example. Source: "3 garlic cloves, 1 onion, chopped, 2 tbsp oil ... Fry the onio
 
 STEPS
 - One clear action per step. Split a long paragraph into several steps. A step has at most one timed action.
-- Only what the source says, plus the implied work below. Never invent ingredients, times or temperatures.
+- Only what the source says, plus the implied work below. Never invent ingredients, times, temperatures or extra uses for something. Where the source says something is optional, start that sentence with "Optional:".
 
 LANGUAGE: simple technical English, like a good instruction manual
 - Every sentence starts with the action verb. One action per sentence. At most 12 words, fewer if possible.
@@ -130,7 +133,8 @@ ${recipeText}
 				'content-type': 'application/json'
 			},
 			body: JSON.stringify({
-				model: MODEL,
+				model,
+				...(model === TRIAL_MODEL ? { output_config: { effort: 'low' } } : {}),
 				max_tokens: MAX_TOKENS,
 				messages: [{ role: 'user', content: prompt }]
 			}),
@@ -151,7 +155,7 @@ ${recipeText}
 	}
 
 	const claudeData = await claudeRes.json() as { content: { type: string; text?: string }[]; stop_reason: string; usage: unknown };
-	console.log('Converted recipe', MODEL, JSON.stringify(claudeData.usage));
+	console.log('Converted recipe', model, JSON.stringify(claudeData.usage));
 	if (claudeData.stop_reason === 'max_tokens') throw error(422, 'This recipe is too long to import in one go. Try pasting one part of it at a time.');
 
 	// Models that think first return other blocks before the text
