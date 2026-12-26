@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
 	import { scaleQty, amountAndName, preparedAmount } from '../../../../lib/scale';
-	import { listLayout, listRow } from '../../../../lib/list';
+	import { stepBlocks, listRow } from '../../../../lib/list';
 	import { timers, place, fmtDuration, fmtCountdown, type Timer } from '../../../../lib/timers.svelte';
 	import { recipeEmoji } from '../../../../lib/emoji';
 	import TimerBar from '../../../../lib/TimerBar.svelte';
@@ -482,22 +482,21 @@
 		<section
 			bind:this={cardEls[i]}
 			class="step mx-auto w-full max-w-[412px]"
+			class:past={ahead < 0}
 			style="opacity: {ahead === 0 ? 1 : ahead === 1 ? 0.3 : ahead === -1 ? 0.24 : ahead === 2 ? 0.13 : 0}"
 			aria-current={ahead === 0 ? 'step' : undefined}
 		>
-			{#each content.instructions as line}
-			{@const tokens = tokenize(line.text, line.refs, line.removedIds)}
-			{@const list = listLayout(tokens)}
-			{#if list}
+			{#each stepBlocks(content.instructions.map(line => tokenize(line.text, line.refs, line.removedIds))) as list}
+			{#if list.rows}
 			<p class="list-lead">{@render sentence(list.before)}</p>
 			<ul class="list">
 				{#each rowsOf(list.rows) as row}
-				<li class:skip={row.skip}><span class="amount" style="color: {row.color}">{row.amount}</span><span>{row.name}</span></li>
+				<li class:skip={row.skip} class:bare={!row.amount}>{#if row.amount}<span class="amount" style="color: {row.color}">{row.amount}</span>{/if}<span>{row.name}</span></li>
 				{/each}
 			</ul>
 			{#if list.after.length}<p>{@render sentence(list.after)}</p>{/if}
 			{:else}
-			<p>{@render sentence(tokens)}</p>
+			<p>{@render sentence(list.tokens)}</p>
 			{/if}
 			{/each}
 
@@ -527,7 +526,7 @@
 					<button class="box raised" onclick={() => stopping = null}>Keep</button>
 				</div>
 				{:else}
-				<button class="box" aria-label="{fmtCountdown(running, timers.now)} left. Stop timer" onclick={() => stopping = running.id}>{fmtCountdown(running, timers.now)} left</button>
+				<button class="box" class:invisible={ahead < 0} aria-label="{fmtCountdown(running, timers.now)} left. Stop timer" onclick={() => stopping = running.id}>{fmtCountdown(running, timers.now)} left</button>
 				{/if}
 			{/if}
 
@@ -566,8 +565,9 @@
 		position: absolute;
 		inset: 0 0 auto;
 		z-index: 2;
-		padding: max(12px, env(safe-area-inset-top, 0px)) 24px 14px;
-		background: linear-gradient(var(--color-bg) 86%, transparent);
+		padding: max(12px, env(safe-area-inset-top, 0px)) 24px 12px;
+		background: var(--color-bg);
+		border-bottom: 1px solid var(--color-edge); /* steps slide under a clear edge */
 	}
 
 	.steps {
@@ -600,13 +600,16 @@
 		overflow-wrap: break-word;
 	}
 
+	/* Finished steps lose their colour, so they never look like something still to do */
+	.past { filter: grayscale(1); }
+
 	.step p { margin-bottom: 10px; }
 	.step > :last-child { margin-bottom: 0; }
 	.step .list-lead { margin-bottom: 6px; }
 
 	.list {
 		display: grid;
-		grid-template-columns: max-content 1fr;
+		grid-template-columns: fit-content(42%) 1fr;
 		gap: 5px 14px;
 		margin: 0 0 12px;
 		padding-left: 14px;
@@ -614,6 +617,7 @@
 	}
 
 	.list li { display: contents; }
+	.list .bare span { grid-column: 1 / -1; }
 	.list .skip span { text-decoration: line-through; }
 	.list .skip span:last-child { color: var(--color-muted); }
 	.list .amount { font-weight: 600; font-variant-numeric: tabular-nums; }

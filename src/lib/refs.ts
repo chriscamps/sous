@@ -18,7 +18,7 @@ export function hideRepeatedAmounts(recipe: Recipe): Recipe {
 		const refs = (step.refs ?? []).map(ref => {
 			const id = ref.ingredientId;
 			const qty = ref.qty?.trim().toLowerCase();
-			if (!id || !qty || ref.inline || qty !== totals.get(ref.of ?? id)) return ref;
+			if (!id || !qty || ref.inline || /^(to|as|for)\b/.test(qty) || qty !== totals.get(ref.of ?? id)) return ref;
 			if (added.has(id)) return nameOnly(ref);
 			if (!isPrep) added.add(id);
 			return ref;

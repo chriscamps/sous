@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { listLayout, listRow } from './list.ts';
+import { listLayout, listRow, stepBlocks } from './list.ts';
 
 const ref = (name: string, qty = '1', extra = {}) => ({ type: 'ref' as const, ref: { ingredientId: name, name, qty, ...extra } });
 const t = (value: string) => ({ type: 'text' as const, value });
@@ -14,8 +14,15 @@ test('long runs become a list', () => {
 	assert.deepEqual(layout(t('Stir in '), ...items('a', 'b', 'c', 'd'), t(' and cook until fragrant.')), ['Stir in:', 4, 'Cook until fragrant.']);
 	assert.deepEqual(layout(t('In a bowl, mix the '), ...items('a', 'b', 'c', 'd'), t(' together.')), ['In a bowl, mix:', 4, '']);
 	assert.deepEqual(layout(t('In a bowl, beat the '), ...items('a', 'b', 'c', 'd'), t(' together until smooth.')), ['In a bowl, beat:', 4, 'Beat until smooth.']);
-	assert.equal(layout(t('Add '), ...items('a', 'b', 'c'), t('.')), null);
-	assert.equal(layout(t('Put '), ref('a'), t(' and '), ref('b'), t(' in a pan with '), ref('c'), t(' and '), ref('d')), null);
+	assert.deepEqual(layout(t('Stir in the '), ...items('a', 'b'), t('.')), ['Stir in:', 2, '']);
+	assert.deepEqual(layout(t('Take the '), ...items('a', 'b'), t(' out of the fridge.')), ['Take out of the fridge:', 2, '']);
+	assert.deepEqual(layout(t('Toss the '), ref('carrots'), t(' with '), ...items('a', 'b', 'c'), t(' in a tin.')), ['Toss the [carrots] in a tin with:', 3, '']);
+	assert.deepEqual(layout(t('Season with '), ...items('a', 'b'), t('.')), ['Season with:', 2, '']);
+	assert.deepEqual(layout(t('Mix the '), ...items('a', 'b'), t(' well.')), ['Mix well:', 2, '']);
+	assert.equal(layout(t('Peel the '), ref('a'), t('.')), null);
+	assert.equal(layout(t('Check the '), ...items('a', 'b'), t(' are hot.')), null);
+	const again = (n: string) => ref(n, '', { inline: n });
+	assert.equal(layout(t('Cover the '), again('a'), t(' and '), again('b'), t(' with foil.')), null);
 });
 
 test('rows never say the same word twice', () => {
@@ -31,6 +38,13 @@ test('rows never say the same word twice', () => {
 	assert.equal(row('cinnamon stick', '1'), '1|cinnamon stick');
 	assert.equal(row('chopped tomatoes', '400g can', undefined, 2), '2 × 400g cans|chopped tomatoes');
 	assert.equal(row('salt', 'to taste'), 'to taste|salt');
+	assert.equal(row('black pepper', ''), 'to taste|black pepper');
 	assert.equal(row('garlic cloves', '2'), '2|garlic cloves');
 	assert.equal(row('crushed garlic', '2 cloves', 'garlic'), '2 cloves|crushed garlic');
+});
+
+test('two lists with the same action join up', () => {
+	const blocks = stepBlocks([[t('Add the '), ...items('a', 'b'), t('.')], [t('Add the '), ...items('c', 'd'), t('.')], [t('Stir.')]]);
+	assert.deepEqual(blocks.map(b => (b.rows ? b.rows.length : say(b.tokens))), [4, 'Stir.']);
+	assert.equal(stepBlocks([[t('Add '), ...items('a', 'b'), t('.')], [t('Season with '), ...items('c', 'd'), t('.')]]).length, 2);
 });
