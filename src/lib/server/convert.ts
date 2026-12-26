@@ -25,7 +25,7 @@ Answer in two parts: first a short <plan>, then the JSON object. Nothing else.
 
 <plan> is brief working notes, not shown to the cook:
 1. INGREDIENTS: each one, its total, and the amount used at each point. The parts must add up to the total.
-2. TIMELINE: each timed action in the order it STARTS, with its exact length, and what is done meanwhile. Work out "for the last N minutes" here: "simmer 45 minutes, adding the beans for the last 15" is simmer 30, add beans, simmer 15 more (45 altogether, never 45 + 15).
+2. TIMELINE: each timed action in the order it STARTS, with its exact length, and what is done meanwhile. Work out "for the last N minutes" here: "simmer 45 minutes, adding the beans for the last 15" is simmer 30, add beans, simmer 15 more (45 altogether, never 45 + 15). "Roast the carrots for 35 minutes, adding honey for the last 10" is roast 25, add honey, roast 10 more. Write the split times (30 and 15, 25 and 10) in the steps.
 3. CHECK: list every action, temperature and warning in the source, so none is lost.
 </plan>
 
@@ -63,7 +63,6 @@ interface StepRef {
   ingredientId: string; // an ingredient id, or "mix-<name>" for something prepared earlier
   name: string;
   qty: string;          // the amount used in THIS step
-  inline?: string;      // only for a repeat mention: the plain name
   mix?: boolean;        // true for something prepared earlier
   of?: string;          // with mix, when it is ONE prepared ingredient: that ingredient's id
 }
@@ -72,7 +71,7 @@ TOKENS
 Each {token} is shown to the cook as a coloured label containing the amount and the name, so "Add the {pancetta}" reads "Add the [100g pancetta]".
 - Every mention of an ingredient or prepared item is a token with a refs entry, never plain text.
 - Never write an amount, or the ingredient's name, next to its token.
-- A repeat mention of something already in the pan has qty "" and inline set to the plain name.
+- Token ids are only ingredient ids or "mix-..." ids that an earlier step made. To mention something again after it was added ("until the {chicken} is golden", "carve the {chicken}"), use the same id with qty "".
 - One ingredient prepared earlier is {"ingredientId": "mix-chopped-onions", "name": "chopped onions", "qty": "2", "mix": true, "of": "onions"}. ALWAYS give its qty at the step where it is added.
 - A mixture of several things is {"ingredientId": "mix-marinade", "name": "marinade", "qty": "", "mix": true}. If only part is used, say so: "Pour in half of the {mix-marinade}".
 

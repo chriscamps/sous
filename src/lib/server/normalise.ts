@@ -11,22 +11,35 @@ const toNumber = (v: unknown, fallback: number) => {
 	return Number.isFinite(n) && n > 0 ? n : fallback;
 };
 
+// "8-10 minutes" should ring at 8, so the cook checks before it is overdone
+function earliest(seconds: number, text: string): number {
+	for (const [, from, to, unit] of text.matchAll(/(\d+(?:\.\d+)?)\s*(?:-|–|to)\s*(\d+(?:\.\d+)?)[\s-]*(min|h(?:ou)?r)/gi)) {
+		const size = /^m/i.test(unit) ? 60 : 3600;
+		if (seconds > +from * size && seconds <= +to * size) return Math.round(+from * size);
+	}
+	return seconds;
+}
+
 function normaliseStep(step: Step, i: number, ingredients: Ingredient[]): Step {
 	const refs: StepRef[] = (step.refs ?? []).filter(r => r?.ingredientId).map(r => ({ ...r, name: r.name || r.ingredientId!, qty: r.qty ?? '' }));
 	const instructions = (step.instructions ?? (step.text ? [step.text] : [])).filter(t => typeof t === 'string' && t.trim()).map(text =>
 		text.replace(/\{([^}]+)\}/g, (_, id: string) => {
 			if (refs.some(r => r.ingredientId === id)) return `{${id}}`;
-			const ingredient = ingredients.find(x => x.id === id);
+			// Made-up ids such as {inline-chicken} still name a real ingredient
+			const bare = id.replace(/^(?:inline|repeat|mix)-/, '');
+			const ingredient = ingredients.find(x => x.id === id || x.id === bare);
+			if (ingredient && refs.some(r => r.ingredientId === ingredient.id)) return `{${ingredient.id}}`;
 			if (ingredient) {
 				// The amount for this step is unknown, so show the name alone rather than guess
-				refs.push({ ingredientId: id, name: ingredient.name, qty: '', inline: ingredient.name.toLowerCase() });
-				return `{${id}}`;
+				refs.push({ ingredientId: ingredient.id, name: ingredient.name, qty: '', inline: ingredient.name.toLowerCase() });
+				return `{${ingredient.id}}`;
 			}
-			return id.replace(/^mix-/, '').replace(/-/g, ' ');
+			console.warn('Unknown token in step', step.id, id);
+			return bare.replace(/-/g, ' ');
 		})
 	);
 	const { timer, ...rest } = step;
-	const seconds = typeof timer === 'number' && timer > 0 ? Math.round(timer) : undefined;
+	const seconds = typeof timer === 'number' && timer > 0 ? earliest(Math.round(timer), instructions.join(' ')) : undefined;
 	return { ...rest, id: slug(step.id ?? `step-${i + 1}`), instructions, refs, ...(seconds ? { timer: seconds } : {}) };
 }
 

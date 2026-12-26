@@ -53,3 +53,16 @@ test('slips in the conversion never reach the cook', () => {
 	assert.deepEqual(unusedIngredients(r).map(i => i.id), ['salt']);
 	assert.equal(freeId('pie', ['pie', 'pie-2']), 'pie-3');
 });
+
+test('a range rings at its shorter end, and odd tokens still name the food', () => {
+	const r = normaliseRecipe({
+		title: 'T', ingredients: [{ id: 'chicken', name: 'Chicken', qty: '1' }],
+		steps: { standard: [
+			{ id: 'a', instructions: ['Simmer the {inline-chicken} for 8-10 minutes.'], timer: 600 },
+			{ id: 'b', instructions: ['Roast for 1 hour 20 minutes.'], timer: 4800 },
+			{ id: 'c', instructions: ['Rest for 2 to 3 hours.'], timer: 9000 }
+		] }
+	});
+	assert.deepEqual(r.steps!.standard.map(s => s.timer), [480, 4800, 7200]);
+	assert.equal(r.steps!.standard[0].instructions![0], 'Simmer the {chicken} for 8-10 minutes.');
+});
