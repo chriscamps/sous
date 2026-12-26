@@ -1,0 +1,55 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { extractRecipeText } from './extract.ts';
+import { freeId, normaliseRecipe, unusedIngredients } from './normalise.ts';
+
+const page = (data: unknown, attrs = 'type="application/ld+json"') => `<html><script ${attrs}>${typeof data === 'string' ? data : JSON.stringify(data)}</script></html>`;
+const base = { name: 'Pie', recipeIngredient: ['1 egg'], recipeInstructions: ['Boil the egg.'] };
+
+test('finds the recipe however it is labelled', () => {
+	for (const data of [
+		{ '@type': 'Recipe', ...base },
+		{ '@type': ['Recipe', 'NewsArticle'], ...base },
+		{ '@type': 'http://schema.org/Recipe', ...base },
+		{ '@graph': [{ '@type': 'WebPage' }, { '@type': 'Recipe', ...base }] },
+		{ '@type': 'WebPage', mainEntity: { '@type': 'Recipe', ...base } }
+	]) assert.match(extractRecipeText(page(data)) ?? '', /1\. Boil the egg\./);
+	assert.ok(extractRecipeText(page({ '@type': 'Recipe', ...base }, 'type=application/ld+json class=x')));
+	assert.ok(extractRecipeText(page('{"@type":"Recipe","name":"Pie","recipeIngredient":["1 egg"],"recipeInstructions":"Boil\nit."}')));
+	assert.equal(extractRecipeText(page({ '@type': 'Article' })), null);
+	assert.equal(extractRecipeText(page({ '@type': 'Recipe', name: 'Empty' })), null);
+});
+
+test('keeps sections, plain text and symbols', () => {
+	const text = extractRecipeText(page({
+		'@type': 'Recipe', ...base, name: 'Mac &amp;amp; cheese',
+		recipeIngredient: ['&frac12; tsp salt', '<b>2</b> eggs'],
+		recipeInstructions: [
+			{ '@type': 'HowToSection', name: 'Sauce', itemListElement: [{ '@type': 'HowToStep', text: '<p>Melt the butter.</p><p>Add flour.</p>' }] },
+			{ '@type': 'HowToSection', name: 'Bake', itemListElement: { '@type': 'HowToStep', name: 'Bake at 180&#176;C.' } }
+		]
+	}))!;
+	assert.match(text, /Name: Mac & cheese/);
+	assert.match(text, /- ½ tsp salt\n- 2 eggs/);
+	assert.match(text, /Sauce:\n1\. Melt the butter\.\n2\. Add flour\.\nBake:\n3\. Bake at 180°C\./);
+	assert.doesNotMatch(text, /undefined/);
+});
+
+test('slips in the conversion never reach the cook', () => {
+	const r = normaliseRecipe({
+		title: 'Crème Brûlée!', serves: '6 people', tags: ['Dessert'],
+		ingredients: [{ id: 'egg', name: 'Eggs', qty: '4', essential: true }, { id: 'salt', name: 'Salt', qty: 'to taste', essential: true }],
+		steps: { standard: [
+			{ id: 'a', instructions: ['Beat the {egg} into the {mix-warm-cream}.'], timer: 0 },
+			{ id: 'b', instructions: [] }
+		] }
+	});
+	assert.equal(r.id, 'creme-brulee');
+	assert.equal(r.serves, 6);
+	assert.equal(r.steps!.standard.length, 1);
+	assert.equal(r.steps!.standard[0].instructions![0], 'Beat the {egg} into the warm cream.');
+	assert.equal(r.steps!.standard[0].refs![0].inline, 'eggs');
+	assert.equal('timer' in r.steps!.standard[0], false);
+	assert.deepEqual(unusedIngredients(r).map(i => i.id), ['salt']);
+	assert.equal(freeId('pie', ['pie', 'pie-2']), 'pie-3');
+});
