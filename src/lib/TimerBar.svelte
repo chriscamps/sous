@@ -3,39 +3,59 @@
 
 	let { onopen }: { onopen: (timer: Timer) => void } = $props();
 
-	let confirming = $state<string | null>(null); // a running timer needs a second tap to stop
+	const sorted = $derived([...timers.list].sort((a, b) => a.endsAt - b.endsAt));
 
-	function lateBy(timer: Timer): string {
-		const mins = Math.floor((timers.now - timer.endsAt) / 60000);
-		return mins >= 1 ? ` ${mins} min ago` : '!';
+	// Going to a finished timer's step also clears it
+	function open(timer: Timer) {
+		onopen(timer);
+		if (timers.now >= timer.endsAt) timers.stop(timer.id);
 	}
 </script>
 
-<div class="flex flex-wrap gap-2">
-	{#each timers.list as timer (timer.id)}
-	{@const finished = timers.now >= timer.endsAt}
-	<div
-		class="flex max-w-full items-center rounded-full text-[14px] font-semibold"
-		style="background-color: {finished ? 'var(--color-red)' : 'var(--color-soft)'}; color: {finished ? 'white' : 'var(--color-ink)'}; border: 1px solid {finished ? 'transparent' : 'var(--color-line)'}"
-	>
-		{#if confirming === timer.id && !finished}
-		<button class="py-2 pl-4 pr-2" style="color: var(--color-red)" onclick={() => { confirming = null; timers.stop(timer.id); }}>Stop timer</button>
-		<button class="py-2 pl-2 pr-4" onclick={() => confirming = null}>Keep</button>
-		{:else}
-		<button class="flex min-w-0 items-center gap-2 py-2 pl-3.5" onclick={() => onopen(timer)} aria-label="Go to {timer.label}">
-			{#if finished}
-			<span class="truncate" class:animate-pulse={finished} role="alert">{timer.label}: done{lateBy(timer)}</span>
-			{:else}
-			<span class="tabular-nums">{fmtCountdown(timer, timers.now)}</span>
-			<span class="max-w-[130px] truncate" style="opacity: 0.65">{timer.label}</span>
-			{/if}
-		</button>
-		<button
-			class="flex-shrink-0 py-2 pl-2 pr-3.5 text-[16px] leading-none"
-			aria-label={finished ? `Dismiss ${timer.label}` : `Stop ${timer.label} timer`}
-			onclick={() => finished ? timers.stop(timer.id) : confirming = timer.id}
-		>×</button>
-		{/if}
-	</div>
+<div class="flex max-w-full gap-2 overflow-x-auto" style="scrollbar-width: none">
+	{#each sorted as timer (timer.id)}
+	{@const ready = timers.now >= timer.endsAt}
+	{@const left = Math.max(0, Math.min(100, (timer.endsAt - timers.now) / timer.total / 10))}
+	<button class="chip" class:ready onclick={() => open(timer)} aria-label={ready ? `${timer.label} ready. Go to step` : `Go to ${timer.label}`}>
+		<span class="ring" style="--left: {left}%"></span>
+		<span class="max-w-[150px] truncate">{timer.label}</span>
+		<span role={ready ? 'alert' : undefined}>{ready ? 'ready' : fmtCountdown(timer, timers.now)}</span>
+	</button>
 	{/each}
 </div>
+
+<style>
+	.chip {
+		display: flex;
+		flex: none;
+		align-items: center;
+		gap: 5px;
+		height: 34px;
+		padding: 0 9px 0 7px;
+		border-radius: 7px;
+		font-size: clamp(13.5px, 3.85vw, 15px);
+		font-weight: 600;
+		font-variant-numeric: tabular-nums;
+		white-space: nowrap;
+		color: var(--color-ink);
+		background-color: var(--color-time);
+	}
+
+	.ready {
+		color: var(--color-red);
+		background-color: color-mix(in srgb, var(--color-red) 12%, var(--color-bg));
+	}
+
+	/* An emptying ring, so timers never look like the progress line above them */
+	.ring {
+		width: 15px;
+		height: 15px;
+		flex: none;
+		border-radius: 50%;
+		background: conic-gradient(var(--color-ink) var(--left), var(--color-edge) 0);
+		-webkit-mask: radial-gradient(circle, transparent 4px, black 4.6px);
+		mask: radial-gradient(circle, transparent 4px, black 4.6px);
+	}
+
+	.ready .ring { background: var(--color-red); }
+</style>

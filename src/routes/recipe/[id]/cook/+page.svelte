@@ -55,6 +55,7 @@
 	// Return to the step the cook had reached, after a refresh or a trip to another page
 	let ready = $state(false);
 	let resumed = $state(false);
+	let startedAt = 0;
 	const itemHas = (item: DisplayItem, stepId: string) => (item.type === 'single' ? [item.step] : item.steps).some(s => s.id === stepId);
 	const itemId = (item: DisplayItem) => (item.type === 'single' ? item.step.id : item.steps[0].id);
 
@@ -62,8 +63,12 @@
 		await tick();
 		const saved = place.get(page.params.id!);
 		const index = saved ? displayItems.findIndex(item => itemHas(item, saved)) : -1;
-		if (index > 0 && containerEl) {
-			containerEl.scrollTop = cardTop(index) - PEEK;
+		const start = Math.max(0, index);
+		startedAt = start;
+		scrollToCard(start, 'instant');
+		// The web font changes line breaks, so settle again once it has loaded
+		document.fonts?.ready.then(() => { if (currentIndex === start) scrollToCard(start, 'instant'); });
+		if (index > 0) {
 			currentIndex = index;
 			resumed = true;
 			setTimeout(() => { resumed = false; }, 8000);
@@ -72,6 +77,7 @@
 	});
 
 	$effect(() => {
+		if (ready && currentIndex !== startedAt) resumed = false; // moved on, so the note has done its job
 		if (ready && !done && displayItems[currentIndex]) place.save(page.params.id!, itemId(displayItems[currentIndex]));
 	});
 
@@ -90,49 +96,42 @@
 	let containerEl: HTMLElement | null = $state(null);
 	let cardEls = $state<(HTMLElement | null)[]>([]);
 
-	// Cards rest PEEK px below the top of the container, so the previous card peeks above.
-	// A card is at least (container - 300px) tall and grows to fit its text, so positions
-	// are always measured from the cards rather than assumed to be equal.
-	const PEEK = 80;
-	const CARD_GAP = 32; // blank space at the bottom of a card (matches .card-snap padding)
-	const minCardH = () => containerEl!.clientHeight - 300;
+	// The current step rests in the centre of the space between the header and the bottom.
+	// A step too tall for that space starts at its top instead. Heights vary, so positions
+	// are always measured.
+	const STEP_GAP = 60; // matches .step margin
 	const cardTop = (i: number) => cardEls[i]?.offsetTop ?? 0;
-	const cardBottom = (i: number) => cardTop(i) + (cardEls[i]?.offsetHeight ?? 0);
+	const cardHeight = (i: number) => cardEls[i]?.offsetHeight ?? 0;
+	function space() {
+		const style = getComputedStyle(containerEl!);
+		const top = parseFloat(style.scrollPaddingTop) || 0;
+		return { top, height: containerEl!.clientHeight - top - (parseFloat(style.scrollPaddingBottom) || 0) };
+	}
 
-	let moreBelow = $state(false); // current card has text below the screen
+	let moreBelow = $state(false); // current step has text below the screen
+
+	function restingScroll(i: number): number {
+		const { top, height } = space();
+		return cardTop(i) - top - Math.max(0, (height - cardHeight(i)) / 2);
+	}
 
 	function syncScroll() {
-		if (!containerEl || minCardH() <= 0) return;
-		const top = containerEl.scrollTop;
-		const h = minCardH();
-
-		// Current card: the last one that has reached the middle of the resting area
+		if (!containerEl || !containerEl.clientHeight) return;
+		const { top, height } = space();
+		// Current step: the last one that has reached the centre line
+		const centre = containerEl.scrollTop + top + height / 2 + STEP_GAP / 2;
 		let idx = 0;
-		for (let i = 1; i < displayItems.length; i++) {
-			if (cardEls[i] && cardTop(i) <= top + PEEK + h / 2) idx = i;
-		}
+		for (let i = 1; i < displayItems.length; i++) if (cardEls[i] && cardTop(i) <= centre) idx = i;
 		currentIndex = idx;
 		if (idx === pendingTarget) pendingTarget = -1;
-		moreBelow = cardBottom(idx) - top > containerEl.clientHeight + CARD_GAP;
-
-		// Fade and shrink cards as they leave the resting area. Applied to the card's
-		// contents, because scaling the card itself shifts where scroll-snap lands.
-		cardEls.forEach((card, i) => {
-			if (!card) return;
-			const below = (cardTop(i) - top - PEEK) / h;
-			const above = (PEEK + h - (cardBottom(i) - top)) / h;
-			const offset = Math.min(1.2, Math.max(0, below, above));
-			const inner = card.firstElementChild as HTMLElement;
-			inner.style.opacity = `${Math.max(0.1, 1 - offset * (above > below ? 0.9 : 0.7))}`;
-			inner.style.transform = `scale(${Math.max(0.9, 1 - offset * 0.08)})`;
-		});
+		moreBelow = cardTop(idx) + cardHeight(idx) - containerEl.scrollTop > containerEl.clientHeight - 40;
 	}
 
 	$effect(() => {
 		if (!containerEl) return;
 		const el = containerEl;
 		el.addEventListener('scroll', syncScroll, { passive: true });
-		// Card heights change on rotation, font load and when a timer starts
+		// Step heights change on rotation, font load and when a timer starts
 		const observer = new ResizeObserver(syncScroll);
 		observer.observe(el);
 		cardEls.forEach(card => card && observer.observe(card));
@@ -142,41 +141,38 @@
 		};
 	});
 
-	function scrollToCard(index: number) {
-		containerEl?.scrollTo({ top: cardTop(index) - PEEK, behavior: 'smooth' });
+	function scrollToCard(index: number, behavior: ScrollBehavior = 'smooth') {
+		containerEl?.scrollTo({ top: restingScroll(index), behavior });
 	}
 
-	function advance() {
+	function showMore() {
 		if (!containerEl) return;
-		const base = pendingTarget >= 0 ? pendingTarget : currentIndex;
-		// Long step: reveal the rest of it before moving on
-		const top = Math.max(containerEl.scrollTop, cardTop(base) - PEEK);
-		const maxTop = cardBottom(base) - containerEl.clientHeight;
-		if (maxTop - top > CARD_GAP) {
-			containerEl.scrollTo({ top: Math.min(top + containerEl.clientHeight * 0.6, maxTop), behavior: 'smooth' });
-			return;
-		}
-		if (base >= displayItems.length - 1) { finish(); return; }
-		pendingTarget = base + 1;
-		scrollToCard(pendingTarget);
+		const end = cardTop(currentIndex) + cardHeight(currentIndex) - containerEl.clientHeight + 90;
+		containerEl.scrollTo({ top: Math.min(containerEl.scrollTop + containerEl.clientHeight * 0.5, end), behavior: 'smooth' });
 	}
 
-	function goBack() {
-		if (!containerEl) return;
-		const base = pendingTarget >= 0 ? pendingTarget : currentIndex;
-		// Part-way down a long step: return to its start first
-		if (pendingTarget < 0 && containerEl.scrollTop - (cardTop(base) - PEEK) > 40) { scrollToCard(base); return; }
-		if (base <= 0) return;
-		pendingTarget = base - 1;
-		scrollToCard(pendingTarget);
+	function step(by: 1 | -1) {
+		const target = (pendingTarget >= 0 ? pendingTarget : currentIndex) + by;
+		if (target < 0 || target >= displayItems.length) return;
+		pendingTarget = target;
+		scrollToCard(target);
 	}
 
+	// Scrolling is the main way to move. A tap below the current step goes on, above goes back.
 	function handleTap(e: MouseEvent) {
 		if ((e.target as HTMLElement).closest('button, a')) return;
-		const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
-		const relY = (e.clientY - rect.top) / rect.height;
-		if (relY > 0.5) advance();
-		else goBack();
+		const rect = cardEls[currentIndex]?.getBoundingClientRect();
+		if (!rect) return;
+		if (e.clientY > rect.bottom + 10) {
+			if (moreBelow) showMore(); else step(1);
+		} else if (e.clientY < rect.top - 10) step(-1);
+	}
+
+	let stopping = $state<string | null>(null); // a running timer needs a second tap to stop
+
+	function finishedText(timer: Timer): string {
+		const mins = Math.floor((timers.now - timer.endsAt) / 60000);
+		return mins >= 1 ? `Finished ${mins} min ago` : 'Timer finished';
 	}
 
 	const visibleSteps = $derived(
@@ -260,13 +256,19 @@
 		return { refs, removedIds, instructions };
 	}
 
+	const sentences = (text: string) => text.split(/(?<=[.!?])\s+(?=[A-Z{])/);
+	const shortTimes = (text: string) => text
+		.replace(/(\d)\s*[-–]\s*(\d+)[ -](min(?:ute)?s?|hours?)\b/g, '$1–$2 $3')
+		.replace(/(\d+)[ -](?:minutes?|mins?)\b/g, '$1\u00a0min')
+		.replace(/(\d+)[ -](?:hours?|hrs?)\b(?: (?=\d+\u00a0min))?/g, (m, n) => `${n}\u00a0hr${m.endsWith(' ') ? '\u00a0' : ''}`);
+
 	type InstrLine = { text: string; refs: StepRef[]; removedIds: Set<string> };
 
 	function getCardContent(item: DisplayItem) {
 		const stepId = item.type === 'single' ? item.step.id : item.steps[0].id;
 		if (item.type === 'single') {
 			const r = resolveStepAdaptations(item.step);
-			const instructions: InstrLine[] = (r.instructions ?? []).map(text => ({ text, refs: r.refs, removedIds: r.removedIds }));
+			const instructions: InstrLine[] = (r.instructions ?? []).flatMap(sentences).map(text => ({ text, refs: r.refs, removedIds: r.removedIds }));
 			const goal = item.step.goal ?? null;
 			return {
 				stepId,
@@ -287,7 +289,7 @@
 		item.steps.forEach((step, si) => {
 			const r = resolveStepAdaptations(step);
 			if (si > 0 && step.goal) instructions.push({ text: step.goal, refs: r.refs, removedIds: r.removedIds });
-			for (const text of (r.instructions ?? [])) instructions.push({ text, refs: r.refs, removedIds: r.removedIds });
+			for (const text of (r.instructions ?? []).flatMap(sentences)) instructions.push({ text, refs: r.refs, removedIds: r.removedIds });
 			if (step.note) notes.push(step.note);
 			for (const m of missingNotes(r.refs, r.removedIds)) if (!missing.includes(m)) missing.push(m);
 			if (!timer && step.timer) timer = step.timer;
@@ -309,9 +311,10 @@
 	type Token = { type: 'text'; value: string } | { type: 'ref'; ref: StepRef; status: 'ok' | 'missing-sub' | 'missing-gap'; removed: boolean };
 
 	function tokenize(text: string, refs: StepRef[] | undefined, removedIds: Set<string> | undefined): Token[] {
-		if (!refs?.length) return [{ type: 'text', value: text }];
+		if (!refs?.length) return [{ type: 'text', value: shortTimes(text) }];
 		const removed = removedIds ?? new Set<string>();
 		const tokens: Token[] = [];
+		text = shortTimes(text);
 		const pattern = /\{([^}]+)\}/g;
 		let lastIndex = 0;
 		let match: RegExpExecArray | null;
@@ -400,42 +403,6 @@
 		return 'background-color: color-mix(in srgb, var(--color-accent) 10%, transparent); color: var(--color-pill)';
 	}
 
-	const actionIcons: Record<string, string> = {
-		prep: `<g>
-<path d="M5.5 20L19.5 5"/>
-<path d="M19.5 5c.8-1.2 2.3-.8 2.8.6-.3 1.4-1.6 2-2.5 1.4"/>
-<path d="M5.5 20L4 21.5" stroke-width="2" stroke-linecap="round"/>
-<animateTransform attributeName="transform" type="rotate" values="0 6 20;-6 6 20;0 6 20;6 6 20;0 6 20" keyTimes="0;0.2;0.5;0.7;1" calcMode="spline" keySplines=".4 0 .6 1;.4 0 .6 1;.4 0 .6 1;.4 0 .6 1" dur="3s" repeatCount="indefinite"/>
-</g>`,
-		mix: `<g>
-<path d="M9.5 4.5Q8 8 10 11Q11 12 12 12.5"/>
-<path d="M14.5 4.5Q16 8 14 11Q13 12 12 12.5"/>
-<path d="M7 6.5Q5 10 7.5 12Q9.5 13 12 12.5"/>
-<path d="M17 6.5Q19 10 16.5 12Q14.5 13 12 12.5"/>
-<path d="M12 12.5V21"/>
-<animateTransform attributeName="transform" type="rotate" from="0 12 16" to="360 12 16" dur="2.5s" repeatCount="indefinite"/>
-</g>`,
-		cook: `<g>
-<path d="M12 21a7 7 0 01-7-7c0-4 2.5-6 2.5-9.5C9 6 10 8 12 8c-1-2.5 0-5 0-5 3 3 7 5.5 7 9a7 7 0 01-7 9z" fill="currentColor" fill-opacity="0.12"/>
-<animate attributeName="opacity" values="1;0.7;1;0.85;1" dur="2s" repeatCount="indefinite"/>
-</g>`,
-		add: `<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>`,
-		boil: `<path d="M7 12h10l-1.5 8h-7L7 12z"/>
-<path d="M5 12h14"/>
-<path d="M9 12V10h6v2"/>
-<path d="M5 12H3.5M18.5 12H21"/>
-<path d="M9.5 10C9 8.5 10 7 9.5 5.5"><animate attributeName="opacity" values="0;1;0" dur="2s" repeatCount="indefinite" begin="0s"/></path>
-<path d="M12 10C11.5 8.5 12.5 7 12 5.5"><animate attributeName="opacity" values="0;1;0" dur="2s" repeatCount="indefinite" begin="0.65s"/></path>
-<path d="M14.5 10C14 8.5 15 7 14.5 5.5"><animate attributeName="opacity" values="0;1;0" dur="2s" repeatCount="indefinite" begin="1.3s"/></path>`,
-		rest: `<circle cx="12" cy="13" r="8"/>
-<path d="M12 9v4l2.5 2" stroke-linecap="round"/>
-<path d="M9 3h6M12 3v2"/>
-<line x1="12" y1="13" x2="12" y2="8" stroke-opacity="0.4" stroke-width="1"><animateTransform attributeName="transform" type="rotate" from="0 12 13" to="360 12 13" dur="6s" repeatCount="indefinite"/></line>`,
-		serve: `<ellipse cx="12" cy="17.5" rx="9" ry="2"/>
-<path d="M3 17.5Q3 8 12 8Q21 8 21 17.5"/>
-<circle cx="12" cy="6" r="1.5" fill="currentColor" fill-opacity="0.2"/>
-<path d="M12 7.5V12.5"/>`,
-	};
 </script>
 
 <svelte:head>
@@ -464,209 +431,216 @@
 </div>
 
 {:else}
-<div class="flex h-svh flex-col overflow-hidden" style="background-color: var(--color-bg)">
+<div class="cook">
 
-	<!-- Header: progress + back + floating timers -->
-	<div class="flex-shrink-0 px-5 pb-2" style="padding-top: max(20px, env(safe-area-inset-top, 0px))">
-		<div class="flex items-center gap-2.5">
-			<a
-				href={backHref}
-				class="-m-2 flex-shrink-0 rounded-full p-3"
-				style="color: var(--color-muted)"
-				aria-label="Back to ingredients"
-			>
-				<svg class="h-5 w-5" viewBox="0 0 20 20" fill="none">
-					<path d="M12 5l-5 5 5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-				</svg>
-			</a>
-			{#if sections}
-			<div class="flex flex-1 items-center gap-[5px]">
-				{#each sections as sec, si}
-				<button
-					onclick={() => scrollToCard(sec.start)}
-					class="py-2"
-					style="flex: {sec.count} 1 0; min-width: 0"
-					aria-label="Go to {sec.name}"
-				>
-					<div class="relative h-[3px] w-full overflow-hidden rounded-full" style="background-color: var(--color-line)">
-						<div class="absolute inset-y-0 left-0 rounded-full transition-all duration-300" style="width: {si < sectionOf[currentIndex] ? 100 : si > sectionOf[currentIndex] ? 0 : Math.round((currentIndex - sec.start + 1) / sec.count * 100)}%; background-color: var(--color-ink)"></div>
-					</div>
-				</button>
-				{/each}
+	<!-- Header: where you are in the recipe, then any running timers -->
+	<div class="head">
+		<div class="mx-auto w-full max-w-[460px]">
+			<div class="flex items-center gap-1">
+				<a href={backHref} class="-ml-3 flex h-9 w-9 flex-shrink-0 items-center justify-center" style="color: var(--color-muted)" aria-label="Back to ingredients">
+					<svg class="h-5 w-5" viewBox="0 0 20 20" fill="none">
+						<path d="M12 5l-5 5 5 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+					</svg>
+				</a>
+				<div class="flex flex-1 items-center" style="gap: {sections ? 5 : 3}px">
+					{#each sections ?? displayItems.map((_, i) => ({ name: `step ${i + 1}`, start: i, count: 1 })) as part}
+					{@const filled = Math.max(0, Math.min(1, (currentIndex - part.start + 1) / part.count))}
+					<button onclick={() => scrollToCard(part.start)} class="flex h-9 items-center" style="flex: {part.count} 1 0; min-width: 0" aria-label="Go to {part.name}">
+						<span class="block h-[3px] w-full overflow-hidden rounded-full" style="background-color: var(--color-line)">
+							<span class="block h-full rounded-full transition-all duration-300" style="width: {filled * 100}%; background-color: var(--color-ink)"></span>
+						</span>
+					</button>
+					{/each}
+				</div>
 			</div>
-			{:else}
-			<div class="flex flex-1 items-center gap-[3px]">
-				{#each displayItems as _, i}
-				<div
-					class="h-[3px] flex-1 rounded-full transition-all duration-300"
-					style="background-color: {i < currentIndex ? 'var(--color-accent)' : i === currentIndex ? 'var(--color-ink)' : 'var(--color-line)'}"
-				></div>
-				{/each}
-			</div>
-			{/if}
-			{#if !sections}
-			<span class="flex-shrink-0 text-[12px] font-semibold tabular-nums" style="color: var(--color-muted)">
-				{currentIndex + 1}<span style="opacity:.4">/{displayItems.length}</span>
-			</span>
-			{/if}
+			<p class="-mt-1 pl-7 text-[14px] font-semibold leading-none" style="color: var(--color-muted)">
+				{sections ? sections[sectionOf[currentIndex]]?.name : `Step ${currentIndex + 1} of ${displayItems.length}`}
+			</p>
+			<!-- The space is kept when no timer runs, so steps never jump -->
+			<div class="mt-3 h-[34px] max-[359px]:-mx-3"><TimerBar onopen={openTimer} /></div>
 		</div>
-		{#if sections}
-		<p class="mt-0.5 pl-[30px] text-[12px] font-semibold" style="color: var(--color-muted)">{sections[sectionOf[currentIndex]]?.name}</p>
-		{/if}
-
-		{#if timers.list.length > 0}
-		<div class="mt-2"><TimerBar onopen={openTimer} /></div>
-		{/if}
 	</div>
 
-	<!-- Step carousel — vertical scroll snap -->
-	<div class="relative min-h-0 flex-1">
-	<div
-		bind:this={containerEl}
-		onclick={handleTap}
-		class="relative h-full overflow-y-scroll overflow-x-hidden"
-		style="scroll-snap-type: y mandatory; scroll-padding-top: {PEEK}px; -webkit-overflow-scrolling: touch; overscroll-behavior: none"
-	>
-		<!-- Leading spacer so card 0 can scroll to show prev-card peek area above -->
-		<div style="height: {PEEK}px; flex-shrink: 0"></div>
-
+	<!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
+	<div bind:this={containerEl} onclick={handleTap} class="steps">
 		{#each displayItems as item, i}
 		{@const content = getCardContent(item)}
 		{@const running = timers.find(recipe.id, content.stepId)}
-		<div
+		{@const ahead = i - currentIndex}
+		<section
 			bind:this={cardEls[i]}
-			class="card-snap"
-			style="scroll-snap-align: start; scroll-snap-stop: always"
+			class="step mx-auto w-full max-w-[412px]"
+			style="opacity: {ahead === 0 ? 1 : ahead === 1 ? 0.3 : ahead === 2 ? 0.13 : 0}"
+			aria-current={ahead === 0 ? 'step' : undefined}
 		>
-			<div class="card-inner mx-auto w-full max-w-[420px] px-6">
+			{#each content.instructions as line}
+			<p>
+				{#each tokenize(line.text, line.refs, line.removedIds) as token}
+					{#if token.type === 'text'}{token.value}{:else if token.removed}{:else}<span class="pill" style={pillStyle(token.status, token.ref)}>{pillText(token.ref)}</span>{/if}
+				{/each}
+			</p>
+			{/each}
 
-				<!-- Step label — always at top (visible in next card's peek) -->
-				{#if !sections}
-				<div class="mb-5 flex items-center gap-2 pt-5">
-					<svg class="h-[13px] w-[13px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="color: var(--color-accent); opacity: 0.65">
-						{@html actionIcons[content.action]}
-					</svg>
-					<span class="text-[10px] font-bold tracking-[.12em] uppercase" style="color: var(--color-accent)">Step {i + 1}</span>
+			<!-- What to do about ingredients the cook doesn't have -->
+			{#each content.missing as text}
+			<p class="missing">{text}</p>
+			{/each}
+
+			{#each content.notes as note}
+			<p class="note">{shortTimes(note)}</p>
+			{/each}
+
+			{#if content.timer}
+				{#if !running}
+				<button
+					class="box raised"
+					onclick={() => { if (ahead) { scrollToCard(i); return; } timers.start({ recipeId: recipe.id, stepId: content.stepId, label: content.timerLabel, total: content.timer!, href: page.url.pathname + page.url.search }); }}
+				>
+					<svg class="h-[11px] w-[11px]" viewBox="0 0 10 10" fill="currentColor" aria-hidden="true"><path d="M1 0l8.5 5L1 10z"/></svg>
+					Start {fmtDuration(content.timer)} timer
+				</button>
+				{:else if timers.now >= running.endsAt}
+				<button class="box" style="color: var(--color-red); background-color: color-mix(in srgb, var(--color-red) 10%, transparent)" onclick={() => timers.stop(running.id)}>{finishedText(running)}</button>
+				{:else if stopping === running.id}
+				<div class="flex gap-2.5">
+					<button class="box raised" style="color: var(--color-red)" onclick={() => { stopping = null; timers.stop(running.id); }}>Stop timer</button>
+					<button class="box raised" onclick={() => stopping = null}>Keep</button>
 				</div>
 				{:else}
-				<div class="pt-5"></div>
+				<button class="box" aria-label="{fmtCountdown(running, timers.now)} left. Stop timer" onclick={() => stopping = running.id}>{fmtCountdown(running, timers.now)} left</button>
 				{/if}
+			{/if}
 
-				<!-- Goal — de-emphasised context -->
-				{#if !sections && content.goal}
-				<p class="mb-3 text-[13px] font-semibold tracking-[.01em]" style="color: var(--color-muted)">{content.goal}</p>
-				{/if}
-
-				<!-- First instruction: BIG — the immediate action -->
-				{#if content.instructions.length > 0}
-				{@const first = content.instructions[0]}
-				{@const rest = content.instructions.slice(1)}
-				{@const long = first.text.length > 160}
-				{@const bigSize = long ? '19px' : (sections || !content.goal) && rest.length === 0 ? '28px' : '22px'}
-				<p class="mb-4 font-semibold leading-[1.25]" style="font-size: {bigSize}; color: var(--color-ink); overflow-wrap: break-word">
-					{#each tokenize(first.text, first.refs, first.removedIds) as token}
-						{#if token.type === 'text'}{token.value}{:else if token.removed}{:else}<span class="pill" style={pillStyle(token.status, token.ref)}>{pillText(token.ref)}</span>{/if}
-					{/each}
-				</p>
-
-				<!-- Remaining instructions — smaller bullet list -->
-				{#if rest.length > 0}
-				<ul class="mb-4 space-y-2.5">
-					{#each rest as instr}
-					<li class="flex items-start gap-2.5 leading-[1.5]" style="font-size: 15px; color: var(--color-ink)">
-						<span class="mt-[8px] h-[4px] w-[4px] flex-shrink-0 rounded-full" style="background-color: var(--color-accent); opacity: 0.4"></span>
-						<span>
-							{#each tokenize(instr.text, instr.refs, instr.removedIds) as token}
-								{#if token.type === 'text'}{token.value}{:else if token.removed}{:else}<span class="pill" style={pillStyle(token.status, token.ref)}>{pillText(token.ref)}</span>{/if}
-							{/each}
-						</span>
-					</li>
-					{/each}
-				</ul>
-				{/if}
-				{/if}
-
-				<!-- What to do about ingredients the cook doesn't have -->
-				{#each content.missing as text}
-				<p class="mb-3 rounded-[10px] px-3 py-2 text-[15px] font-semibold leading-snug" style="background-color: color-mix(in srgb, var(--color-amber) 12%, transparent); color: var(--color-ink)">{text}</p>
-				{/each}
-
-				<!-- Notes — italic annotation -->
-				{#each content.notes as note}
-				<p class="mb-2 text-[13px] italic leading-snug" style="color: var(--color-muted)">— {note}</p>
-				{/each}
-
-				<!-- Timer: tap to start -->
-				{#if content.timer}
-				<div class="mt-4">
-					{#if running}
-					<p class="text-[15px] font-semibold tabular-nums" style="color: var(--color-muted)">{timers.now >= running.endsAt ? 'Timer finished' : `Timer running: ${fmtCountdown(running, timers.now)} left`}</p>
-					{:else}
-					<button
-						onclick={() => timers.start({ recipeId: recipe.id, stepId: content.stepId, label: content.timerLabel, total: content.timer!, href: page.url.pathname + page.url.search })}
-						class="inline-flex items-center gap-2 rounded-full px-5 py-3 text-[15px] font-semibold transition-colors"
-						style="background-color: var(--color-soft); color: var(--color-ink); border: 1px solid var(--color-line)"
-					>
-						<svg class="h-3.5 w-3.5" viewBox="0 0 14 14" fill="none">
-							<circle cx="7" cy="7" r="6" stroke="currentColor" stroke-width="1.3"/>
-							<path d="M7 4v3l2 2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
-						</svg>
-						Start {fmtDuration(content.timer)} timer
-					</button>
-					{/if}
-				</div>
-				{/if}
-
-			</div>
-		</div>
+			{#if i === displayItems.length - 1}
+			<button class="box raised" onclick={finish}>Finish</button>
+			{/if}
+		</section>
 		{/each}
-
-		<!-- Trailing spacer -->
-		<div style="height: 220px; flex-shrink: 0"></div>
 	</div>
 
-	{#if resumed && !moreBelow}
-	<div class="absolute inset-x-0 bottom-0 flex justify-center pb-5">
-		<div class="flex items-center gap-3 rounded-full px-4 py-2.5 text-[13px] font-semibold" style="background-color: var(--color-soft); color: var(--color-ink); border: 1px solid var(--color-line)">
+	<div class="fade"></div>
+
+	{#if moreBelow}
+	<div class="float"><button class="box raised" onclick={showMore}>More ↓</button></div>
+	{:else if resumed}
+	<div class="float">
+		<div class="box raised">
 			Back where you left off
-			<button style="color: var(--color-pill)" onclick={() => { resumed = false; scrollToCard(0); }}>Start from step 1</button>
+			<button style="color: var(--color-pill)" onclick={() => { resumed = false; scrollToCard(0); }}>Go to step 1</button>
 		</div>
 	</div>
 	{/if}
-
-	<!-- Long step: more text below -->
-	{#if moreBelow}
-	<div class="pointer-events-none absolute inset-x-0 bottom-0 flex h-24 items-end justify-center pb-4" style="background: linear-gradient(to top, var(--color-bg) 35%, transparent)">
-		<button
-			onclick={advance}
-			class="pointer-events-auto rounded-full px-4 py-2 text-[13px] font-semibold"
-			style="background-color: var(--color-soft); color: var(--color-ink); border: 1px solid var(--color-line)"
-		>More ↓</button>
-	</div>
-	{/if}
-	</div>
 
 </div>
 {/if}
 
 <style>
-	.card-snap {
-		/* Leaves 300px for the neighbouring cards to peek; grows when a step is long */
-		padding-bottom: 32px;
-		min-height: calc(100% - 300px);
-		display: flex;
-		flex-direction: column;
+	.cook {
+		position: relative;
+		height: 100svh;
+		overflow: clip; /* clip, not hidden, so nothing can scroll the header away */
+		background-color: var(--color-bg);
 	}
 
-	.card-inner {
-		will-change: opacity, transform;
+	.head {
+		position: absolute;
+		inset: 0 0 auto;
+		z-index: 2;
+		padding: max(12px, env(safe-area-inset-top, 0px)) 24px 14px;
+		background: linear-gradient(var(--color-bg) 86%, transparent);
 	}
+
+	.steps {
+		position: relative;
+		height: 100%;
+		overflow: hidden auto;
+		padding: 0 24px;
+		scroll-padding: 132px 0 max(6svh, 48px);
+		scroll-snap-type: y mandatory;
+		overscroll-behavior: none;
+		scrollbar-width: none;
+		-webkit-overflow-scrolling: touch;
+	}
+
+	/* Room for the first and last steps to reach the centre. Not padding: that would make
+	   the scrolling area taller than the screen. */
+	.steps::before { content: ''; display: block; height: 50svh; }
+	.steps::after { content: ''; display: block; height: 60svh; }
+
+	.step {
+		margin-bottom: 60px;
+		scroll-snap-align: center;
+		scroll-snap-stop: always;
+		transition: opacity 0.25s;
+		font-size: clamp(22px, 6.6vw, 26px);
+		line-height: 1.3;
+		font-weight: 600;
+		color: var(--color-ink);
+		overflow-wrap: break-word;
+	}
+
+	.step p { margin-bottom: 14px; }
+	.step > :last-child { margin-bottom: 0; }
+	.step .note { color: var(--color-muted); font-weight: 500; }
+
+	.step .missing {
+		border-radius: 8px;
+		padding: 9px 12px;
+		font-size: 17px;
+		background-color: color-mix(in srgb, var(--color-amber) 12%, transparent);
+	}
+
+	.box {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		height: 48px;
+		margin-top: 24px;
+		padding: 0 17px;
+		border: 1px solid transparent;
+		border-radius: 8px;
+		font-size: 17px;
+		font-weight: 600;
+		font-variant-numeric: tabular-nums;
+		white-space: nowrap;
+		color: var(--color-ink);
+		background-color: var(--color-time);
+	}
+
+	.raised {
+		background-color: var(--color-button);
+		border-color: var(--color-edge);
+		box-shadow: 0 2px 0 var(--color-edge);
+	}
+
+	button.raised:active { transform: translateY(2px); box-shadow: none; }
 
 	.pill {
-		display: inline;
 		border-radius: 5px;
-		padding: 1px 5px;
-		font-weight: 600;
-		font-size: 0.95em;
+		padding: 1px 6px;
+		-webkit-box-decoration-break: clone;
+		box-decoration-break: clone;
+	}
+
+	.fade {
+		position: absolute;
+		inset: auto 0 0;
+		height: 48px;
+		pointer-events: none;
+		background: linear-gradient(transparent, var(--color-bg));
+	}
+
+	.float {
+		position: absolute;
+		inset: auto 0 max(18px, env(safe-area-inset-bottom, 0px));
+		z-index: 2;
+		display: flex;
+		justify-content: center;
+	}
+
+	.float .box { margin: 0; font-size: 15px; height: 44px; }
+
+	@media (prefers-reduced-motion: reduce) {
+		.step { transition: none; }
 	}
 </style>

@@ -14,6 +14,9 @@
   --color-green: #16a34a;
   --color-red: #dc2626;
   --color-mix: #0b6b79;
+  --color-time: #efefef;
+  --color-button: #ffffff;
+  --color-edge: #c9c9c9;
   --color-pill: #b84300; /* accent, dark enough to read at arm's length */
 
   --font-sans: 'Bricolage Grotesque', ui-sans-serif, system-ui, -apple-system, sans-serif;
@@ -21,6 +24,13 @@
 
   --radius-card: 16px;
   --radius-btn: 12px;
+}
+
+/* Semantic status colours — explicitly on :root so they're available outside Tailwind utilities */
+:root {
+  --color-green: #16a34a;
+  --color-amber: #c27c1a;
+  --color-red: #dc2626;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -36,15 +46,14 @@
     --color-accent-hover: #ff9240;
     --color-mix: #4cc3d3;
     --color-pill: #ff8a33;
+    --color-time: #2a241d;
+    --color-button: #221c15;
+    --color-edge: #5a4f43;
+    --color-red: #ff7a6b;
   }
 }
 
-/* Semantic status colours — explicitly on :root so they're available outside Tailwind utilities */
-:root {
-  --color-green: #16a34a;
-  --color-amber: #c27c1a;
-  --color-red: #dc2626;
-}
+
 
 html, body {
   background-color: var(--color-bg);
