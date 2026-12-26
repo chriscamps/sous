@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
 	import { scaleQty, amountAndName, preparedAmount } from '../../../../lib/scale';
-	import { stepBlocks, itemLayout, listRow } from '../../../../lib/list';
+	import { stepGroups, listRow } from '../../../../lib/list';
 	import { timers, place, fmtDuration, fmtCountdown, type Timer } from '../../../../lib/timers.svelte';
 	import { recipeEmoji } from '../../../../lib/emoji';
 	import TimerBar from '../../../../lib/TimerBar.svelte';
@@ -479,8 +479,7 @@
 		{@const content = getCardContent(item)}
 		{@const running = timers.find(recipe.id, content.stepId)}
 		{@const ahead = i - currentIndex}
-		{@const lines = content.instructions.map(line => tokenize(line.text, line.refs, line.removedIds))}
-		{@const single = itemLayout(lines)}
+		{@const groups = stepGroups(content.instructions.map(line => tokenize(line.text, line.refs, line.removedIds)), content.goal, ref => ref.name)}
 		<section
 			bind:this={cardEls[i]}
 			class="step mx-auto w-full max-w-[412px]"
@@ -488,29 +487,30 @@
 			style="opacity: {ahead === 0 ? 1 : ahead === 1 ? 0.3 : ahead === -1 ? 0.24 : ahead === 2 ? 0.13 : 0}"
 			aria-current={ahead === 0 ? 'step' : undefined}
 		>
-			{#if single}
-			{@const [head] = rowsOf([{ type: 'ref', ref: single.item, status: refStatus(single.item), removed: false }])}
-			<p class="item" class:skip={head.skip}>{#if head.amount}<span style="color: {head.color}">{head.amount}</span>{' '}{/if}<span class:first={!head.amount}>{head.name}</span></p>
-			<ul class="actions">
-				{#each single.actions as action}
-				<li>{@render sentence(action)}</li>
-				{/each}
-			</ul>
-			{:else}
-			{#each stepBlocks(lines) as list}
-			{#if list.rows}
-			<p class="list-lead">{@render sentence(list.before)}</p>
+			{#each groups as group}
+			{#if group.food}
+			{@const [head] = rowsOf([{ type: 'ref', ref: group.food, status: refStatus(group.food), removed: false }])}
+			<p class="head-line" class:skip={head.skip}>{#if head.amount && !/^(all|to taste)$/.test(head.amount)}<span style="color: {head.color}">{head.amount}</span>{' '}{/if}{head.name}{head.amount === 'to taste' ? ', to taste' : ''}</p>
+			{:else if group.kind === 'action'}
+			<p class="head-line">{@render sentence(group.heading)}</p>
+			{:else if group.title}
+			<p class="head-line">{group.title}</p>
+			{/if}
+			{#if group.rows.length}
 			<ul class="list">
-				{#each rowsOf(list.rows) as row}
+				{#each rowsOf(group.rows) as row}
 				<li class:skip={row.skip} class:bare={!row.amount}>{#if row.amount}<span class="amount" style="color: {row.color}">{row.amount}</span>{/if}<span>{row.name}</span></li>
 				{/each}
 			</ul>
-			{#if list.after.length}<p>{@render sentence(list.after)}</p>{/if}
-			{:else}
-			<p>{@render sentence(list.tokens)}</p>
+			{/if}
+			{#if group.lines.length}
+			<ul class="actions">
+				{#each group.lines as line}
+				<li>{@render sentence(line)}</li>
+				{/each}
+			</ul>
 			{/if}
 			{/each}
-			{/if}
 
 			<!-- What to do about ingredients the cook doesn't have -->
 			{#each content.missing as text}
@@ -617,13 +617,10 @@
 
 	.step p { margin-bottom: 10px; }
 	.step > :last-child { margin-bottom: 0; }
-	.step .list-lead { margin-bottom: 6px; }
-
-	/* One ingredient, several things to do with it */
-	.step .item { margin-bottom: 6px; font-weight: 700; }
-	.item .first { display: inline-block; }
-	.item .first::first-letter { text-transform: uppercase; }
-	.item.skip { text-decoration: line-through; }
+	/* Every step has the same shape: a bold heading, then its lines, all starting at one edge */
+	.step .head-line { margin-bottom: 6px; font-weight: 700; }
+	.head-line::first-letter { text-transform: uppercase; }
+	.head-line.skip { text-decoration: line-through; }
 
 	.actions { margin: 0 0 12px; padding-left: 20px; list-style: disc; }
 	.actions li { margin-bottom: 5px; padding-left: 4px; }
@@ -634,8 +631,7 @@
 		grid-template-columns: fit-content(42%) 1fr;
 		gap: 5px 14px;
 		margin: 0 0 12px;
-		padding-left: 14px;
-		border-left: 2px solid var(--color-line);
+		padding-left: 24px;
 	}
 
 	.list li { display: contents; }

@@ -41,7 +41,7 @@ export function listLayout<T extends Tok>(all: T[]): ListLayout<T> | null {
 	const afterText = first?.type === 'text' ? first.value : '';
 
 	// Two foods mentioned again, with no amounts to read off, are clearer in the sentence
-	const measured = rows.filter(t => t.type === 'ref' && t.ref.qty.trim() && !t.ref.inline).length;
+	const measured = rows.filter(t => t.type === 'ref' && t.ref.qty.trim() && (!t.ref.inline || /^\d/.test(t.ref.inline))).length;
 	if (rows.length < 4 && !measured) return null;
 	if (CLAUSE.test(afterText) || (before[0]?.type === 'text' && CONDITION.test(before[0].value))) return null;
 
@@ -77,28 +77,14 @@ export function listLayout<T extends Tok>(all: T[]): ListLayout<T> | null {
 	return { before: [...before, text(':') as T], rows, after };
 }
 
-export type Block<T> = { rows: null; tokens: T[] } | ({ rows: T[] } & Omit<ListLayout<T>, 'rows'>);
-
-/** All the sentences of a step. "Add: a, b" straight after "Add: c, d" carries on the same list. */
-export function stepBlocks<T extends Tok>(sentences: T[][]): Block<T>[] {
-	const plain = (tokens: T[]) => tokens.map(t => (t.type === 'text' ? t.value : `{${t.ref.name}}`)).join('').toLowerCase();
-	const out: Block<T>[] = [];
-	for (const tokens of sentences) {
-		const list = listLayout(tokens);
-		const last = out.at(-1);
-		if (list && last?.rows && !last.after.length && plain(last.before) === plain(list.before)) {
-			last.rows.push(...list.rows);
-			last.after = list.after;
-		} else out.push(list ?? { rows: null, tokens });
-	}
-	return out;
-}
-
 const AS_PART: Record<string, string> = { zest: 'zest only', juice: 'juice only', piece: '', pieces: '' };
 
 /** One row: the amount, and the name without repeating the amount's words. */
 export function listRow(ref: StepRef, ofName: string | undefined, m: number): { amount: string; name: string } {
 	const qty = ref.qty.trim();
+	// Built-in recipes write the label out in full: "2 cloves of garlic"
+	const written = !ref.mix && ref.inline?.match(/^([\d½¼¾⅓⅔]+(?:\s*[×x]\s*\d+\w*)?\s?(?:tbsp|tsp|g|kg|ml|cloves?|large|tins?)*(?:\s?tins?)?)\s+(?:of\s+)?(\p{L}.*)$/iu);
+	if (written) return { amount: scaleQty(written[1], m), name: written[2].toLowerCase() };
 	const name = (ref.inline && !ref.mix ? ref.inline : ref.name).toLowerCase();
 	if (ref.mix && WHOLE_PART.test(name.split(' ').pop()!)) return { amount: 'all', name };
 	if (/^to taste$/i.test(qty) || (!qty && /^(?:sea |black |white |ground )*(?:salt|pepper)$/.test(name))) return { amount: 'to taste', name };
@@ -122,45 +108,147 @@ export function listRow(ref: StepRef, ofName: string | undefined, m: number): { 
 	return split ? { amount: split[1], name: split[2] } : { amount, name: shown };
 }
 
-// TRIAL: the reverse of a list. When a step does several things to one ingredient, the
-// ingredient is the heading and the actions are bullets:
-//   4 leeks: trim, wash well, cut into 1cm pieces
-export const ITEM_FIRST = true;
+// Every step has one shape, so it can be scanned: a bold heading, then short lines under it.
+// The heading is whatever stays the same in the step:
+//   an action    "Stir in:"  then the ingredients
+//   a food       "4 leeks"   then what to do with it
+//   a thing      "Oven"      then what to do with it
+export interface Group<T> {
+	kind: 'action' | 'food' | 'thing' | 'then';
+	heading: T[]; // for an action
+	food: StepRef | null; // for a food
+	title: string; // for a thing, or "Then"
+	rows: T[]; // ingredients
+	lines: T[][]; // bullets
+}
 
-const VERBS = 'add|bake|bash|beat|boil|bring|chop|cook|cool|cover|crush|cut|dice|drain|dry|fry|grate|halve|keep|leave|mash|mince|pat|peel|place|pour|pull|put|quarter|remove|rest|rinse|roast|roll|scrub|season|shake|simmer|slice|soak|spread|squeeze|stir|strip|take|tear|toss|trim|turn|wash|wipe|zest';
-const ACTION = new RegExp(`^(?:\\w+ly\\s+)?(?:${VERBS})(?:-\\w+)?(?:\\s+(?:off|out|up|and\\s+(?:${VERBS})))?\\s*(?:the\\s+)?$`, 'i');
-const REST = /^\s*(?:$|[.,;]|(?:in|into|inside|on|onto|to|over|under|around|with|from|out|off|for|until|well|and|then|crossways|lengthways|\w+ly)\b)/i;
+const VERBS = 'add|allow|arrange|bake|bash|baste|beat|blend|blitz|boil|bring|brush|carve|check|chop|cook|cool|cover|crush|cut|dice|discard|divide|drain|drizzle|dry|dust|fold|fry|grate|halve|heat|keep|knead|lay|leave|lift|lower|make|mash|measure|melt|microwave|mince|mix|move|open|pat|peel|pinch|place|pour|preheat|press|pull|push|put|quarter|reduce|refrigerate|remove|rest|return|rinse|roast|roll|rub|save|scatter|scrape|scrub|season|separate|serve|set|shake|simmer|slice|soak|spoon|spread|sprinkle|squeeze|stir|strain|strip|stuff|take|tear|tie|top|toss|transfer|trim|turn|warm|wash|whisk|wipe|wrap|zest|increase|crumble';
+const ACTION = new RegExp(`^(optional:\\s*)?(?:\\w+ly\\s+)?(?:${VERBS})(?:-\\w+)?(?:\\s+(?:in|off|out|up|and\\s+(?:\\w+ly\\s+)?(?:${VERBS})))?\\s*(?:(?:the|a|an)\\s+)?$`, 'i');
+// "the [chicken] bones": the word after belongs to the food
+const PART_OF = /^\s*(?:bones?|thighs?|skin|legs?|wingtips?|cavity|juices|timer|stalks?|leaves|bulb|breasts?|meat|head|ends?|tops?|shells?|seeds)\b/i;
+const AND_NOUN = new RegExp(`^\\s*and\\s+(?!(?:\\w+ly\\s+)?(?:then|${VERBS})\\b)`, 'i');
+const STATE = /^\s*(?:is|are|has|have|look|feel|run|runs|reads?|starts?|turns?|changes?)\b/i;
 const NEXT_ACTION = new RegExp(`(?:,?\\s+and\\s+then|,?\\s+then|,?\\s+and)\\s+(?=(?:\\w+ly\\s+)?(?:${VERBS})\\b)`, 'i');
 
+// Kit and part-made dishes that a step can be about, longest first
+const THINGS = 'pasta water|meatballs|roasting tin|baking tin|pie dish|baking dish|baking tray|baking sheet|baking parchment|parchment|food processor|griddle pan|frying pan|meat thermometer|thermometer|wellington|parcels?|oven|foil|sauce|gravy|dough|batter|pasta|buns?|pie|cakes?|tortillas|liquid|juices|chilli|curry|work surface|cling film|pan|tin|dish|bowl|tray';
+const THING = new RegExp(`\\b(${THINGS})\\b`, 'i');
+const IN_THE_PAN = /^(?:optional:\s*)?(?:bring|simmer|boil|cover|remove the lid|turn (?:up|down|off) the heat|lower the heat|cook|stir|fry|reduce)\b/i;
+
 const foodOf = (ref: StepRef) => ref.of ?? ref.ingredientId ?? ref.name;
+const isPlural = (name: string) => /[^s]s$/i.test(name.trim()) && !/(?:hummus|couscous|asparagus|molasses|swiss)$/i.test(name.trim());
+const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-/** The ingredient and what to do with it, or null if the step is not all about one ingredient. */
-export function itemLayout<T extends Tok>(sentences: T[][]): { item: StepRef; actions: T[][] } | null {
-	const [head, ...others] = sentences.map(s => s.filter(t => !(t.type === 'text' && !t.value)));
-	if (!ITEM_FIRST || !head) return null;
-	const refs = sentences.flatMap(s => s.flatMap(t => (t.type === 'ref' ? [t.ref] : [])));
-	const [first, food, tail, ...more] = head;
-	if (first?.type !== 'text' || food?.type !== 'ref' || more.length || !ACTION.test(first.value)) return null;
-	if (refs.some(r => foodOf(r) !== foodOf(food.ref))) return null;
-	const after = tail?.type === 'text' ? tail.value : '';
-	if (!REST.test(after)) return null;
-
-	const opening = `${first.value.replace(/\s*(?:the\s+)?$/i, '')}${/^[\s.,;]/.test(after) || !after ? '' : ' '}${after}`;
-	const actions = [
-		...opening.split(NEXT_ACTION).map(part => [text(part) as T]),
-		// "Dry the leeks" under a "leeks" heading is just "dry"
-		...others.map(sentence => {
-			const [lead, again, end] = sentence;
-			if (lead?.type === 'text' && again?.type === 'ref' && !again.ref.qty.trim() && ACTION.test(lead.value) && sentence.length <= 3 && (!end || (end.type === 'text' && REST.test(end.value))))
-				return [text(lead.value.replace(/\s*(?:the\s+)?$/i, '') + (end?.type === 'text' ? end.value : '')) as T];
-			return sentence;
-		})
-	].map(tokens => tokens.map((t, i) => {
+function bullet<T extends Tok>(tokens: T[]): T[] {
+	return tokens.map((t, i) => {
 		if (t.type !== 'text') return t;
 		let value = t.value;
 		if (i === 0) value = value.trimStart().replace(/^(optional:\s*)?\p{Lu}(?=\p{Ll})/iu, c => c.toLowerCase());
 		if (i === tokens.length - 1) value = value.replace(/[\s.;,]+$/, '');
 		return text(value) as T;
-	}));
-	return actions.length >= 2 ? { item: food.ref, actions } : null;
+	});
+}
+
+/** A sentence under its food's own heading: "Pull the meat off the chicken bones" needs no "chicken". */
+function withoutFood<T extends Tok>(tokens: T[], food: StepRef, name: string): T[][] {
+	const at = tokens.findIndex(t => t.type === 'ref' && foodOf(t.ref) === foodOf(food));
+	const ref = tokens[at];
+	const before = tokens[at - 1];
+	const after = tokens[at + 1];
+	if (ref?.type !== 'ref' || before?.type !== 'text') return [tokens];
+	// "Cut 1 onion", "the other onion": the amount matters, so it stays
+	if (/--part/.test(ref.ref.ingredientId ?? '')) return [tokens];
+	const tail = after?.type === 'text' ? after.value : '';
+	const rest = tokens.slice(at + 2);
+	const head = tokens.slice(0, at - 1);
+
+	if (!head.length && ACTION.test(before.value) && !PART_OF.test(tail) && !STATE.test(tail) && !AND_NOUN.test(tail)) {
+		const verb = before.value.replace(/\s*(?:(?:the|a|an)\s+)?$/i, '');
+		const joined = `${verb}${/^[\s.,;:]/.test(tail) || !tail ? '' : ' '}${tail}`;
+		if (rest.length) return [[text(joined) as T, ...rest]];
+		return joined.split(NEXT_ACTION).map(part => [text(part) as T]);
+	}
+	let word: string;
+	if (STATE.test(tail)) word = before.value.replace(/\b(?:the|a|an)\s+$/i, '') + (isPlural(name) ? 'they' : 'it');
+	else if (PART_OF.test(tail)) word = before.value.trimEnd(); // "the [chicken] bones" is just "the bones"
+	else if (!/\b(?:the|a|an|of|with|to|over|on|in|from|under|around|into|off)\s+$/i.test(before.value)) return [tokens]; // "spare [pastry]"
+	else word = before.value.replace(/\b(?:the|a|an)\s+$/i, '') + (isPlural(name) ? 'them' : 'it');
+	return [[...head, text(`${word}${/^[\s.,;:]/.test(tail) || !tail ? '' : ' '}${tail}`) as T, ...rest]];
+}
+
+function thingHeading<T extends Tok>(tokens: T[]): { title: string; line: T[] } | null {
+	const only = tokens.length === 1 && tokens[0].type === 'text' ? tokens[0].value : null;
+	const all = tokens.map(t => (t.type === 'text' ? t.value : ' ')).join('');
+	// "Check the onion is soft", "Wait until the lamb timer shows 20 min"
+	const about = only?.match(/^(\s*(?:check|wait until|make sure)(?:\s+that)?)\s+the\s+(\p{L}+)\s+(timer|is|are)\b(.*)$/isu);
+	if (about) {
+		const word = about[3].toLowerCase() === 'timer' ? 'the timer' : `${isPlural(about[2]) ? 'they' : 'it'} ${about[3]}`;
+		return { title: capital(about[2].toLowerCase()), line: [text(`${about[1]} ${word}${about[4]}`) as T] };
+	}
+	if (only && /^\s*(?:optional:\s*)?(?:roast|bake)\b/i.test(only)) return { title: 'Oven', line: tokens };
+	const found = all.match(THING);
+	if (IN_THE_PAN.test(all) && (!found || /^(?:pan|liquid|sauce)$/i.test(found[1]) || !new RegExp(`^\\s*\\w+\\s+(?:the\\s+)?${found[1]}`, 'i').test(all))) {
+		return { title: 'Pan', line: only ? [text(only.replace(/^(\s*\w+)\s+the\s+pan\b/i, '$1')) as T] : tokens };
+	}
+	if (!found) return null;
+	const title = capital(found[1].toLowerCase());
+	if (!only) return { title, line: tokens };
+	return { title, line: [text(withoutThing(only, title)) as T] };
+}
+
+/** "Heat the oven to 220°C" under "Oven" is "heat to 220°C". */
+function withoutThing(sentence: string, title: string): string {
+	const direct = sentence.match(new RegExp(`^((?:optional:\\s*)?(?:${VERBS})(?:\\s+(?:out|off|up))?)\\s+(?:the|an?)\\s+${title}\\b(.*)$`, 'is'));
+	return direct && !AND_NOUN.test(direct[2]) && !STATE.test(direct[2]) && !/^\s*of\b/i.test(direct[2])
+		? `${direct[1]}${direct[2]}`
+		: sentence.replace(new RegExp(`\\s+of\\s+${title}(?=[\\s.]|$)`, 'i'), '');
+}
+
+/** Puts a whole step into headings and bullets. */
+export function stepGroups<T extends Tok>(sentences: T[][], goal: string | null, nameOf: (ref: StepRef) => string): Group<T>[] {
+	const out: Group<T>[] = [];
+	const plain = (tokens: T[]) => tokens.map(t => (t.type === 'text' ? t.value : `{${t.ref.name}}`)).join('').toLowerCase();
+	const start = (g: Partial<Group<T>> & Pick<Group<T>, 'kind'>) => out.push({ heading: [], food: null, title: '', rows: [], lines: [], ...g });
+
+	const addLine = (tokens: T[]) => {
+		const last = out.at(-1);
+		if (last?.kind === 'action') { start({ kind: 'then', title: 'Then', lines: [bullet(tokens)] }); return; }
+		if (last) {
+			const only = last.kind === 'thing' && tokens.length === 1 && tokens[0].type === 'text' ? tokens[0].value : null;
+			last.lines.push(bullet(only ? [text(withoutThing(only, last.title)) as T] : tokens));
+			return;
+		}
+		const thing = thingHeading(tokens);
+		start({ kind: 'thing', title: thing?.title ?? goal ?? '', lines: [bullet(thing?.line ?? tokens)] });
+	};
+
+	for (const raw of sentences) {
+		const tokens = raw.filter(t => !(t.type === 'text' && !t.value) && !(t.type === 'ref' && t.removed));
+		if (!tokens.length) continue;
+		const list = listLayout(tokens);
+		const last = out.at(-1);
+		if (list) {
+			if (last?.kind === 'action' && plain(last.heading) === plain(list.before)) last.rows.push(...list.rows);
+			else start({ kind: 'action', heading: list.before, rows: list.rows });
+			if (list.after.length) addLine(list.after);
+			continue;
+		}
+		const refs = tokens.flatMap(t => (t.type === 'ref' ? [t.ref] : []));
+		if (!refs.length) { addLine(tokens); continue; }
+		const same = last?.kind === 'food' && refs.some(r => foodOf(r) === foodOf(last.food!));
+		const food = same ? last!.food! : refs[0];
+		const lead = tokens[0].type === 'text' ? tokens[0].value : '';
+		const leads = foodOf(refs[0]) === foodOf(food) && tokens[1]?.type === 'ref' && ACTION.test(lead);
+		// "Serve with the potatoes" carries on from what came before
+		if (!same && !leads && last && !food.qty.trim()) { addLine(tokens); continue; }
+		// "Pour the sauce over the chicken" is about the sauce
+		const kit = !same && !leads ? lead.match(new RegExp(`^((?:${VERBS})(?:\\s+(?:out|off|up))?)\\s+the\\s+(${THINGS})\\b(.*)$`, 'is')) : null;
+		if (kit && !AND_NOUN.test(kit[3])) {
+			start({ kind: 'thing', title: capital(kit[2].toLowerCase()), lines: [bullet([text(`${kit[1]}${kit[3]}`) as T, ...tokens.slice(1)])] });
+			continue;
+		}
+		if (!same) start({ kind: 'food', food });
+		out.at(-1)!.lines.push(...withoutFood(tokens, food, nameOf(food)).map(bullet));
+	}
+	return out;
 }

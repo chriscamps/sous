@@ -171,9 +171,9 @@ export const RECIPES: Recipe[] = [
 					instructions: [
 						'Tear stale bread into chunks',
 						'Blitz in a food processor, or grate on a box grater',
-						'You need {breadcrumbs} total — set aside in a small bowl',
+						'Put {breadcrumbs} in a small bowl',
 					],
-					refs: [{ name: 'Fresh breadcrumbs', qty: '50g', ingredientId: 'breadcrumbs', inline: '50g' }]
+					refs: [{ name: 'Fresh breadcrumbs', qty: '50g', ingredientId: 'breadcrumbs', inline: '50g breadcrumbs' }]
 				},
 				{
 					id: 'p-2', action: 'prep',
@@ -194,7 +194,7 @@ export const RECIPES: Recipe[] = [
 					goal: 'Make the meatball mix',
 					instructions: [
 						'Put {pork-mince} and {beef-mince} into a large bowl',
-						'Add {breadcrumbs}, {egg}, and the meatball half of {garlic}',
+						'Add {breadcrumbs}, {egg} and {garlic}',
 						'Season well with salt and pepper',
 					],
 					refs: [
@@ -216,7 +216,7 @@ export const RECIPES: Recipe[] = [
 						{
 							whenGap: ['breadcrumbs'],
 							removeRefs: ['breadcrumbs'],
-							overrideInstructions: { 1: 'Add {egg} and the meatball half of {garlic}' },
+							overrideInstructions: { 1: 'Add {egg} and {garlic}' },
 						},
 					],
 				},
