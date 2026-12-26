@@ -34,7 +34,7 @@ interface StepRef {
 interface Step {
   id: string;           // kebab-case unique id, e.g. "boil-pasta"
   goal?: string;        // 3-6 word headline for what this step achieves
-  instructions?: string[]; // 1-3 clear action sentences; use {ingredientId} tokens inline where ingredients are added, e.g. "Add the {pancetta} and stir until golden."
+  instructions?: string[]; // 1-2 short action sentences, 20 words each at most; use {ingredientId} tokens inline where ingredients are added, e.g. "Add the {pancetta} and stir until golden."
   note?: string;        // optional tip or context
   action?: 'prep' | 'mix' | 'cook' | 'add' | 'boil' | 'rest' | 'serve';
   timer?: number;       // seconds, only if the step has a specific wait time
@@ -58,7 +58,7 @@ interface Recipe {
 }
 
 Rules:
-- Each step should represent ONE clear action
+- Each step should represent ONE clear action. A step is read at a glance on a phone, mid-cooking: at most 2 instructions, each a single sentence of at most 20 words. If the source has a long paragraph, split it into several consecutive steps in the same section. Do not drop times, temperatures, quantities or warnings to make it shorter
 - Keep instructions concise and direct — no flowery language
 - goal should be short: "Boil the pasta", "Make the sauce"
 - Set timer only when there is an explicit time (e.g. "cook for 10 minutes" → 600)
