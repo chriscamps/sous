@@ -619,7 +619,7 @@
 	}
 
 	.list li { display: contents; }
-	.list .skip { text-decoration: line-through; }
+	.list .skip span { text-decoration: line-through; }
 	.list .skip span:last-child { color: var(--color-muted); }
 	.list .amount { font-weight: 600; font-variant-numeric: tabular-nums; }
 
