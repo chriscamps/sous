@@ -71,6 +71,18 @@ function tokenisePlainMentions(steps: Step[], ingredients: Ingredient[]) {
 
 const usedIds = (steps: Step[]) => new Set(steps.flatMap(s => (s.refs ?? []).flatMap(r => [r.ingredientId, r.of])));
 
+// "Add the chopped onions" must say how many. If an item is only used once, all of it goes in.
+function fillPreparedAmounts(steps: Step[], ingredients: Ingredient[]) {
+	const uses = new Map<string, StepRef[]>();
+	for (const step of steps) for (const ref of step.refs ?? []) {
+		if (ref.mix && ref.of) uses.set(ref.ingredientId!, [...(uses.get(ref.ingredientId!) ?? []), ref]);
+	}
+	for (const [ref, ...others] of uses.values()) {
+		const whole = ingredients.find(i => i.id === ref.of);
+		if (!others.length && !ref.qty && whole) ref.qty = whole.qty;
+	}
+}
+
 const CUTS = 'crush|chop|slice|mince|grate|cut|dice|halve|quarter|bash';
 const PEELED = /^(?:(?:red|white|brown|large|small|banana)\s+)*(?:garlic(?:\s+cloves?)?|onions?|shallots?|ginger|root ginger|fresh ginger)$/i;
 
@@ -99,6 +111,7 @@ export function normaliseRecipe(raw: Record<string, unknown>, source = ''): Reci
 	const steps = ((raw.steps as { standard?: Step[] })?.standard ?? []).map((s, i) => normaliseStep(s, i, ingredients)).filter(s => s.instructions!.length);
 	tokenisePlainMentions(steps, ingredients);
 	addPeeling(steps, ingredients, source);
+	fillPreparedAmounts(steps, ingredients);
 	const title = String(raw.title ?? 'Untitled recipe');
 	return {
 		...(raw as unknown as Recipe),

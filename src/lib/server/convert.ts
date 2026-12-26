@@ -6,7 +6,7 @@ import { normaliseRecipe, unusedIngredients } from './normalise.js';
 
 // Set IMPORT_MODEL on the server to try another model without changing the code
 const MODEL = process.env.IMPORT_MODEL || 'claude-haiku-4-5';
-const MAX_TOKENS = 16000;
+const MAX_TOKENS = 32000; // newer models also spend some of this on thinking
 
 function getApiKey(): string {
 	// Try process.env first (production / injected env)
@@ -18,10 +18,7 @@ function getApiKey(): string {
 	} catch { return ''; }
 }
 
-// TEMPORARY, for one comparison the owner asked for
-export const TRIAL_MODELS = ['claude-haiku-5-5', 'claude-sonnet-5-6'];
-
-export async function convertRecipe(recipeText: string, model = MODEL): Promise<{ recipe: Recipe; usage: unknown; unused: string[] }> {
+export async function convertRecipe(recipeText: string): Promise<{ recipe: Recipe; usage: unknown; unused: string[] }> {
 	const prompt = `You turn written recipes into step-by-step instructions for a novice cook, who reads one step at a time on a phone while cooking and never sees the original recipe. Whatever you leave out, they will not do. They read at a glance with busy hands, so every extra word costs them.
 
 Answer in two parts: first a short <plan>, then the JSON object. Nothing else.
@@ -133,7 +130,7 @@ ${recipeText}
 				'content-type': 'application/json'
 			},
 			body: JSON.stringify({
-				model,
+				model: MODEL,
 				max_tokens: MAX_TOKENS,
 				messages: [{ role: 'user', content: prompt }]
 			}),
@@ -154,7 +151,7 @@ ${recipeText}
 	}
 
 	const claudeData = await claudeRes.json() as { content: { type: string; text?: string }[]; stop_reason: string; usage: unknown };
-	console.log('Converted recipe', model, JSON.stringify(claudeData.usage));
+	console.log('Converted recipe', MODEL, JSON.stringify(claudeData.usage));
 	if (claudeData.stop_reason === 'max_tokens') throw error(422, 'This recipe is too long to import in one go. Try pasting one part of it at a time.');
 
 	// Models that think first return other blocks before the text

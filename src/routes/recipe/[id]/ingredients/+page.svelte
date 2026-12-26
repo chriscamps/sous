@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { scaleQty as scaleQtyShared, scaleQtyDetail } from '../../../../lib/scale';
+	import { onMount } from 'svelte';
+	import { needsHomeScreen } from '../../../../lib/alerts';
 	import { page } from '$app/state';
 	import { replaceState, afterNavigate } from '$app/navigation';
 	import { RECIPES, type Recipe } from '../../../../lib/recipes.js';
@@ -88,6 +90,16 @@
 
 	function toggleSub(id: string) {
 		missingSub[id] = !missingSub[id];
+	}
+
+	// iPhones only sound a timer on a locked phone if Sous is on the Home Screen
+	const TIP = 'sous-hide-home-tip';
+	let showTip = $state(false);
+	const usesTimers = $derived((recipe?.steps?.[level] ?? recipe?.steps?.standard ?? []).some(s => s.timer));
+	onMount(() => { try { showTip = needsHomeScreen() && !localStorage.getItem(TIP); } catch { /* blocked */ } });
+	function hideTip() {
+		showTip = false;
+		try { localStorage.setItem(TIP, '1'); } catch { /* blocked */ }
 	}
 
 	// Derived counts for CTA
@@ -284,6 +296,13 @@
 			</div>
 			{/each}
 		</div>
+
+		{#if showTip && usesTimers}
+		<div class="mb-4 flex items-start gap-3 text-[13px] leading-snug text-[var(--color-muted)]">
+			<p class="flex-1">To hear timers when your phone is locked: tap Share, then Add to Home Screen. Open Sous from there.</p>
+			<button onclick={hideTip} class="-m-2 p-2 font-semibold text-[var(--color-ink)]">Hide</button>
+		</div>
+		{/if}
 
 		<!-- CTA -->
 		<a

@@ -21,7 +21,16 @@
 		link.rel = 'stylesheet';
 		link.href = 'https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,200..800&display=swap';
 		document.head.appendChild(link);
-		return timers.run();
+		// Tapping an alert while Sous is open goes to that timer's step
+		const onMessage = (e: MessageEvent) => {
+			const timer = timers.list.find(t => t.id === e.data?.openTimer);
+			if (!timer) return;
+			place.save(timer.recipeId, timer.stepId);
+			location.href = timer.href;
+		};
+		navigator.serviceWorker?.addEventListener('message', onMessage);
+		const stop = timers.run();
+		return () => { stop(); navigator.serviceWorker?.removeEventListener('message', onMessage); };
 	});
 </script>
 

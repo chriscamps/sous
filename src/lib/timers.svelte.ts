@@ -1,6 +1,8 @@
 // Kitchen timers. They live outside any one page and are saved on the phone, so they
 // survive a refresh, a trip back to the ingredients, or opening another recipe.
 
+import { alertWhenDone, cancelAlert } from './alerts';
+
 export interface Timer {
 	id: string; // recipe id + step id
 	recipeId: string;
@@ -92,10 +94,13 @@ export const timers = {
 		const id = `${timer.recipeId}/${timer.stepId}`;
 		if (list.some(t => t.id === id)) return;
 		now = Date.now();
-		list = [...list, { ...timer, id, endsAt: now + timer.total * 1000 }];
+		const started = { ...timer, id, endsAt: now + timer.total * 1000 };
+		list = [...list, started];
 		save();
+		void alertWhenDone(started, () => list.some(t => t.id === id && t.endsAt === started.endsAt));
 	},
 	stop(id: string) {
+		if (list.some(t => t.id === id && t.endsAt > Date.now())) void cancelAlert(id);
 		list = list.filter(t => t.id !== id);
 		ringingSince.delete(id);
 		save();

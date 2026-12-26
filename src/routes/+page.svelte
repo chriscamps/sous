@@ -53,12 +53,13 @@
 	let importText = $state('');
 	let importState = $state<'idle' | 'loading' | 'success' | 'error'>('idle');
 	let importError = $state('');
+	let blockedUrl = $state(''); // a page that would not let Sous read it
 
 	async function handleImport() {
-		const payload = importMode === 'url'
+		const payload: { url?: string; text?: string } = importMode === 'url'
 			? { url: importUrl.trim() }
-			: { text: importText.trim() };
-		if (!Object.values(payload)[0]) return;
+			: { text: importText.trim(), ...(blockedUrl ? { url: blockedUrl } : {}) };
+		if (!payload.text && !payload.url) return;
 		importState = 'loading';
 		importError = '';
 		try {
@@ -68,6 +69,13 @@
 				body: JSON.stringify(payload)
 			});
 			if (!res.ok) {
+				if (res.status === 424) { // the site refuses to be read, but the cook's own browser can open it
+					blockedUrl = /^https?:/i.test(importUrl.trim()) ? importUrl.trim() : `https://${importUrl.trim()}`;
+					importMode = 'paste';
+					importState = 'idle';
+					sheetOpen = true;
+					return;
+				}
 				const err = await res.json().catch(() => ({ message: res.statusText }));
 				throw new Error(err.message ?? 'Import failed');
 			}
@@ -92,6 +100,7 @@
 		importMode = 'url';
 		importUrl = '';
 		importText = '';
+		blockedUrl = '';
 		importState = 'idle';
 		importError = '';
 	}
@@ -239,7 +248,7 @@
 			<!-- Mode toggle -->
 			<div class="mb-4 flex rounded-[10px] border border-[var(--color-line)] bg-[var(--color-soft)] p-1">
 				<button
-					onclick={() => { importMode = 'url'; importError = ''; }}
+					onclick={() => { importMode = 'url'; importError = ''; blockedUrl = ''; }}
 					class="flex-1 rounded-[8px] py-2 text-[13px] font-semibold transition-all {importMode === 'url' ? 'bg-[var(--color-bg)] shadow-sm text-[var(--color-ink)]' : 'text-[var(--color-muted)]'}"
 				>Paste URL</button>
 				<button
@@ -260,6 +269,16 @@
 					class="w-full rounded-[12px] border border-[var(--color-line)] bg-[var(--color-soft)] px-4 py-3 text-[16px] text-[var(--color-ink)] placeholder:text-[var(--color-muted)] outline-none focus:border-[var(--color-accent)] disabled:opacity-50"
 				/>
 				{:else}
+				{#if blockedUrl}
+				<div class="text-[15px] leading-snug text-[var(--color-ink)]">
+					<p class="mb-2 font-semibold">This website doesn't let Sous read its pages.</p>
+					<ol class="list-decimal space-y-1 pl-5">
+						<li><a href={blockedUrl} target="_blank" rel="noreferrer" class="font-semibold underline" style="color: var(--color-pill)">Open the recipe page</a></li>
+						<li>Select all the text and copy it.</li>
+						<li>Come back and paste it below.</li>
+					</ol>
+				</div>
+				{/if}
 				<textarea
 					placeholder="Paste the full recipe text here — ingredients, quantities, method…"
 					bind:value={importText}
