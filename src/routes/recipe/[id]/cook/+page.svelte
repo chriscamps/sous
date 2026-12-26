@@ -567,7 +567,7 @@
 
 	/* Room for the first and last steps to reach the centre. Not padding: that would make
 	   the scrolling area taller than the screen. */
-	.steps::before { content: ''; display: block; height: 50svh; }
+	.steps::before { content: ''; display: block; height: 60svh; }
 	.steps::after { content: ''; display: block; height: 60svh; }
 
 	.step {
