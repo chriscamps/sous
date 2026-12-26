@@ -121,3 +121,46 @@ export function listRow(ref: StepRef, ofName: string | undefined, m: number): { 
 	const split = whole.match(/^([\d½¼¾⅓⅔][\d½¼¾⅓⅔.–-]*)\s+(.+)$/);
 	return split ? { amount: split[1], name: split[2] } : { amount, name: shown };
 }
+
+// TRIAL: the reverse of a list. When a step does several things to one ingredient, the
+// ingredient is the heading and the actions are bullets:
+//   4 leeks: trim, wash well, cut into 1cm pieces
+export const ITEM_FIRST = true;
+
+const VERBS = 'add|bake|bash|beat|boil|bring|chop|cook|cool|cover|crush|cut|dice|drain|dry|fry|grate|halve|keep|leave|mash|mince|pat|peel|place|pour|pull|put|quarter|remove|rest|rinse|roast|roll|scrub|season|shake|simmer|slice|soak|spread|squeeze|stir|strip|take|tear|toss|trim|turn|wash|wipe|zest';
+const ACTION = new RegExp(`^(?:\\w+ly\\s+)?(?:${VERBS})(?:-\\w+)?(?:\\s+(?:off|out|up|and\\s+(?:${VERBS})))?\\s*(?:the\\s+)?$`, 'i');
+const REST = /^\s*(?:$|[.,;]|(?:in|into|inside|on|onto|to|over|under|around|with|from|out|off|for|until|well|and|then|crossways|lengthways|\w+ly)\b)/i;
+const NEXT_ACTION = new RegExp(`(?:,?\\s+and\\s+then|,?\\s+then|,?\\s+and)\\s+(?=(?:\\w+ly\\s+)?(?:${VERBS})\\b)`, 'i');
+
+const foodOf = (ref: StepRef) => ref.of ?? ref.ingredientId ?? ref.name;
+
+/** The ingredient and what to do with it, or null if the step is not all about one ingredient. */
+export function itemLayout<T extends Tok>(sentences: T[][]): { item: StepRef; actions: T[][] } | null {
+	const [head, ...others] = sentences.map(s => s.filter(t => !(t.type === 'text' && !t.value)));
+	if (!ITEM_FIRST || !head) return null;
+	const refs = sentences.flatMap(s => s.flatMap(t => (t.type === 'ref' ? [t.ref] : [])));
+	const [first, food, tail, ...more] = head;
+	if (first?.type !== 'text' || food?.type !== 'ref' || more.length || !ACTION.test(first.value)) return null;
+	if (refs.some(r => foodOf(r) !== foodOf(food.ref))) return null;
+	const after = tail?.type === 'text' ? tail.value : '';
+	if (!REST.test(after)) return null;
+
+	const opening = `${first.value.replace(/\s*(?:the\s+)?$/i, '')}${/^[\s.,;]/.test(after) || !after ? '' : ' '}${after}`;
+	const actions = [
+		...opening.split(NEXT_ACTION).map(part => [text(part) as T]),
+		// "Dry the leeks" under a "leeks" heading is just "dry"
+		...others.map(sentence => {
+			const [lead, again, end] = sentence;
+			if (lead?.type === 'text' && again?.type === 'ref' && !again.ref.qty.trim() && ACTION.test(lead.value) && sentence.length <= 3 && (!end || (end.type === 'text' && REST.test(end.value))))
+				return [text(lead.value.replace(/\s*(?:the\s+)?$/i, '') + (end?.type === 'text' ? end.value : '')) as T];
+			return sentence;
+		})
+	].map(tokens => tokens.map((t, i) => {
+		if (t.type !== 'text') return t;
+		let value = t.value;
+		if (i === 0) value = value.trimStart().replace(/^(optional:\s*)?\p{Lu}(?=\p{Ll})/iu, c => c.toLowerCase());
+		if (i === tokens.length - 1) value = value.replace(/[\s.;,]+$/, '');
+		return text(value) as T;
+	}));
+	return actions.length >= 2 ? { item: food.ref, actions } : null;
+}

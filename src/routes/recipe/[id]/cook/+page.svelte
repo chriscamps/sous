@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
 	import { scaleQty, amountAndName, preparedAmount } from '../../../../lib/scale';
-	import { stepBlocks, listRow } from '../../../../lib/list';
+	import { stepBlocks, itemLayout, listRow } from '../../../../lib/list';
 	import { timers, place, fmtDuration, fmtCountdown, type Timer } from '../../../../lib/timers.svelte';
 	import { recipeEmoji } from '../../../../lib/emoji';
 	import TimerBar from '../../../../lib/TimerBar.svelte';
@@ -479,6 +479,8 @@
 		{@const content = getCardContent(item)}
 		{@const running = timers.find(recipe.id, content.stepId)}
 		{@const ahead = i - currentIndex}
+		{@const lines = content.instructions.map(line => tokenize(line.text, line.refs, line.removedIds))}
+		{@const single = itemLayout(lines)}
 		<section
 			bind:this={cardEls[i]}
 			class="step mx-auto w-full max-w-[412px]"
@@ -486,7 +488,16 @@
 			style="opacity: {ahead === 0 ? 1 : ahead === 1 ? 0.3 : ahead === -1 ? 0.24 : ahead === 2 ? 0.13 : 0}"
 			aria-current={ahead === 0 ? 'step' : undefined}
 		>
-			{#each stepBlocks(content.instructions.map(line => tokenize(line.text, line.refs, line.removedIds))) as list}
+			{#if single}
+			{@const [head] = rowsOf([{ type: 'ref', ref: single.item, status: refStatus(single.item), removed: false }])}
+			<p class="item" class:skip={head.skip}>{#if head.amount}<span style="color: {head.color}">{head.amount}</span>{' '}{/if}<span class:first={!head.amount}>{head.name}</span></p>
+			<ul class="actions">
+				{#each single.actions as action}
+				<li>{@render sentence(action)}</li>
+				{/each}
+			</ul>
+			{:else}
+			{#each stepBlocks(lines) as list}
 			{#if list.rows}
 			<p class="list-lead">{@render sentence(list.before)}</p>
 			<ul class="list">
@@ -499,6 +510,7 @@
 			<p>{@render sentence(list.tokens)}</p>
 			{/if}
 			{/each}
+			{/if}
 
 			<!-- What to do about ingredients the cook doesn't have -->
 			{#each content.missing as text}
@@ -606,6 +618,16 @@
 	.step p { margin-bottom: 10px; }
 	.step > :last-child { margin-bottom: 0; }
 	.step .list-lead { margin-bottom: 6px; }
+
+	/* One ingredient, several things to do with it */
+	.step .item { margin-bottom: 6px; font-weight: 700; }
+	.item .first { display: inline-block; }
+	.item .first::first-letter { text-transform: uppercase; }
+	.item.skip { text-decoration: line-through; }
+
+	.actions { margin: 0 0 12px; padding-left: 20px; list-style: disc; }
+	.actions li { margin-bottom: 5px; padding-left: 4px; }
+	.actions li::marker { color: var(--color-muted); }
 
 	.list {
 		display: grid;

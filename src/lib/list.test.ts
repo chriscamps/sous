@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { listLayout, listRow, stepBlocks } from './list.ts';
+import { itemLayout, listLayout, listRow, stepBlocks } from './list.ts';
 
 const ref = (name: string, qty = '1', extra = {}) => ({ type: 'ref' as const, ref: { ingredientId: name, name, qty, ...extra } });
 const t = (value: string) => ({ type: 'text' as const, value });
@@ -47,4 +47,19 @@ test('two lists with the same action join up', () => {
 	const blocks = stepBlocks([[t('Add the '), ...items('a', 'b'), t('.')], [t('Add the '), ...items('c', 'd'), t('.')], [t('Stir.')]]);
 	assert.deepEqual(blocks.map(b => (b.rows ? b.rows.length : say(b.tokens))), [4, 'Stir.']);
 	assert.equal(stepBlocks([[t('Add '), ...items('a', 'b'), t('.')], [t('Season with '), ...items('c', 'd'), t('.')]]).length, 2);
+});
+
+test('several actions on one ingredient put the ingredient first', () => {
+	const go = (...s: Parameters<typeof itemLayout>[0]) => { const l = itemLayout(s); return l && [l.item.name, ...l.actions.map(say)]; };
+	const again = (n: string) => ref(n, '', { inline: n });
+	assert.deepEqual(go([t('Trim the '), ref('leeks', '4'), t('.')], [t('Wash well.')], [t('Cut into 1cm pieces.')]), ['leeks', 'trim', 'wash well', 'cut into 1cm pieces']);
+	assert.deepEqual(go([t('Peel the '), ref('carrots'), t(' and cut into 5cm chunks.')]), ['carrots', 'peel', 'cut into 5cm chunks']);
+	assert.deepEqual(go([t('Drain the '), again('potatoes'), t('.')], [t('Leave the '), again('potatoes'), t(' to dry.')]), ['potatoes', 'drain', 'leave to dry']);
+	assert.deepEqual(go([t('Put the '), ref('chicken'), t(' in a large pan.')], [t('Cover with water.')]), ['chicken', 'put in a large pan', 'cover with water']);
+	// not all about one ingredient, or only one thing to do
+	assert.equal(go([t('Peel the '), ref('onion'), t('.')]), null);
+	assert.equal(go([t('Melt the '), ref('butter'), t('.')], [t('Add the '), ref('leeks'), t('.')]), null);
+	assert.equal(go([t('Pull all the meat off the '), again('chicken'), t(' bones.')], [t('Put the meat in a dish.')]), null);
+	assert.equal(go([t('Cut off the '), again('turkey'), t(' wingtips.')], [t('Keep them.')]), null);
+	assert.equal(go([t('Turn off the heat.')], [t('Leave the '), again('chicken'), t(' to cool.')]), null);
 });
