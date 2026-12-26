@@ -1,6 +1,6 @@
 import { json, error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { convertRecipe, TRIAL_MODEL } from '../../../lib/server/convert.js';
+import { convertRecipe } from '../../../lib/server/convert.js';
 import { extractRecipeText } from '../../../lib/server/extract.js';
 import { freeId } from '../../../lib/server/normalise.js';
 import { readImported, upsertImported } from '../../../lib/server/store.js';
@@ -38,14 +38,14 @@ async function fetchPage(url: string): Promise<string> {
 
 export const POST: RequestHandler = async ({ request }) => {
 	const body = await request.json();
-	const { url, text: pastedText, trial } = body as { url?: string; text?: string; trial?: boolean };
+	const { url, text: pastedText } = body as { url?: string; text?: string };
 
 	if (!url && !pastedText) throw error(400, 'Add a web address or some recipe text first.');
 
 	const recipeText = pastedText ? pastedText.trim() : extractRecipeText(await fetchPage(url!.trim()));
 	if (!recipeText) throw error(422, `No recipe was found on that page. ${PASTE_INSTEAD}`);
 
-	const { recipe, usage, unused } = await convertRecipe(recipeText.slice(0, MAX_TEXT), trial === true ? TRIAL_MODEL : undefined);
+	const { recipe, usage, unused } = await convertRecipe(recipeText.slice(0, MAX_TEXT));
 	recipe.id = freeId(recipe.id, [...RECIPES, ...readImported()].map(r => r.id));
 	recipe.source = { ...(url ? { url } : {}), text: recipeText };
 

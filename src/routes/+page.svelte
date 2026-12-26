@@ -222,7 +222,7 @@
 				{/if}
 				</div>
 				{#if regeneratingId === recipe.id}
-				<p class="-mt-1 px-4 text-[13px] text-[var(--color-muted)]">Regenerating… this can take up to a minute.</p>
+				<p class="-mt-1 px-4 text-[13px] text-[var(--color-muted)]">Regenerating… this takes about a minute.</p>
 				{/if}
 				{#if failed?.id === recipe.id}
 				<p role="alert" class="-mt-1 px-4 text-[13px] text-[var(--color-red)]">{failed.message}</p>
@@ -302,7 +302,7 @@
 							<circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2" opacity="0.25"/>
 							<path d="M12 2a10 10 0 0 1 10 10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
 						</svg>
-						Converting… (up to a minute)
+						Converting… (about a minute)
 					{:else if importState === 'success'}
 						<svg class="h-4 w-4" viewBox="0 0 16 16" fill="none">
 							<path d="M3 8l3.5 3.5L13 4.5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
