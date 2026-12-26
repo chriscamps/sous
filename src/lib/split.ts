@@ -1,7 +1,8 @@
 import type { Recipe, Step, StepRef } from './recipes.js';
 
 // Longest text (as the cook sees it) before a step or a single instruction is split.
-const MAX_STEP = 220;
+const MAX_STEP = 170;
+const MAX_SENTENCES = 4;
 const MAX_INSTRUCTION = 130;
 const MIN_CLAUSE = 25; // never split off a fragment shorter than this
 
@@ -45,6 +46,36 @@ function splitInstruction(text: string, refs: StepRef[]): string[] {
 		.flatMap(s => (shownLength(s, refs) > MAX_INSTRUCTION ? splitClauses(s) : [s]));
 }
 
+const SENTENCE = /(?<=[.!?])\s+(?=[A-Z{])/;
+const PREP_START = /^(?:\w+ly\s+)?(?:peel|wash|rinse|cut|chop|slice|dice|grate|zest|juice|squeeze|halve|quarter|crush|mince|trim|deseed|drain|pat|shred|tear|strip)\b/i;
+
+// "Peel the onions. Peel the carrots. Cut the celery." is three jobs, so three steps
+function prepJobs(step: Step): Step[] {
+	if (step.action !== 'prep' || !step.instructions?.length || step.timer || step.adaptations?.length) return [step];
+	const refs = step.refs ?? [];
+	const food = (text: string) => [...text.matchAll(/\{([^}]+)\}/g)].map(m => m[1]).filter(id => refs.some(r => r.ingredientId === id && !r.mix));
+	const jobs: string[][] = [];
+	const seen = new Set<string>();
+	for (const line of step.instructions.flatMap(t => t.split(SENTENCE))) {
+		const isNew = PREP_START.test(line) && food(line).some(id => !seen.has(id)) && !food(line).some(id => seen.has(id));
+		if (!jobs.length || (isNew && seen.size)) jobs.push([line]);
+		else jobs[jobs.length - 1].push(line);
+		food(line).forEach(id => seen.add(id));
+	}
+	if (jobs.length < 2) return [step];
+	const used = tokenIds(jobs.flat());
+	return jobs.map((instructions, i) => {
+		const ids = tokenIds(instructions);
+		return {
+			...step,
+			id: i === 0 ? step.id : `${step.id}-job${i + 1}`,
+			instructions,
+			refs: refs.filter(r => (r.ingredientId && used.has(r.ingredientId) ? ids.has(r.ingredientId) : i === 0)),
+			note: i === jobs.length - 1 ? step.note : undefined
+		};
+	});
+}
+
 const tokenIds = (texts: string[]) => new Set(texts.flatMap(t => [...t.matchAll(/\{([^}]+)\}/g)].map(m => m[1])));
 
 // The part of a split step that a timer belongs to: the one stating that time, else the last.
@@ -64,14 +95,14 @@ export function splitStep(step: Step): Step[] {
 	if (!step.instructions?.length || step.adaptations?.length) return [step];
 
 	const total = step.instructions.reduce((n, t) => n + shownLength(t, refs), 0);
-	const lines = step.instructions.flatMap(t => splitInstruction(t, refs));
-	if (total <= MAX_STEP) return [{ ...step, instructions: lines }];
+	const lines = step.instructions.flatMap(t => splitInstruction(t, refs)).flatMap(t => t.split(SENTENCE));
+	if (total <= MAX_STEP && lines.length <= MAX_SENTENCES) return [{ ...step, instructions: lines }];
 
 	const groups: string[][] = [];
 	let size = 0;
 	for (const line of lines) {
 		const n = shownLength(line, refs);
-		if (!groups.length || size + n > MAX_STEP) { groups.push([line]); size = n; }
+		if (!groups.length || size + n > MAX_STEP || groups[groups.length - 1].length >= MAX_SENTENCES) { groups.push([line]); size = n; }
 		else { groups[groups.length - 1].push(line); size += n; }
 	}
 	if (groups.length === 1) return [{ ...step, instructions: lines }];
@@ -111,7 +142,7 @@ function uniqueIds(steps: Step[]): Step[] {
 export function splitLongSteps(recipe: Recipe): Recipe {
 	if (!recipe.steps) return recipe;
 	const steps = Object.fromEntries(
-		Object.entries(recipe.steps).map(([level, list]) => [level, uniqueIds((list as Step[]).flatMap(splitStep))])
+		Object.entries(recipe.steps).map(([level, list]) => [level, uniqueIds((list as Step[]).flatMap(prepJobs).flatMap(splitStep))])
 	) as unknown as Recipe['steps'];
 	return { ...recipe, steps };
 }

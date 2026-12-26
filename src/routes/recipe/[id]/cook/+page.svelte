@@ -572,21 +572,21 @@
 		scroll-snap-align: center;
 		scroll-snap-stop: always;
 		transition: opacity 0.25s;
-		font-size: clamp(22px, 6.6vw, 26px);
-		line-height: 1.3;
-		font-weight: 600;
+		font-size: clamp(19px, 5.15vw, 21px);
+		line-height: 1.45;
+		font-weight: 500;
 		color: var(--color-ink);
 		overflow-wrap: break-word;
 	}
 
-	.step p { margin-bottom: 14px; }
+	.step p { margin-bottom: 10px; }
 	.step > :last-child { margin-bottom: 0; }
-	.step .note { color: var(--color-muted); font-weight: 500; }
+	.step .note { color: var(--color-muted); font-weight: 400; }
 
 	.step .missing {
 		border-radius: 8px;
 		padding: 9px 12px;
-		font-size: 17px;
+		font-size: 16px;
 		background-color: color-mix(in srgb, var(--color-amber) 12%, transparent);
 	}
 
@@ -594,12 +594,12 @@
 		display: flex;
 		align-items: center;
 		gap: 10px;
-		height: 48px;
-		margin-top: 24px;
+		height: 46px;
+		margin-top: 20px;
 		padding: 0 17px;
 		border: 1px solid transparent;
 		border-radius: 8px;
-		font-size: 17px;
+		font-size: 16px;
 		font-weight: 600;
 		font-variant-numeric: tabular-nums;
 		white-space: nowrap;
@@ -616,6 +616,7 @@
 	button.raised:active { transform: translateY(2px); box-shadow: none; }
 
 	.pill {
+		font-weight: 600;
 		border-radius: 5px;
 		padding: 1px 6px;
 		-webkit-box-decoration-break: clone;

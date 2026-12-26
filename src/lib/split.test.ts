@@ -1,0 +1,23 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { splitLongSteps } from './split.ts';
+import type { Recipe } from './recipes.ts';
+
+const run = (steps: object[]) => splitLongSteps({ steps: { standard: steps } } as unknown as Recipe).steps!.standard;
+const ref = (id: string, qty = '2', mix = false) => ({ ingredientId: id, name: id, qty, mix });
+
+test('each ingredient is prepared in its own step', () => {
+	const out = run([{ id: 'veg', action: 'prep', section: 'Prep',
+		instructions: ['Peel and quarter the {onion}.', 'Peel the {carrot}. Cut into 5cm chunks.', 'Cut the {celery} into 5cm chunks.', 'Halve the {garlic} bulb.'],
+		refs: ['onion', 'carrot', 'celery', 'garlic'].map(i => ref(i)) }]);
+	assert.deepEqual(out.map(s => s.instructions), [['Peel and quarter the {onion}.'], ['Peel the {carrot}.', 'Cut into 5cm chunks.'], ['Cut the {celery} into 5cm chunks.'], ['Halve the {garlic} bulb.']]);
+	assert.deepEqual(out.map(s => s.refs!.map(r => r.ingredientId)), [['onion'], ['carrot'], ['celery'], ['garlic']]);
+	assert.equal(new Set(out.map(s => s.id)).size, 4);
+	assert.ok(out.every(s => s.section === 'Prep'));
+});
+
+test('work on one ingredient, and mixing, stay together', () => {
+	assert.equal(run([{ id: 'a', action: 'prep', instructions: ['Zest the {lemon}.', 'Cut the {lemon} into quarters.'], refs: [ref('lemon')] }]).length, 1);
+	assert.equal(run([{ id: 'b', action: 'prep', instructions: ['Put the {butter} in a bowl.', 'Add the {mix-thyme}.', 'Mix well.'], refs: [ref('butter'), ref('mix-thyme', '', true)] }]).length, 1);
+	assert.equal(run([{ id: 'c', action: 'cook', timer: 60, instructions: ['Add the {cumin}.', 'Add the {chilli}.', 'Fry for 1 minute.'], refs: [ref('cumin'), ref('chilli')] }]).length, 1);
+});

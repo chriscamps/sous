@@ -53,7 +53,7 @@ interface Step {
   section: string;      // see SECTIONS
   goal: string;         // 2-4 words: "Simmer the sauce"
   timerName?: string;   // with timer: the food being timed, 1-2 words: "Sauce", "Potatoes"
-  instructions: string[]; // 1-4 short sentences, at most 30 words in all, see LANGUAGE
+  instructions: string[]; // 1-3 short sentences, at most 25 words in all, all part of ONE job, see STEPS and LANGUAGE
   action: 'prep' | 'mix' | 'cook' | 'add' | 'boil' | 'rest' | 'serve';
   refs: StepRef[];      // one entry for every {token} in the instructions
   timer?: number;       // seconds
@@ -84,7 +84,10 @@ Example. Source: "3 garlic cloves, 1 onion, chopped, 2 tbsp oil ... Fry the onio
 {"id": "add-garlic", "section": "Make the sauce", "goal": "Add the garlic", "action": "add", "instructions": ["Add the {mix-crushed-garlic}.", "Stir."], "refs": [{"ingredientId": "mix-crushed-garlic", "name": "crushed garlic", "qty": "2 cloves", "mix": true, "of": "garlic"}]}
 
 STEPS
-- One clear action per step. Split a long paragraph into several steps. A step has at most one timed action.
+- A step is ONE job on ONE thing. If the cook would put one thing down and pick up another, that is a new step. Many short steps are better than a few full ones.
+- Preparation: one ingredient per step, even for small jobs. Never "Peel the onions. Peel the carrots. Cut the celery." in one step: that is three steps. The sentences of a prep step all work on the same ingredient: "Peel the {onions}." "Cut into quarters."
+- Cooking: things that go into the pan or bowl together may share a step. Changing pan, changing the heat after a wait, or starting on another food is a new step.
+- A step has at most one timed action, and the timed action comes last.
 - Only what the source says, plus the implied work below. Never invent ingredients, times, temperatures or extra uses for something. Where the source says something is optional, start that sentence with "Optional:".
 
 LANGUAGE: simple technical English, like a good instruction manual
@@ -99,7 +102,7 @@ LANGUAGE: simple technical English, like a good instruction manual
 
 ORDER
 1. Only if needed, slow things that must start before the prep: marinating, soaking, taking meat out of the fridge.
-2. ALL preparation, with action "prep", even where the source puts it in the ingredient list or in the middle of cooking. Spell out what is only implied: peel onions, garlic, ginger and root vegetables; wash vegetables and herbs; deseed peppers; trim tough ends. Combine similar quick jobs, but give meat and fish their own step.
+2. ALL preparation, with action "prep", even where the source puts it in the ingredient list or in the middle of cooking. Spell out what is only implied: peel onions, garlic, ginger and root vegetables; wash vegetables and herbs; deseed peppers; trim tough ends. Give each ingredient its own step.
 3. Heat the oven at the point where it will be hot just in time, as its own step with no timer.
 4. Cooking, following the source's order of what STARTS first. Do not repeat prep work.
 5. Finishing and serving.
