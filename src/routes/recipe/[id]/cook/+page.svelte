@@ -628,7 +628,7 @@
 
 	.list {
 		display: grid;
-		grid-template-columns: fit-content(42%) 1fr;
+		grid-template-columns: fit-content(50%) 1fr;
 		gap: 5px 14px;
 		margin: 0 0 12px;
 		padding-left: 24px;

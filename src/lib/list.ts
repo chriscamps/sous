@@ -122,7 +122,7 @@ export interface Group<T> {
 	lines: T[][]; // bullets
 }
 
-const VERBS = 'add|allow|arrange|bake|bash|baste|beat|blend|blitz|boil|bring|brush|carve|check|chop|cook|cool|cover|crush|cut|dice|discard|divide|drain|drizzle|dry|dust|fold|fry|grate|halve|heat|keep|knead|lay|leave|lift|lower|make|mash|measure|melt|microwave|mince|mix|move|open|pat|peel|pinch|place|pour|preheat|press|pull|push|put|quarter|reduce|refrigerate|remove|rest|return|rinse|roast|roll|rub|save|scatter|scrape|scrub|season|separate|serve|set|shake|simmer|slice|soak|spoon|spread|sprinkle|squeeze|stir|strain|strip|stuff|take|tear|tie|top|toss|transfer|trim|turn|warm|wash|whisk|wipe|wrap|zest|increase|crumble';
+const VERBS = 'add|allow|arrange|bake|bash|baste|beat|blend|blitz|boil|bring|brush|carve|check|chop|cook|cool|cover|crush|cut|dice|discard|divide|drain|drizzle|dry|dust|fold|fry|grate|halve|heat|keep|knead|lay|leave|lift|lower|make|mash|measure|melt|microwave|mince|mix|move|open|pat|peel|pinch|place|pour|preheat|press|pull|push|put|quarter|reduce|refrigerate|remove|rest|return|rinse|roast|roll|rub|save|scatter|scrape|scrub|season|separate|serve|set|shake|simmer|slice|soak|spoon|spread|sprinkle|squeeze|stir|strain|strip|stuff|take|tear|tie|top|toss|transfer|trim|turn|warm|wash|whisk|wipe|wrap|zest|increase|crumble|close|scoop|unwrap|tip|fill|garnish|glaze|loosen|toast|shred';
 const ACTION = new RegExp(`^(optional:\\s*)?(?:\\w+ly\\s+)?(?:${VERBS})(?:-\\w+)?(?:\\s+(?:in|off|out|up|and\\s+(?:\\w+ly\\s+)?(?:${VERBS})))?\\s*(?:(?:the|a|an)\\s+)?$`, 'i');
 // "the [chicken] bones": the word after belongs to the food
 const PART_OF = /^\s*(?:bones?|thighs?|skin|legs?|wingtips?|cavity|juices|timer|stalks?|leaves|bulb|breasts?|meat|head|ends?|tops?|shells?|seeds)\b/i;
@@ -171,7 +171,7 @@ function withoutFood<T extends Tok>(tokens: T[], food: StepRef, name: string): T
 	let word: string;
 	if (STATE.test(tail)) word = before.value.replace(/\b(?:the|a|an)\s+$/i, '') + (isPlural(name) ? 'they' : 'it');
 	else if (PART_OF.test(tail)) word = before.value.trimEnd(); // "the [chicken] bones" is just "the bones"
-	else if (!/\b(?:the|a|an|of|with|to|over|on|in|from|under|around|into|off)\s+$/i.test(before.value)) return [tokens]; // "spare [pastry]"
+	else if (!new RegExp(`\\b(?:the|a|an|of|with|to|over|on|in|from|under|around|into|off|${VERBS})\\s+$`, 'i').test(before.value)) return [tokens]; // "spare [pastry]"
 	else word = before.value.replace(/\b(?:the|a|an)\s+$/i, '') + (isPlural(name) ? 'them' : 'it');
 	return [[...head, text(`${word}${/^[\s.,;:]/.test(tail) || !tail ? '' : ' '}${tail}`) as T, ...rest]];
 }
