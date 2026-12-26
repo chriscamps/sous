@@ -60,15 +60,18 @@ function pluralisePack(rest: string, count: number): string {
 
 const COUNTABLE = /^(egg|onion|shallot|pepper|clove|slice|carrot|tomato|potato|lemon|lime|thigh|breast|fillet|sausage|stick|sprig|chilli|courgette|apple|banana|leaf|rasher|steak|chop|bulb|bunch|aubergine|block)(e?s)?$/i;
 
+const PART = /^(quarters?|halves|half|wedges?|slices?|juice|zest|leaves|stalks?|matchsticks|cloves?|rings?|pur[eé]e|skins?)\b/i;
+
 function pluraliseItem(rest: string, n: number): string {
 	const words = rest.split(' ');
 	// "2 sticks celery": the first word is what is being counted, so leave the rest alone
 	for (let i = 0; i < Math.min(words.length, 3); i++) {
 		const m = words[i].match(/^([A-Za-z]+)([,;.]?)$/);
 		if (!m || !COUNTABLE.test(m[1])) continue;
+		if (!m[2] && PART.test(words[i + 1] ?? '')) continue; // "lemon quarters", not "lemons quarters"
 		const base = m[1].replace(/(es|s)$/i, (x) => (/^(tomato|potato|onion|chilli)/i.test(m[1]) && x === 'es' ? '' : x === 'es' ? 'e' : ''));
 		const root = /^(tomato|potato|bunch)e?s?$/i.test(m[1]) ? m[1].replace(/e?s$/i, '') : base || m[1];
-		words[i] = (n > 1 ? root + (/(o|ch|sh)$/i.test(root) ? 'es' : 's') : root) + m[2];
+		words[i] = (n > 1 && /chilli$/i.test(root) ? `${root}es` : n > 1 ? root + (/(o|ch|sh)$/i.test(root) ? 'es' : 's') : root) + m[2];
 		break;
 	}
 	return words.join(' ');
@@ -172,5 +175,5 @@ export function amountAndName(qty: string, name: string, m: number): string {
 	if (/^(to|as|for)\b/i.test(q)) return name;
 	const text = scaleQty(`${q} ${name}`.trim(), m, name);
 	const count = text.match(/^(\d+)\s+(.*)$/);
-	return m === 1 && count && !UNIT.test(count[2]) && !/^[×x]\s/.test(count[2]) && +count[1] > 1 ? `${count[1]} ${pluraliseItem(count[2], +count[1])}` : text;
+	return m === 1 && count && !UNIT.test(count[2]) && !/^[×x]\s/.test(count[2]) ? `${count[1]} ${pluraliseItem(count[2], +count[1])}` : text;
 }

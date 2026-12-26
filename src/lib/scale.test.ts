@@ -4,7 +4,7 @@ import { amountAndName, scaleQty } from './scale.ts';
 
 test('amounts read naturally in a step', () => {
 	for (const [qty, name, m, want] of [
-		['2', 'onion', 1, '2 onions'], ['1', 'onion', 1, '1 onion'], ['2 sticks', 'celery', 1, '2 sticks celery'],
+		['2', 'onion', 1, '2 onions'], ['1', 'onion', 1, '1 onion'], ['1', 'red onions', 1, '1 red onion'], ['1', 'limes', 1, '1 lime'], ['2', 'red chilli', 1, '2 red chillies'], ['1', 'red chillies', 1, '1 red chilli'], ['1', 'tomatoes', 1, '1 tomato'], ['4', 'lemon quarters', 1, '4 lemon quarters'], ['2 sticks', 'celery', 1, '2 sticks celery'],
 		['to taste', 'salt', 1, 'salt'], ['to serve', 'basmati rice', 2, 'basmati rice'], ['', 'turkey', 1, 'turkey'],
 		['200g', 'butter', 1, '200g butter'], ['2', 'tomatoes', 1, '2 tomatoes'], ['4 cloves', 'garlic', 1, '4 cloves garlic'],
 		['2 × 400g tins', 'tomatoes', 1, '2 × 400g tins tomatoes'], ['2', 'red onions', 2, '4 red onions']

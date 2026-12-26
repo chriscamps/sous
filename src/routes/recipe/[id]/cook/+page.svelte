@@ -333,18 +333,28 @@
 
 	const LEADING_AMOUNT = /(?:(?<=\S\s+)\b(?:half|all)\s+(?:of\s+)?(?:the\s+)?|\b\d+(?:[.,]\d+)?\s*(?:ml|g|kg|l|tbsp|tsp|cups?)\s+(?:of\s+)?(?:the\s+)?)$/i;
 
+	// "the 2 crushed [2 crushed garlic cloves]" or "4 of the [4 onion quarters]": say it once
+	function dropRepeat(text: string, label: string[]): string {
+		const words = text.trimEnd().split(/\s+/);
+		for (let n = Math.min(3, label.length - 1, words.length - 1); n > 0; n--) {
+			if (words.slice(-n).join(' ').toLowerCase() === label.slice(0, n).join(' ').toLowerCase()) return `${words.slice(0, -n).join(' ')} `;
+		}
+		const count = text.match(/\s(\d+)\s+(?:of\s+the\s+)?$/);
+		return count && count[1] === label[0] ? text.slice(0, count.index! + 1) : text;
+	}
+
 	function tidyAroundPills(tokens: Token[]): Token[] {
 		for (let i = 0; i < tokens.length; i++) {
 			const t = tokens[i];
 			if (t.type !== 'ref') continue;
 			const prev = tokens[i - 1];
-			if (prev?.type === 'text') prev.value = prev.value.replace(LEADING_AMOUNT, '');
+			const label = (t.ref.mix ? t.ref.name : pillText(t.ref)).trim().split(/\s+/);
+			if (prev?.type === 'text') prev.value = dropRepeat(prev.value.replace(LEADING_AMOUNT, ''), label);
 			const next = tokens[i + 1];
 			if (next?.type === 'text') {
-				const label = t.ref.mix ? t.ref.name : pillText(t.ref);
-				const last = label.trim().split(/\s+/).pop()!.replace(/[.,;:]+$/, '');
+				const last = label.pop()!.replace(/[.,;:]+$/, '').replace(/s$/i, '');
 				const escaped = last.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-				next.value = next.value.replace(new RegExp(`^\\s*${escaped}(?![\\p{L}])`, 'iu'), '');
+				next.value = next.value.replace(new RegExp(`^\\s*${escaped}s?(?![\\p{L}])`, 'iu'), '');
 				if (next.value && !/^[\s,.;:!?)]/.test(next.value)) next.value = ' ' + next.value;
 			}
 		}
@@ -371,7 +381,7 @@
 			const status = refStatus(ref);
 			if (!ingredient || status === 'ok' || removedIds.has(ingredient.id)) continue;
 			const name = ingredient.name.toLowerCase();
-			notes.add(status === 'missing-sub' ? `No ${name}? Use this instead: ${ingredient.substitute}` : `You don't have ${name}, so leave it out here.`);
+			notes.add(status === 'missing-sub' ? `No ${name}? Use this instead: ${ingredient.substitute}` : `You don't have ${name}. Skip that part.`);
 		}
 		return [...notes];
 	}

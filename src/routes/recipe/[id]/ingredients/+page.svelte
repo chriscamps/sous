@@ -180,7 +180,7 @@
 
 		{#if recipe && serves > 0 && serves !== recipe.serves}
 		<p class="mb-6 rounded-[10px] bg-[var(--color-soft)] px-3 py-2 text-[13px] leading-snug text-[var(--color-muted)]">
-			Ingredient amounts are changed to serve {serves}. Cooking times stay as written for {recipe.serves}, so check that food is cooked.
+			Ingredient amounts are changed to serve {serves}. Cooking times, tin sizes and numbers of pieces stay as written for {recipe.serves}, so check that food is cooked.
 		</p>
 		{/if}
 
