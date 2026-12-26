@@ -397,7 +397,8 @@
 		if (ref.mix) {
 			return ref.inline ?? preparedAmount(ref.qty, ref.name.toLowerCase(), ingredientById.get(ref.of ?? '')?.name.toLowerCase(), multiplier);
 		}
-		return ref.inline ? scaleQty(ref.inline, multiplier) : amountAndName(ref.qty, ref.name.toLowerCase(), multiplier);
+		const shown = ref.inline ? scaleQty(ref.inline, multiplier) : amountAndName(ref.qty, ref.name.toLowerCase(), multiplier);
+		return ref.ingredientId?.endsWith('--part2') ? shown.replace(/^1 /, '') : shown; // "the other onion"
 	}
 
 	// Rows of an ingredient list, without exact repeats
