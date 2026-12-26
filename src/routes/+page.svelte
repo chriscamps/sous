@@ -85,37 +85,14 @@
 	function closeSheet() {
 		sheetOpen = false;
 	}
-
-	const steps = [
-		{
-			n: '01',
-			title: 'Pick a recipe',
-			body: 'Choose from the collection or paste any recipe — Claude converts it to the right format automatically.'
-		},
-		{
-			n: '02',
-			title: 'Set your level',
-			body: 'Simple, standard or full difficulty. Same dish, same end result — just a different amount of effort and technique.'
-		},
-		{
-			n: '03',
-			title: 'Check your ingredients',
-			body: 'Tick what you\'ve got. The recipe adapts around substitutions and missing ingredients without you having to think about it.'
-		},
-		{
-			n: '04',
-			title: 'Cook step by step',
-			body: 'One task at a time. Timers run in the background while you move on — nothing gets forgotten, nothing burns.'
-		}
-	];
 </script>
 
 <svelte:head>
 	<title>Sous</title>
 </svelte:head>
 
-<!-- Screen 1: Recipe selection -->
-<section class="relative flex h-svh flex-col px-6 py-16 md:px-12">
+<!-- Recipe selection -->
+<section class="relative flex min-h-svh flex-col px-6 py-16 md:px-12">
 	<div class="mx-auto w-full max-w-2xl flex-1">
 
 		<!-- Header -->
@@ -286,48 +263,4 @@
 		</div>
 	{/if}
 
-	<!-- Scroll indicator -->
-	<div class="absolute bottom-8 left-1/2 flex -translate-x-1/2 flex-col items-center gap-2">
-		<span class="text-[11px] font-semibold tracking-[.08em] uppercase text-[var(--color-muted)]">How it works</span>
-		<svg class="arrow-bounce h-5 w-5 text-[var(--color-muted)]" viewBox="0 0 20 20" fill="none">
-			<path d="M5 7l5 5 5-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-		</svg>
-	</div>
 </section>
-
-<!-- Screen 2: How it works -->
-<section class="border-t border-[var(--color-line)] px-6 py-20 md:px-12">
-	<div class="mx-auto max-w-2xl">
-
-		<h2 class="mb-12 text-[32px] font-bold tracking-[-0.025em] text-[var(--color-ink)]">
-			How it works
-		</h2>
-
-		<div class="grid grid-cols-1 gap-8 sm:grid-cols-2">
-			{#each steps as step}
-				<div class="flex flex-col gap-3">
-					<span class="text-[13px] font-bold tracking-[.06em] text-[var(--color-accent)]">
-						{step.n}
-					</span>
-					<h3 class="text-[18px] font-bold tracking-[-0.02em] text-[var(--color-ink)]">
-						{step.title}
-					</h3>
-					<p class="text-[15px] leading-relaxed text-[var(--color-muted)]">
-						{step.body}
-					</p>
-				</div>
-			{/each}
-		</div>
-
-	</div>
-</section>
-
-<style>
-	@keyframes bounce {
-		0%, 100% { transform: translateY(0); }
-		50% { transform: translateY(5px); }
-	}
-	.arrow-bounce {
-		animation: bounce 2s ease-in-out infinite;
-	}
-</style>
