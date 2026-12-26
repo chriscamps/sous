@@ -479,7 +479,7 @@
 		{@const content = getCardContent(item)}
 		{@const running = timers.find(recipe.id, content.stepId)}
 		{@const ahead = i - currentIndex}
-		{@const groups = stepGroups(content.instructions.map(line => tokenize(line.text, line.refs, line.removedIds)), content.goal, ref => ref.name)}
+		{@const groups = stepGroups(content.instructions.map(line => tokenize(line.text, line.refs, line.removedIds)), ref => ref.name)}
 		<section
 			bind:this={cardEls[i]}
 			class="step mx-auto w-full max-w-[412px]"
@@ -488,6 +488,9 @@
 			aria-current={ahead === 0 ? 'step' : undefined}
 		>
 			{#each groups as group}
+			{#if group.kind === 'plain'}
+			{#each group.lines as line}<p>{@render sentence(line)}</p>{/each}
+			{:else}
 			{#if group.food}
 			{@const [head] = rowsOf([{ type: 'ref', ref: group.food, status: refStatus(group.food), removed: false }])}
 			<p class="head-line" class:skip={head.skip}>{#if head.amount && !/^(all|to taste)$/.test(head.amount)}<span style="color: {head.color}">{head.amount}</span>{' '}{/if}{head.name}{head.amount === 'to taste' ? ', to taste' : ''}</p>
@@ -509,6 +512,7 @@
 				<li>{@render sentence(line)}</li>
 				{/each}
 			</ul>
+			{/if}
 			{/if}
 			{/each}
 

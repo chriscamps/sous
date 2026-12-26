@@ -44,36 +44,36 @@ test('rows never say the same word twice', () => {
 });
 
 const again = (n: string) => ref(n, '', { inline: n });
-const groups = (...s: Parameters<typeof stepGroups>[0]) => stepGroups(s, 'The goal', r => r.name).map(g =>
-	[g.kind === 'action' ? say(g.heading) : g.food?.name ?? g.title, ...g.rows.map(r => say([r])), ...g.lines.map(say)]);
+const groups = (...s: Parameters<typeof stepGroups>[0]) => stepGroups(s, r => r.name).flatMap<string | string[]>(g =>
+	g.kind === 'plain' ? g.lines.map(say) : [[g.kind === 'action' ? say(g.heading) : g.food?.name ?? g.title, ...g.rows.map(r => say([r])), ...g.lines.map(say)]]);
+const more = [t('Wash well.')];
 
-test('every step is a heading and bullets', () => {
+test('a heading holds together two or more lines', () => {
 	assert.deepEqual(groups([t('Trim the '), ref('leeks', '4'), t('.')], [t('Wash well.')], [t('Cut into 1cm pieces.')]), [['leeks', 'trim', 'wash well', 'cut into 1cm pieces']]);
-	assert.deepEqual(groups([t('Peel the '), ref('carrots'), t(' and cut into 5cm chunks.')]), [['carrots', 'peel', 'cut into 5cm chunks']]);
-	assert.deepEqual(groups([t('Pull all the meat off the '), again('chicken'), t(' bones.')], [t('Put the meat in a dish.')]), [['chicken', 'pull all the meat off the bones', 'put the meat in a dish']]);
-	assert.deepEqual(groups([t('Check the '), again('onions'), t(' are soft.')]), [['onions', 'check they are soft']]);
-	assert.deepEqual(groups([t('Wait until the '), again('chicken'), t(' timer shows 15 min.')]), [['chicken', 'wait until the timer shows 15 min']]);
-	assert.deepEqual(groups([t('Heat the oven to 220°C.')]), [['Oven', 'heat to 220°C']]);
-	assert.deepEqual(groups([t('Bring to the boil.')], [t('Cover with a lid.')]), [['Pan', 'bring to the boil', 'cover with a lid']]);
-	assert.deepEqual(groups([t('Stir in the '), ...items('a', 'b'), t('.')], [t('Cook for 1 min.')]), [['Stir in:', '[a]', '[b]'], ['Then', 'cook for 1 min']]);
-	assert.deepEqual(groups([t('Add the '), ...items('a', 'b'), t('.')], [t('Add the '), ...items('c', 'd'), t('.')]), [['Add:', '[a]', '[b]', '[c]', '[d]']]);
-	assert.deepEqual(groups([t('Spread the '), again('butter'), t(' over the '), again('turkey'), t(' skin.')]), [['butter', 'spread over the [turkey] skin']]);
-	assert.deepEqual(groups([t('Do a little dance.')]), [['The goal', 'do a little dance']]);
-});
-
-test('headings do not break the sentence', () => {
-	assert.deepEqual(groups([t('Cook the '), again('rice'), t(' following the packet.')]), [['rice', 'cook following the packet']]);
 	assert.deepEqual(groups([t('Peel and finely chop the '), ref('onion'), t('.')]), [['onion', 'peel', 'finely chop']]);
-	assert.deepEqual(groups([t('Keep the roasting tin and vegetables for gravy.')]), [['Roasting tin', 'keep the roasting tin and vegetables for gravy']]);
-	assert.deepEqual(groups([t('Pour the sauce over the '), again('chicken'), t(' in the dish.')], [t('Mix well.')]), [['Sauce', 'pour over the [chicken] in the dish', 'mix well']]);
-	assert.deepEqual(groups([t('Cut leaves from spare '), again('pastry'), t('.')]), [['pastry', 'cut leaves from spare [pastry]']]);
-	assert.deepEqual(groups([t('Check the onion is soft.')]), [['Onion', 'check it is soft']]);
-	assert.deepEqual(groups([t('Wait until the lamb timer shows 20 min.')]), [['Lamb', 'wait until the timer shows 20 min']]);
-	assert.deepEqual(groups([t('If not cooked, roast the '), again('turkey'), t(' a little longer.')]), [['turkey', 'if not cooked, roast it a little longer']]);
+	assert.deepEqual(groups([t('Pull all the meat off the '), again('chicken'), t(' bones.')], [t('Put the meat in a dish.')]), [['chicken', 'pull all the meat off the bones', 'put the meat in a dish']]);
+	assert.deepEqual(groups([t('Bring to the boil.')], [t('Cover with a lid.')]), [['Pan', 'bring to the boil', 'cover with a lid']]);
 	assert.deepEqual(groups([t('Take the tin out of the oven.')], [t('Close the tin.')]), [['Tin', 'take out of the oven', 'close']]);
+	assert.deepEqual(groups([t('Pour the sauce over the '), again('chicken'), t('.')], [t('Mix well.')]), [['Sauce', 'pour over the [chicken]', 'mix well']]);
+	assert.deepEqual(groups([t('Add the '), ...items('a', 'b'), t('.')], [t('Add the '), ...items('c', 'd'), t('.')]), [['Add:', '[a]', '[b]', '[c]', '[d]']]);
 });
 
-test('headings for awkward openings', () => {
-	assert.deepEqual(groups([t('While the sauce simmers, heat '), ref('oil'), t(' in a pan.')]), [['oil', 'while the sauce simmers, heat it in a pan']]);
-	assert.deepEqual(groups([t('Roast longer if the juices are pink.')]), [['Oven', 'roast longer if the juices are pink']]);
+test('a single instruction stays a plain sentence', () => {
+	assert.deepEqual(groups([t('Heat the oven to 220°C.')]), ['Heat the oven to 220°C.']);
+	assert.deepEqual(groups([t('Check the onion is soft.')], [t('Stir in the '), ...items('a', 'b'), t('.')], [t('Cook for 1 min.')]), ['Check the onion is soft.', ['Stir in:', '[a]', '[b]'], 'Cook for 1 min.']);
+	assert.deepEqual(groups([t('Add '), ...items('a', 'b'), t('.')], [t('Stir in the '), ref('parsley'), t('.')]), [['Add:', '[a]', '[b]'], 'Stir in the [parsley].']);
+	assert.deepEqual(groups([t('Add '), ...items('a', 'b'), t('.')], [t('Stir.')], [t('Cook for 1 min.')]), [['Add:', '[a]', '[b]'], 'Stir.', 'Cook for 1 min.']);
+	assert.deepEqual(groups([t('Put '), ...items('a', 'b'), t(' in a food processor.')], [t('Add '), ref('water'), t('.')], [t('Blitz until smooth.')]), [['Put in a food processor:', '[a]', '[b]'], 'Add [water].', 'Blitz until smooth.']);
+	assert.deepEqual(groups([t('Do a little dance.')], [t('Do it again.')]), ['Do a little dance.', 'Do it again.']);
+	assert.deepEqual(groups([t('Turn off the heat.')], [t('Leave the '), ref('chicken'), t(' to cool.')]), ['Turn off the heat.', 'Leave the [chicken] to cool.']);
+});
+
+test('lines under a heading still read properly', () => {
+	assert.deepEqual(groups([t('Check the '), again('onions'), t(' are soft.')], more), [['onions', 'check they are soft', 'wash well']]);
+	assert.deepEqual(groups([t('Wait until the '), again('chicken'), t(' timer shows 15 min.')], more), [['chicken', 'wait until the timer shows 15 min', 'wash well']]);
+	assert.deepEqual(groups([t('Cook the '), again('rice'), t(' following the packet.')], more), [['rice', 'cook following the packet', 'wash well']]);
+	assert.deepEqual(groups([t('Cut leaves from spare '), again('pastry'), t('.')], more), [['pastry', 'cut leaves from spare [pastry]', 'wash well']]);
+	assert.deepEqual(groups([t('If not cooked, roast the '), again('turkey'), t(' a little longer.')], more), [['turkey', 'if not cooked, roast it a little longer', 'wash well']]);
+	assert.deepEqual(groups([t('While the sauce simmers, heat '), ref('oil'), t(' in a pan.')], more), [['oil', 'while the sauce simmers, heat it in a pan', 'wash well']]);
+	assert.deepEqual(groups([t('Keep the roasting tin and vegetables for gravy.')], more), [['Roasting tin', 'keep the roasting tin and vegetables for gravy', 'wash well']]);
 });

@@ -108,18 +108,21 @@ export function listRow(ref: StepRef, ofName: string | undefined, m: number): { 
 	return split ? { amount: split[1], name: split[2] } : { amount, name: shown };
 }
 
-// Every step has one shape, so it can be scanned: a bold heading, then short lines under it.
-// The heading is whatever stays the same in the step:
+// A step is shown so it can be scanned. A bold heading holds together things that belong
+// together, and is whatever stays the same:
 //   an action    "Stir in:"  then the ingredients
 //   a food       "4 leeks"   then what to do with it
-//   a thing      "Oven"      then what to do with it
+//   a thing      "Tin"       then what to do with it
+// A heading needs at least two lines under it. With only one, it would just cut an
+// instruction in half, so that stays a plain sentence: "Turn off the heat."
 export interface Group<T> {
-	kind: 'action' | 'food' | 'thing' | 'then';
+	kind: 'action' | 'food' | 'thing' | 'plain';
 	heading: T[]; // for an action
 	food: StepRef | null; // for a food
-	title: string; // for a thing, or "Then"
+	title: string; // for a thing
 	rows: T[]; // ingredients
-	lines: T[][]; // bullets
+	lines: T[][]; // bullets, or whole sentences when plain
+	sentences: T[][]; // as written, for when a heading is not worth having
 }
 
 const VERBS = 'add|allow|arrange|bake|bash|baste|beat|blend|blitz|boil|bring|brush|carve|check|chop|cook|cool|cover|crush|cut|dice|discard|divide|drain|drizzle|dry|dust|fold|fry|grate|halve|heat|keep|knead|lay|leave|lift|lower|make|mash|measure|melt|microwave|mince|mix|move|open|pat|peel|pinch|place|pour|preheat|press|pull|push|put|quarter|reduce|refrigerate|remove|rest|return|rinse|roast|roll|rub|save|scatter|scrape|scrub|season|separate|serve|set|shake|simmer|slice|soak|spoon|spread|sprinkle|squeeze|stir|strain|strip|stuff|take|tear|tie|top|toss|transfer|trim|turn|warm|wash|whisk|wipe|wrap|zest|increase|crumble|close|scoop|unwrap|tip|fill|garnish|glaze|loosen|toast|shred';
@@ -204,22 +207,26 @@ function withoutThing(sentence: string, title: string): string {
 		: sentence.replace(new RegExp(`\\s+of\\s+${title}(?=[\\s.]|$)`, 'i'), '');
 }
 
+const PLAIN = ''; // nothing in the sentence makes a good heading
+
 /** Puts a whole step into headings and bullets. */
-export function stepGroups<T extends Tok>(sentences: T[][], goal: string | null, nameOf: (ref: StepRef) => string): Group<T>[] {
+export function stepGroups<T extends Tok>(sentences: T[][], nameOf: (ref: StepRef) => string): Group<T>[] {
 	const out: Group<T>[] = [];
 	const plain = (tokens: T[]) => tokens.map(t => (t.type === 'text' ? t.value : `{${t.ref.name}}`)).join('').toLowerCase();
-	const start = (g: Partial<Group<T>> & Pick<Group<T>, 'kind'>) => out.push({ heading: [], food: null, title: '', rows: [], lines: [], ...g });
+	const start = (g: Partial<Group<T>> & Pick<Group<T>, 'kind'>) => out.push({ heading: [], food: null, title: '', rows: [], lines: [], sentences: [], ...g });
 
 	const addLine = (tokens: T[]) => {
 		const last = out.at(-1);
-		if (last?.kind === 'action') { start({ kind: 'then', title: 'Then', lines: [bullet(tokens)] }); return; }
+		// What follows a list of ingredients simply comes next
+		if (last?.kind === 'action' || last?.kind === 'plain') { start({ kind: 'plain', sentences: [tokens] }); return; }
 		if (last) {
+			last.sentences.push(tokens);
 			const only = last.kind === 'thing' && tokens.length === 1 && tokens[0].type === 'text' ? tokens[0].value : null;
 			last.lines.push(bullet(only ? [text(withoutThing(only, last.title)) as T] : tokens));
 			return;
 		}
 		const thing = thingHeading(tokens);
-		start({ kind: 'thing', title: thing?.title ?? goal ?? '', lines: [bullet(thing?.line ?? tokens)] });
+		start({ kind: 'thing', title: thing?.title ?? PLAIN, lines: [bullet(thing?.line ?? tokens)], sentences: [tokens] });
 	};
 
 	for (const raw of sentences) {
@@ -244,11 +251,17 @@ export function stepGroups<T extends Tok>(sentences: T[][], goal: string | null,
 		// "Pour the sauce over the chicken" is about the sauce
 		const kit = !same && !leads ? lead.match(new RegExp(`^((?:${VERBS})(?:\\s+(?:out|off|up))?)\\s+the\\s+(${THINGS})\\b(.*)$`, 'is')) : null;
 		if (kit && !AND_NOUN.test(kit[3])) {
-			start({ kind: 'thing', title: capital(kit[2].toLowerCase()), lines: [bullet([text(`${kit[1]}${kit[3]}`) as T, ...tokens.slice(1)])] });
+			start({ kind: 'thing', title: capital(kit[2].toLowerCase()), lines: [bullet([text(`${kit[1]}${kit[3]}`) as T, ...tokens.slice(1)])], sentences: [tokens] });
 			continue;
 		}
 		if (!same) start({ kind: 'food', food });
+		out.at(-1)!.sentences.push(tokens);
 		out.at(-1)!.lines.push(...withoutFood(tokens, food, nameOf(food)).map(bullet));
 	}
-	return out;
+	// Once ingredients have gone in, the rest is about the whole mixture, not the last thing added
+	const listAt = out.findIndex(g => g.kind === 'action');
+	return out.map((g, i) => {
+		const enough = g.kind === 'action' || (g.kind !== 'plain' && g.lines.length > 1 && (g.kind === 'food' || g.title !== PLAIN) && !(listAt >= 0 && i > listAt));
+		return enough ? g : { ...g, kind: 'plain' as const, food: null, title: '', lines: g.sentences };
+	});
 }
