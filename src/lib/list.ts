@@ -104,7 +104,7 @@ export function listRow(ref: StepRef, ofName: string | undefined, m: number): { 
 	const whole = amountAndName(qty, shown, m);
 	const amount = scaleQty(qty, m, shown).trim().replace(/\s+of$/i, '');
 	if (whole.toLowerCase().startsWith(`${amount.toLowerCase()} `)) return { amount, name: whole.slice(amount.length + 1).replace(/^of\s+/i, '') };
-	const split = whole.match(/^([\d½¼¾⅓⅔][\d½¼¾⅓⅔.–-]*)\s+(.+)$/);
+	const split = whole.match(/^(about\s\S+)\s+(.+)$/) ?? whole.match(/^([\d½¼¾⅓⅔][\d½¼¾⅓⅔.–-]*)\s+(.+)$/);
 	return split ? { amount: split[1], name: split[2] } : { amount, name: shown };
 }
 

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { scaleQty as scaleQtyShared, scaleQtyDetail } from '../../../../lib/scale';
+	import { forServings } from '../../../../lib/servings';
 	import { onMount } from 'svelte';
 	import KitIcon from '../../../../lib/KitIcon.svelte';
 	import { equipment, kitFor } from '../../../../lib/kit';
@@ -13,10 +14,6 @@
 		(page.url.searchParams.get('level') ?? 'standard') as 'simple' | 'standard' | 'premium'
 	);
 	const levelLabel = $derived(level.charAt(0).toUpperCase() + level.slice(1));
-	// Optional/essential flags are only trusted for hand-checked recipes (those with levels)
-	const ingredients = $derived(
-		(recipe?.ingredients?.[level] ?? []).map(i => recipe?.levels ? i : { ...i, essential: true })
-	);
 
 	// Serving size scaling
 	// Choices are kept in the address, so coming back from the cook view does not lose them
@@ -25,6 +22,11 @@
 	let serves = $state(parseInt(params.get('serves') ?? '0', 10) || 0); // 0 = as the recipe says
 	$effect(() => { if (recipe && serves === 0) serves = recipe.serves; });
 	const multiplier = $derived(recipe && serves > 0 ? serves / recipe.serves : 1);
+
+	// Optional/essential flags are only trusted for hand-checked recipes (those with levels)
+	const ingredients = $derived(
+		((recipe && forServings(recipe, multiplier))?.ingredients?.[level] ?? []).map(i => recipe?.levels ? i : { ...i, essential: true })
+	);
 
 	function adjustServes(delta: number) {
 		const next = serves + delta;
@@ -196,7 +198,7 @@
 
 		{#if recipe && serves > 0 && serves !== recipe.serves}
 		<p class="mb-6 rounded-[10px] bg-[var(--color-soft)] px-3 py-2 text-[13px] leading-snug text-[var(--color-muted)]">
-			Ingredient amounts are changed to serve {serves}. Cooking times, tin sizes and numbers of pieces stay as written for {recipe.serves}, so check that food is cooked.
+			Amounts are now for {serves}. Cooking times and dish sizes are still for {recipe.serves}. {serves < recipe.serves ? 'Smaller amounts can cook faster, so start checking early' : 'Bigger amounts can take longer, so do not stop until it is done'}, using the signs in each step.
 		</p>
 		{/if}
 

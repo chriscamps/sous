@@ -105,6 +105,20 @@ function addPeeling(steps: Step[], ingredients: Ingredient[], source: string) {
 	}
 }
 
+const HERBS = /^(?:(?:flat[- ]leaf|curly)\s+)?(?:parsley|coriander|basil|mint|dill|chives?|tarragon|thyme|rosemary|oregano|sage|marjoram)(?:\s+(?:leaves|sprigs?))?$/i;
+
+// "Parsley" alone leaves the shopper guessing, but how it is prepared gives it away
+function nameHerbs(ingredients: Ingredient[], steps: Step[], source: string) {
+	for (const herb of ingredients) {
+		if (!HERBS.test(herb.name.trim())) continue;
+		const plain = herb.name.trim().replace(/\s+(?:leaves|sprigs?)$/i, '');
+		const dried = new RegExp(`\\bdried\\s+${plain}\\b`, 'i').test(source);
+		const fresh = /bunch|sprig|leaves|handful|chopped/i.test(`${herb.qty} ${herb.name}`) || steps.some(s => s.instructions!.some(t =>
+			t.includes(`{${herb.id}}`) && /\b(?:wash|rinse|chop|tear|pick|strip)\b/i.test(t)));
+		if (dried !== fresh) herb.name = `${dried ? 'dried' : 'fresh'} ${herb.name.trim().toLowerCase()}`;
+	}
+}
+
 export function normaliseRecipe(raw: Record<string, unknown>, source = ''): Recipe {
 	const given = raw.ingredients as Ingredient[] | { standard: Ingredient[] };
 	const ingredients = (Array.isArray(given) ? given : given?.standard ?? []).map(i => ({ ...i, qty: i.qty ?? '', essential: i.essential !== false }));
@@ -112,6 +126,7 @@ export function normaliseRecipe(raw: Record<string, unknown>, source = ''): Reci
 	tokenisePlainMentions(steps, ingredients);
 	addPeeling(steps, ingredients, source);
 	fillPreparedAmounts(steps, ingredients);
+	nameHerbs(ingredients, steps, source);
 	const title = String(raw.title ?? 'Untitled recipe');
 	return {
 		...(raw as unknown as Recipe),

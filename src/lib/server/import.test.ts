@@ -95,3 +95,13 @@ test('garlic and onions are always peeled, unless they roast in their skins', ()
 	assert.equal(make('1 bulb', 'Halve the {garlic}.'), 'Halve the {garlic}.');
 	assert.equal(make('2', 'Crush the {garlic}.', '2 unpeeled garlic cloves'), 'Crush the {garlic}.');
 });
+
+test('herbs say fresh or dried when the recipe gives it away', () => {
+	const name = (qty: string, line: string, source = '') => normaliseRecipe({
+		title: 'T', ingredients: [{ id: 'parsley', name: 'parsley', qty }],
+		steps: { standard: [{ id: 'a', instructions: [line], refs: [{ ingredientId: 'parsley', name: 'parsley', qty }] }] }
+	}, source).ingredients!.standard[0].name;
+	assert.equal(name('2 tbsp', 'Wash the {parsley}.'), 'fresh parsley');
+	assert.equal(name('1 tsp', 'Add the {parsley}.', '1 tsp dried parsley'), 'dried parsley');
+	assert.equal(name('1 tsp', 'Add the {parsley}.'), 'parsley');
+});

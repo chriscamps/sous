@@ -3,6 +3,7 @@
 	import { slide } from 'svelte/transition';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { scaleQty, amountAndName, preparedAmount } from '../../../../lib/scale';
+	import { forServings } from '../../../../lib/servings';
 	import { stepGroups, listRow } from '../../../../lib/list';
 	import { timers, place, fmtDuration, fmtCountdown, type Timer } from '../../../../lib/timers.svelte';
 	import { statesTime, tidyTimer } from '../../../../lib/times';
@@ -15,7 +16,10 @@
 	import { RECIPES, type Recipe } from '../../../../lib/recipes.js';
 	import type { StepRef, Step } from '../../../../lib/recipes.js';
 
-	const recipe = $derived([...RECIPES, ...((page.data.imported as Recipe[]) ?? [])].find(r => r.id === page.params.id));
+	const written = $derived([...RECIPES, ...((page.data.imported as Recipe[]) ?? [])].find(r => r.id === page.params.id));
+	const servesParam = $derived(parseInt(page.url.searchParams.get('serves') ?? '0', 10));
+	const multiplier = $derived(written && servesParam > 0 ? servesParam / written.serves : 1);
+	const recipe = $derived(written && forServings(written, multiplier));
 	const level = $derived(
 		(page.url.searchParams.get('level') ?? 'standard') as 'simple' | 'standard' | 'premium'
 	);
@@ -24,9 +28,6 @@
 	const missingIds = $derived(new Set((page.url.searchParams.get('missing') ?? '').split(',').filter(Boolean)));
 	const missingSubIds = $derived(new Set((page.url.searchParams.get('missingSub') ?? '').split(',').filter(Boolean)));
 	const essentialsOnly = $derived(page.url.searchParams.get('essentials') === '1');
-
-	const servesParam = $derived(parseInt(page.url.searchParams.get('serves') ?? '0', 10));
-	const multiplier = $derived(recipe && servesParam > 0 ? servesParam / recipe.serves : 1);
 
 	const ingredientById = $derived(new Map((recipe?.ingredients?.[level] ?? recipe?.ingredients?.standard ?? []).map(i => [i.id, i])));
 	// Same choices (servings, missing items) when going back to the ingredients

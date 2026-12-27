@@ -43,10 +43,10 @@ interface Recipe {
 }
 interface Ingredient {
   id: string;           // kebab-case, the base ingredient only: "parmesan", not "grated-parmesan"
-  name: string;         // name only, no amount and no preparation: "onions", not "onions, chopped". Plural if there are several
-  qty: string;          // "200g", "2 tbsp", "4 cloves", "1 large", "to taste"
+  name: string;         // name only, no amount and no preparation: "onions", not "onions, chopped". Plural if there are several. Herbs always say "fresh" or "dried", see GAPS
+  qty: string;          // "200g", "2 tbsp", "4 cloves", "1 large (about 2kg)", "to taste". See GAPS for salt and whole birds
   essential: boolean;   // false only for garnishes and optional extras
-  substitute?: string;  // one plain-English swap, if there is a common one
+  substitute?: string;  // what to use if the cook has none, see SWAPS
 }
 interface Step {
   id: string;           // kebab-case, unique
@@ -74,7 +74,7 @@ Each {token} is shown to the cook as a coloured label containing the amount and 
 - Never write an amount, or the ingredient's name, next to its token.
 - Token ids are only ingredient ids or "mix-..." ids that an earlier step made. To mention something again after it was added ("until the {chicken} is golden", "carve the {chicken}"), use the same id with qty "".
 - qty always counts the ORIGINAL ingredient, never the pieces: the quarters of 2 lemons have qty "2", not "8". If 4 onion quarters are used, that is qty "1".
-- If the source measures something after it is cut ("2 tbsp chopped parsley"), the list has {"name": "parsley", "qty": "2 tbsp, chopped"}, and the prep step is "Wash the {parsley}." with qty "", then "Chop finely. You need 2 tbsp."
+- If the source measures something after it is cut ("2 tbsp chopped parsley"), the list has {"name": "fresh parsley", "qty": "2 tbsp, chopped"}, and the prep step is "Wash the {parsley}." with qty "", then "Chop finely. You need 2 tbsp."
 - One ingredient prepared earlier is {"ingredientId": "mix-chopped-onions", "name": "chopped onions", "qty": "2", "mix": true, "of": "onions"}. ALWAYS give its qty at EVERY step where some is added. If it is shared between steps, each step gets its own part: half of 2 onions is qty "1".
 - A mixture of several things is {"ingredientId": "mix-marinade", "name": "marinade", "qty": "", "mix": true}. If only part is used, say so: "Pour in half of the {mix-marinade}".
 
@@ -90,7 +90,19 @@ STEPS
 - If one ingredient is cut in two different ways, use ONE prep step that says what each part is for: "Peel the {onions}." "Cut 1 into quarters, for the stock." "Finely chop the other, for the filling." Never write two prep steps that look like they contradict each other.
 - Cooking: things that go into the pan or bowl together may share a step. Changing pan, changing the heat after a wait, or starting on another food is a new step.
 - A step has at most one timed action, and the timed action comes last.
-- Only what the source says, plus the implied work below. Never invent ingredients, times, temperatures or extra uses for something. Keep every ingredient in the source's list, even one that an earlier step also produces (such as stock). Where the source says something is optional, start that sentence with "Optional:".
+- Only what the source says, plus the implied work below and the four GAPS. Never invent ingredients, times, temperatures or extra uses for something. Keep every ingredient in the source's list, even one that an earlier step also produces (such as stock). Where the source says something is optional, start that sentence with "Optional:".
+
+GAPS: a novice cannot fill these in, so you do, with the usual choice for this dish. If the source says anything about it, the source wins.
+- Cutting: every "chunks", "pieces", "slices", "cubes" or "strips" has a size: "Cut into 3cm chunks." Only halves, quarters, "finely chop" and "roughly chop" need none.
+- Herbs: "fresh parsley" or "dried oregano" in the ingredient name. Washed, chopped, leaves, sprigs or a bunch means fresh. A spoonful cooked in a sauce, with no such word, usually means dried. A bouquet garni needs neither.
+- Salt: "to taste" only where the cook can safely taste the food. With raw meat, poultry, fish, egg or dough, or in cooking water, give a modest amount: "½ tsp", or "1 tsp" for a large pan of water. If salt is used at both kinds of point, the list says "1 tsp, plus extra to taste", the raw step has "1 tsp" and the later step has "to taste".
+- A whole bird or a large joint always has its weight in brackets, "1 large (about 2kg)", and so does the step where it is first used.
+
+SWAPS
+- Consider every ingredient. Give a substitute whenever a home cook could use something common and the dish still works: another ingredient already in the recipe is best. Milk in a sauce that also has stock: "the same amount of extra chicken stock".
+- If the amount is the same, write "the same amount of ...". If it differs, write the total that replaces ALL of the ingredient, amount first: "½ tsp garlic powder". Never "per" or "for each".
+- The swap must do the same job at every step that uses the ingredient. Leave substitute out when nothing does, for the main ingredient the dish is named after, and for water, salt and pepper.
+- If the swap brings in a common allergen that the original lacks (nuts, dairy, egg, gluten, fish, shellfish, soya, sesame), say so: "the same amount of soy sauce (contains soya and gluten)".
 
 LANGUAGE: simple technical English, like a good instruction manual
 - Every sentence starts with the action verb. One action per sentence. At most 12 words, fewer if possible.

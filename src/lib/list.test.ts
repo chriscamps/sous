@@ -88,3 +88,9 @@ test('lines under a heading still read properly', () => {
 	assert.deepEqual(groups([t('While the sauce simmers, heat '), ref('oil'), t(' in a pan.')], more), [['oil', 'while the sauce simmers, heat it in a pan', 'wash well']]);
 	assert.deepEqual(groups([t('Keep the roasting tin and vegetables for gravy.')], more), [['Roasting tin', 'keep the roasting tin and vegetables for gravy', 'wash well']]);
 });
+
+test('a small share of a whole chicken reads as pieces', () => {
+	const chicken = { ingredientId: 'chicken', name: 'chicken', qty: '1 large (about 2kg)' };
+	assert.deepEqual(listRow(chicken, undefined, 0.25), { amount: 'about 500g', name: 'bone-in chicken pieces' });
+	assert.deepEqual(listRow(chicken, undefined, 0.75), { amount: '1', name: 'chicken (about 1½kg)' });
+});

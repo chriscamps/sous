@@ -6,7 +6,7 @@ export interface Scaled {
 const FRAC: Record<string, number> = { '¼': 0.25, '½': 0.5, '¾': 0.75, '⅓': 1 / 3, '⅔': 2 / 3 };
 const NUM = /^(\d+(?:\.\d+)?\s?[¼½¾⅓⅔]|\d+\s+\d\/\d|\d+\/\d+|[¼½¾⅓⅔]|\d+(?:\.\d+)?)/;
 const PACK = /\b(can|tin|jar|pack|packet|carton|bottle|tub|bag|block)s?\b/i;
-const HALVES = /onion|pepper|lemon|lime|avocado|aubergine|courgette|bunch|block|head\b/i;
+const HALVES = /onion|carrot|parsnip|leek|swede|cabbage|cauliflower|pepper|lemon|lime|avocado|aubergine|courgette|bunch|block|head\b/i;
 const QUALITATIVE = /^(to\b|pinch|a\s|handful|small\b|large\s+bunch|bunch)/i;
 const UNIT = /^(kg|g|ml|l|tbsp|tsp|tablespoons?|teaspoons?|cups?|oz|lb)\b/i;
 
@@ -35,7 +35,7 @@ function fmt(n: number, step = 0.25): string {
 }
 
 function roundMetric(n: number): number {
-	if (n < 30) return Math.max(1, Math.round(n));
+	if (n < 10) return Math.max(1, Math.round(n));
 	if (n <= 250) return Math.round(n / 5) * 5;
 	if (n <= 1000) return Math.round(n / 10) * 10;
 	return Math.round(n / 50) * 50;
@@ -58,7 +58,7 @@ function pluralisePack(rest: string, count: number): string {
 	return rest.replace(PACK, (_m, w: string) => (count === 1 ? w : `${w}s`));
 }
 
-const COUNTABLE = /^(egg|onion|shallot|pepper|clove|slice|carrot|tomato|potato|lemon|lime|thigh|breast|fillet|sausage|stick|sprig|chilli|courgette|apple|banana|leaf|rasher|steak|chop|bulb|bunch|aubergine|block)(e?s)?$/i;
+const COUNTABLE = /^(egg|onion|leek|parsnip|shallot|pepper|clove|slice|carrot|tomato|potato|lemon|lime|thigh|breast|fillet|sausage|stick|sprig|chilli|courgette|apple|banana|leaf|rasher|steak|chop|bulb|bunch|aubergine|block)(e?s)?$/i;
 
 export const PART = /^(quarters?|halves|half|wedges?|slices?|juice|zest|leaves|stalks?|matchsticks|cloves?|rings?|chunks?|batons?|pieces?|cubes?|strips?|florets?|pur[eé]e|skins?)\b/i;
 
@@ -77,11 +77,26 @@ function pluraliseItem(rest: string, n: number): string {
 	return words.join(' ');
 }
 
+const BIRD = /(?:^|\s)(chicken|turkey|duck|goose)$/i;
+const SMALLEST_KG: Record<string, number> = { chicken: 1.2, turkey: 3, duck: 1.5, goose: 3.5 };
+
+// No shop sells a 500g whole chicken, so a small share of one is bought as pieces
+function birdPieces(qty: string, m: number, name: string): string | null {
+	const bird = name.trim().match(BIRD)?.[1].toLowerCase();
+	const weight = qty.match(/(\d+(?:\.\d+)?)\s?(kg|g)\b/i);
+	if (!bird || !weight || m >= 1 || /each/i.test(qty)) return null;
+	const whole = /^1\s*(?:(?:extra[- ])?(?:large|medium|small|whole)\s*)?\(/i.test(qty) || (/whole/i.test(name) && /^\d/.test(qty));
+	const kg = (parseFloat(weight[1]) / (/^g$/i.test(weight[2]) ? 1000 : 1)) * m;
+	return whole && kg < SMALLEST_KG[bird] ? `about ${scaleQtyDetail(weight[0], m).text}` : null;
+}
+
 export function scaleQtyDetail(qty: string, m: number, name = ''): Scaled {
 	if (m === 1) return { text: qty };
 	let q = qty.trim();
 	// "300ml + 1 can": scale each amount
 	if (/\s\+\s/.test(q)) return { text: q.split(/\s\+\s/).map(part => scaleQtyDetail(part, m, name).text).join(' + ') };
+	const pieces = birdPieces(q, m, name);
+	if (pieces) return { text: `${pieces} bone-in pieces` };
 	if (/^(a\s+)?thumb/i.test(q) && m >= 1.5) return { text: `${Math.round(m)} × ${q.replace(/^a\s+/i, '')}` };
 	if (QUALITATIVE.test(q)) return { text: qty };
 	q = q.replace(/^half\b\s*(?:an?\s+)?/i, '½ ').replace(/^one\s+/i, '1 ');
@@ -115,14 +130,21 @@ export function scaleQtyDetail(qty: string, m: number, name = ''): Scaled {
 
 	if (unit) {
 		let u = unit[1];
+		let mod = modText;
 		const tail = rest.slice(unit[0].length);
 		let a = lo;
 		let b = hi;
-		if (/^(tbsp|tablespoons?)$/i.test(u) && a < 0.5) {
+		// Nobody can measure ¾ of a rounded spoon, so count it in level ones: about half as much again
+		const level = !!modifier && !/level/i.test(mod) && b === null && Math.abs(a - Math.round(a)) > 0.01;
+		if (level) {
+			a *= /heaped/i.test(mod) ? 2 : 1.5;
+			mod = '';
+		}
+		if (/^(tbsp|tablespoons?)$/i.test(u) && a < 0.9 && Math.abs(a - 0.5) > 0.01) {
 			a *= 3;
 			if (b !== null) b *= 3;
 			u = 'tsp';
-		} else if (!modifier && /^(tsp|teaspoons?)$/i.test(u) && a >= 3) {
+		} else if (!mod && /^(tsp|teaspoons?)$/i.test(u) && a >= 3) {
 			a /= 3;
 			if (b !== null) b /= 3;
 			u = 'tbsp';
@@ -132,24 +154,33 @@ export function scaleQtyDetail(qty: string, m: number, name = ''): Scaled {
 			const size = `${first[0]}${gap}${u}`;
 			return { text: packs.value === 1 ? `${size}${pluralisePack(tail, 1)}` : `${packs.value} × ${size}${pluralisePack(tail, packs.value)}`, hint: packs.hint };
 		}
+		if (/^(tsp|teaspoons?)$/i.test(u) && b === null && a < 0.19) return { text: `a pinch${tail}` };
+		if (/^(kg|l)$/i.test(u) && b === null && a < 1) {
+			a *= 1000;
+			u = /^l$/i.test(u) ? 'ml' : 'g';
+		}
 		const metric = /^(g|ml)$/i.test(u);
 		if (metric && a >= 1000 && b === null) {
 			const kg = Math.round((a / 1000) * 4) / 4;
 			return { text: `${fmt(kg)}${u === 'ml' ? ' litres' : `${gap}kg`}${tail}` };
 		}
-		const f = (n: number) => (metric ? String(roundMetric(n)) : fmt(n, n >= 1.75 ? 0.5 : 0.25));
+		const f = (n: number) => (metric ? String(roundMetric(n)) : fmt(n, n >= (level ? 1 : 1.75) ? 0.5 : 0.25));
 		const nums = b === null ? f(a) : `${f(a)}–${f(b)}`;
-		return { text: `${nums}${gap}${modText}${u}${tail}` };
+		return { text: `${nums}${gap}${mod}${u}${tail}` };
 	}
 
 	// "2 (about 300g)": scale the weight in the brackets too, and drop any other numbers
-	const bracket = after.match(/^\s?\(([^)]*)\)(.*)$/);
+	const sized = after.match(/^\s+((?:extra[- ])?(?:large|medium|small|whole|good-sized))(?=\s*\()/i);
+	const bracket = after.slice(sized ? sized[0].length : 0).match(/^\s?\(([^)]*)\)(.*)$/);
 	if (bracket && !PACK.test(after)) {
-		const inner = /\d\s?(g|kg|ml|l)\b/i.test(bracket[1])
+		const each = /\beach\b/i.test(bracket[1]);
+		const inner = each ? ` (${bracket[1]})` : /\d\s?(g|kg|ml|l)\b/i.test(bracket[1])
 			? ` (${bracket[1].replace(/\d+(?:\.\d+)?\s?(?:kg|g|ml|l)\b/gi, w => scaleQtyDetail(w, m).text)})`
 			: /\d/.test(bracket[1]) ? '' : ` (${bracket[1]})`;
 		const n = roundWhole(lo, HALVES.test(name));
-		return { text: `${fmt(n, 0.5)}${inner}${bracket[2] ? pluraliseItem(bracket[2], n) : ''}` };
+		// A "large" chicken shrunk from 2kg to 1.5kg is no longer large
+		const size = sized && (each || Math.abs(n / lo - 1) < 0.15) ? ` ${sized[1]}` : '';
+		return { text: `${fmt(n, 0.5)}${size}${inner}${bracket[2] ? pluraliseItem(bracket[2], n) : ''}` };
 	}
 
 	if (PACK.test(rest) && hi === null) {
@@ -173,7 +204,12 @@ export function amountAndName(qty: string, name: string, m: number): string {
 	const q = qty.trim();
 	// "to taste salt" and "to serve rice" read badly in a sentence
 	if (/^(to|as|for)\b/i.test(q)) return name;
-	const text = scaleQty(`${q} ${name}`.trim(), m, name);
+	const pieces = birdPieces(q, m, name);
+	if (pieces) return `${pieces} bone-in ${name.replace(/^whole\s+/i, '')} pieces`;
+	const text = scaleQty(`${q} ${name}`.trim(), m, name).replace(/^a pinch (?!of\b)/, 'a pinch of ');
+	// "1 large (about 2kg) chicken" reads better as "1 large chicken (about 2kg)"
+	const weighed = PACK.test(q) ? null : text.match(/^([\d½]+(?:\s[a-z-]+)?)\s(\([^)]*\))\s(.+)$/i);
+	if (weighed) return `${weighed[1]} ${pluraliseItem(weighed[3], parseNum(weighed[1].split(' ')[0]))} ${weighed[2]}`;
 	const count = text.match(/^(\d+)\s+(.*)$/);
 	return m === 1 && count && !UNIT.test(count[2]) && !/^[×x]\s/.test(count[2]) ? `${count[1]} ${pluraliseItem(count[2], +count[1])}` : text;
 }
