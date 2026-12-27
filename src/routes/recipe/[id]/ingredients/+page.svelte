@@ -219,7 +219,7 @@
 		<!-- Controls row -->
 		<div class="mb-3 flex items-center justify-between">
 			<div class="text-[11px] font-bold tracking-[.08em] uppercase text-[var(--color-muted)]">
-				Untick anything you don't have
+				Tap to cross off what you don't have
 			</div>
 			{#if hasNonEssential}
 			<button
@@ -238,79 +238,22 @@
 		</div>
 
 		<!-- Ingredient list -->
-		<div class="mb-6 flex-1">
+		<div class="mb-6 grid flex-1 grid-cols-2 content-start gap-2">
 			{#each ingredients as ing}
-			{@const itemMissing = isMissing(ing)}
-			{@const autoExcluded = isAutoExcluded(ing)}
-			{@const subMissing = !!missingSub[ing.id]}
-			{@const hasGap = itemMissing && (!ing.substitute || subMissing) && ing.essential}
-
-			<div class="relative border-b border-[var(--color-line)] last:border-b-0 transition-opacity"
-				style="{hasGap ? 'padding-left: 10px;' : ''}{autoExcluded ? 'opacity: 0.4;' : ''}"
-			>
-				<!-- Red left-edge bar for essential gaps -->
-				{#if hasGap}
-				<div class="absolute left-0 top-0 bottom-0 w-[3px] rounded-full"
-					style="background-color: var(--color-red); opacity: 0.6"></div>
-				{/if}
-
-				<!-- Original item row -->
-				<button
-					onclick={() => toggleItem(ing.id, ing.essential)}
-					class="flex w-full items-center gap-3 py-2.5 text-left"
-				>
-					<div class="h-[18px] w-[18px] flex-shrink-0 rounded-[5px] border-2 transition-all"
-						style="border-color: {itemMissing ? 'var(--color-line)' : 'var(--color-green)'}; background-color: {itemMissing ? 'transparent' : 'var(--color-green)'}">
-						{#if !itemMissing}
-						<svg class="h-full w-full p-0.5 text-white" viewBox="0 0 16 16" fill="none">
-							<path d="M3 8l3.5 3.5 6.5-7" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-						</svg>
-						{/if}
-					</div>
-
-					<span class="flex-1 text-[15px] font-medium transition-all"
-						style="color: {itemMissing && !autoExcluded ? 'var(--color-muted)' : 'var(--color-ink)'}; {itemMissing && !autoExcluded ? 'text-decoration: line-through; text-decoration-color: var(--color-line)' : ''}">
-						{ing.name}
-						{#if !ing.essential}
-							<span class="ml-1.5 text-[11px] font-semibold uppercase tracking-[.06em] opacity-50">opt</span>
-						{/if}
-					</span>
-
-					<span class="text-[13px] transition-opacity"
-						style="color: var(--color-muted); opacity: {itemMissing && !autoExcluded ? 0.35 : 1}">
-						{scaleQty(ing.qty, ing.name)}{#if scaleQtyDetail(ing.qty, multiplier, ing.name).hint}<span class="block text-[11px] text-right" style="opacity: 0.7">{scaleQtyDetail(ing.qty, multiplier, ing.name).hint}</span>{/if}
-					</span>
-
-					<!-- Essential gap warning dot -->
-					{#if hasGap}
-					<div class="h-2 w-2 flex-shrink-0 rounded-full" style="background-color: var(--color-red)"></div>
-					{/if}
+			{@const off = isMissing(ing)}
+			{@const hint = scaleQtyDetail(ing.qty, multiplier, ing.name).hint}
+			<div class="flex min-w-0 flex-col gap-1">
+				<button class="tile" class:off aria-pressed={!off} onclick={() => toggleItem(ing.id, ing.essential)}>
+					<span class="name">{ing.name}</span>{#if !ing.essential}<span class="ml-1.5 text-[11px] font-semibold uppercase tracking-[.06em] text-[var(--color-muted)]">opt</span>{/if}
+					<span class="amount">{scaleQty(ing.qty, ing.name)}{#if hint}<span class="block text-[11px]">{hint}</span>{/if}</span>
 				</button>
-
-				<!-- Substitute row — appears inline when original is unticked (not auto-excluded) -->
-				{#if itemMissing && !autoExcluded && ing.substitute}
-				<button
-					onclick={() => toggleSub(ing.id)}
-					class="flex w-full items-center gap-2.5 pb-2.5 pl-7 text-left"
-				>
-					<div class="text-[13px] leading-none" style="color: var(--color-muted); opacity: 0.4">↳</div>
-
-					<div class="h-[16px] w-[16px] flex-shrink-0 rounded-[4px] border-2 transition-all"
-						style="border-color: {subMissing ? 'var(--color-line)' : 'var(--color-green)'}; background-color: {subMissing ? 'transparent' : 'var(--color-green)'}">
-						{#if !subMissing}
-						<svg class="h-full w-full p-[2px] text-white" viewBox="0 0 16 16" fill="none">
-							<path d="M3 8l3.5 3.5 6.5-7" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-						</svg>
-						{/if}
-					</div>
-
-					<span class="flex-1 text-[13px] transition-opacity"
-						style="color: {subMissing ? 'var(--color-muted)' : 'var(--color-ink)'}; opacity: {subMissing ? 0.5 : 1}; {subMissing ? 'text-decoration: line-through; text-decoration-color: var(--color-line)' : ''}">
-						{ing.substitute}
-					</span>
+				<!-- Offered when the original is tapped off, not when "Essentials only" leaves it out -->
+				{#if off && !isAutoExcluded(ing) && ing.substitute}
+				<button class="tile sub" class:off={missingSub[ing.id]} aria-pressed={!missingSub[ing.id]} onclick={() => toggleSub(ing.id)}>
+					<span class="amount">Use instead</span>
+					<span class="name">{ing.substitute}</span>
 				</button>
 				{/if}
-
 			</div>
 			{/each}
 		</div>
@@ -344,3 +287,35 @@
 	</div>
 </div>
 {/if}
+
+<style>
+	.tile {
+		flex: 1 0 auto;
+		width: 100%;
+		padding: 7px 12px;
+		border: 1px solid color-mix(in srgb, var(--color-accent) 35%, transparent);
+		border-radius: 12px;
+		background-color: color-mix(in srgb, var(--color-accent) 10%, transparent);
+		color: var(--color-ink);
+		font-size: 15px;
+		line-height: 1.25;
+		text-align: left;
+		overflow-wrap: anywhere;
+		transition: background-color 0.2s, border-color 0.2s, color 0.2s, transform 0.1s;
+	}
+	.tile:active { transform: scale(0.97); }
+	.name { font-weight: 600; }
+	.amount { display: block; margin-top: 2px; font-size: 13px; color: var(--color-muted); }
+
+	.off { border: 1px dashed var(--color-line); background-color: transparent; color: var(--color-muted); }
+	.off .name { font-weight: 500; text-decoration: line-through; }
+	.off .amount { opacity: 0.6; }
+
+	.sub { flex: none; font-size: 13px; }
+	.sub .amount { margin: 0; font-size: 11px; }
+
+	@media (prefers-reduced-motion: reduce) {
+		.tile { transition: none; }
+		.tile:active { transform: none; }
+	}
+</style>
