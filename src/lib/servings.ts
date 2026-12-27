@@ -44,9 +44,11 @@ function totalFor(ingredient: Ingredient, steps: Step[], m: number): string {
 	if (!whole) return ingredient.qty;
 	const parts = steps.flatMap(s => s.refs ?? []).filter(r => r.mix && r.of === ingredient.id && r.qty.trim() && !r.inline);
 	const counts = parts.map(r => r.qty.trim().match(COUNT));
-	if (parts.length < 2 || counts.some(c => !c) || counts.reduce((n, c) => n + +c![1], 0) > +whole[1]) return ingredient.qty;
+	const used = counts.reduce((n, c) => n + (c ? +c[1] : 0), 0);
+	if (parts.length < 2 || counts.some(c => !c) || used > +whole[1]) return ingredient.qty;
 	const needed = parts.reduce((n, r) => n + shownCount(r.qty.trim(), m, ingredient.name), 0);
-	if (needed <= shownCount(ingredient.qty.trim(), m, ingredient.name)) return ingredient.qty;
+	const shown = shownCount(ingredient.qty.trim(), m, ingredient.name);
+	if (needed === shown || (needed < shown && used < +whole[1])) return ingredient.qty;
 	// Written so that the screens, which multiply every amount, arrive at the number needed
 	return `${+(needed / m).toFixed(4)}${whole[2] ? ` ${whole[2]}` : ''}`;
 }
@@ -56,10 +58,10 @@ const POULTRY_OR_PORK = /chicken|turkey|duck|goose|pork|gammon|\bham\b/i;
 const COOKED_BY = /\b(roast|bake|simmer|poach|braise|cook|boil)\b/i;
 const MUCH_SMALLER = 0.7;
 
-export interface JointWarning { step: number; text: string }
+export interface JointCheck { step: number; after: string; text: string }
 
 /** A 2kg leg of lamb and a 670g one cannot cook for the same time, so say when to start checking. */
-export function jointWarnings(ingredients: Ingredient[], steps: Step[], m: number): JointWarning[] {
+export function jointChecks(ingredients: Ingredient[], steps: Step[], m: number): JointCheck[] {
 	if (m > MUCH_SMALLER) return [];
 	return ingredients.flatMap(joint => {
 		const weight = joint.qty.match(/(\d+(?:\.\d+)?)\s?(kg|g)\b/i);
@@ -74,20 +76,34 @@ export function jointWarnings(ingredients: Ingredient[], steps: Step[], m: numbe
 		if (at < 0) return [];
 		// "Roast for 40 minutes", then the potatoes go in and it roasts for 50 more: 90 altogether
 		const how = text(steps[at]).match(COOKED_BY)![1].toLowerCase();
-		let seconds = steps[at].timer!;
-		for (const s of steps.slice(at + 1)) {
-			if (has(s)) break;
-			if (s.timer && new RegExp(`\\b${how}\\b`, 'i').test(text(s))) seconds += s.timer;
+		const timed = [{ step: at, seconds: steps[at].timer! }];
+		for (let i = at + 1; i < steps.length && !has(steps[i]); i++) {
+			if (steps[i].timer && new RegExp(`\\b${how}\\b`, 'i').test(text(steps[i]))) timed.push({ step: i, seconds: steps[i].timer! });
 		}
+		const total = timed.reduce((n, t) => n + t.seconds, 0) / 60;
 		const pieces = /pieces$/.test(scaleQty(joint.qty, m, joint.name));
 		const name = joint.name.trim().toLowerCase().replace(/^whole\s+/, '');
 		// By weight alone, which is on the early side: checking too soon does no harm
-		const minutes = Math.max(pieces ? 20 : 10, Math.floor((seconds / 60) * m / 5) * 5);
-		if (minutes * 60 >= seconds) return [];
-		const why = pieces ? `Pieces of ${name} cook faster than a whole one.` : `The ${name} is much smaller than in the recipe, so it will cook much faster.`;
+		let minutes = Math.max(pieces ? 20 : 10, Math.floor((total * m) / 5) * 5);
+		if (minutes >= total) return [];
+		// 60 minutes in is 20 minutes into the second roast, if the first one was 40
+		let part = 0;
+		while (minutes >= timed[part].seconds / 60 && part < timed.length - 1) minutes -= timed[part++].seconds / 60;
 		const sign = POULTRY_OR_PORK.test(name) ? ' Keep cooking until the juices run clear.' : '';
-		return [{ step: at, text: `${why} Start checking after ${minutes} minutes.${sign}` }];
+		const when = minutes < 5 ? 'straight away' : `after ${Math.round(minutes)} minutes`;
+		return [{ step: timed[part].step, after: how, text: `Start checking the ${name}${pieces ? ' pieces' : ''} ${when}.${sign}` }];
 	});
+}
+
+function addChecks(step: Step, lines: string[] | undefined, checks: JointCheck[]): string[] | undefined {
+	if (!lines || !checks.length) return lines;
+	const out = [...lines];
+	for (const { after, text } of checks) {
+		const at = out.findIndex(t => new RegExp(`\\b${after}\\b`, 'i').test(t) && /\d/.test(t));
+		// Adaptations point at instructions by index, so there the check goes last
+		out.splice(at < 0 || step.adaptations?.length ? out.length : at + 1, 0, text);
+	}
+	return out;
 }
 
 /** Gets a recipe ready to be shown for more or fewer people. The screens still multiply the amounts. */
@@ -102,11 +118,10 @@ export function forServings(recipe: Recipe, m: number): Recipe {
 		const totals = new Map(list.map(i => [i.id, totalFor(i, own, m)]));
 		ingredients[level] = list.map(i => ({ ...i, qty: totals.get(i.id)!, ...(i.substitute ? { substitute: scaleSwap(i.substitute, m) } : {}) }));
 		if (!steps?.[level]) continue;
-		const warnings = jointWarnings(list, own, m);
+		const checks = jointChecks(list, own, m);
 		steps[level] = own.map((step, n) => ({
 			...step,
-			note: [...warnings.filter(w => w.step === n).map(w => w.text), step.note].filter(Boolean).join(' ') || undefined,
-			instructions: scaleSharedCuts(step, m)?.map(t => t.replace(YOU_NEED, (_, lead: string, amount: string) => lead + scaleQty(amount, m))),
+			instructions: addChecks(step, scaleSharedCuts(step, m)?.map(t => t.replace(YOU_NEED, (_, lead: string, amount: string) => lead + scaleQty(amount, m))), checks.filter(c => c.step === n)),
 			refs: step.refs?.map(ref => {
 				const whole = list.find(i => i.id === ref.ingredientId);
 				const qty = ref.qty?.trim();
