@@ -154,7 +154,7 @@
 {#if !recipe}
 	<div class="flex h-svh items-center justify-center text-[var(--color-muted)]">Recipe not found</div>
 {:else}
-<div class="flex min-h-svh flex-col px-6 py-10 md:px-10">
+<div class="flex min-h-svh flex-col px-6 pt-10 md:px-10">
 	<div class="mx-auto w-full max-w-xl flex-1 flex flex-col">
 
 		<!-- Header -->
@@ -268,6 +268,7 @@
 		{/if}
 
 		<!-- CTA -->
+		<div class="cta">
 		<a
 			href={cookHref}
 			class="block w-full rounded-[12px] py-4 text-center text-[17px] font-semibold transition-colors"
@@ -275,6 +276,7 @@
 		>
 			{ctaLabel}
 		</a>
+		</div>
 
 		{:else}
 		<div class="flex flex-1 flex-col items-center justify-center gap-3 text-center">
@@ -315,6 +317,18 @@
 
 	.sub { flex: none; font-size: 13px; }
 	.sub .amount { margin: 0; font-size: 11px; }
+
+	/* Always in reach, with the ingredients fading out behind it */
+	.cta {
+		position: sticky;
+		bottom: var(--timer-bar, 0px);
+		z-index: 10;
+		margin: 0 -1.5rem;
+		padding: 1.75rem 1.5rem max(1.25rem, env(safe-area-inset-bottom));
+		background: linear-gradient(to bottom, transparent, var(--color-bg) 1.5rem);
+		pointer-events: none;
+	}
+	.cta a { pointer-events: auto; }
 
 	@media (prefers-reduced-motion: reduce) {
 		.tile { transition: none; }

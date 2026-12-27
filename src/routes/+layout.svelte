@@ -11,6 +11,10 @@
 	// The cook view shows the timers in its own header
 	const inCookView = $derived(page.url.pathname.endsWith('/cook'));
 
+	// Pages with their own fixed button sit above the timer bar
+	let barHeight = $state(0);
+	const timerBar = $derived(timers.list.length && !inCookView ? barHeight : 0);
+
 	function openTimer(timer: Timer) {
 		place.save(timer.recipeId, timer.stepId);
 		goto(timer.href);
@@ -34,11 +38,13 @@
 	});
 </script>
 
-{@render children()}
+<div style="display: contents; --timer-bar: {timerBar}px">
+	{@render children()}
+</div>
 
 {#if timers.list.length && !inCookView}
 <div class="h-16"></div>
-<div class="fixed inset-x-0 bottom-0 z-30 flex justify-center border-t border-[var(--color-line)] bg-[var(--color-bg)] px-5 pt-3" style="padding-bottom: max(12px, env(safe-area-inset-bottom, 0px))">
+<div bind:offsetHeight={barHeight} class="fixed inset-x-0 bottom-0 z-30 flex justify-center border-t border-[var(--color-line)] bg-[var(--color-bg)] px-5 pt-3" style="padding-bottom: max(12px, env(safe-area-inset-bottom, 0px))">
 	<TimerBar onopen={openTimer} />
 </div>
 {/if}
