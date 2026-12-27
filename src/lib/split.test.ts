@@ -30,4 +30,6 @@ test('one ingredient cut two ways is one step', () => {
 	assert.deepEqual(step.instructions, ['Peel the {onions}.', 'Cut {onions--part1} into quarters.', 'Chop the other {onions--part2} finely.']);
 	assert.deepEqual(step.refs!.map(r => [r.qty, r.of]), [['2', undefined], ['1', 'onions'], ['1', 'onions']]);
 	assert.equal(go('3').length, 2);
+	// Still one step when a recipe that was already joined is loaded again
+	assert.equal(splitLongSteps({ steps: { standard: [step] } } as unknown as Recipe).steps!.standard.length, 1);
 });

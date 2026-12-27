@@ -53,7 +53,10 @@ const PREP_START = /^(?:\w+ly\s+)?(?:peel|wash|rinse|cut|chop|slice|dice|grate|z
 function prepJobs(step: Step): Step[] {
 	if (step.action !== 'prep' || !step.instructions?.length || step.timer || step.adaptations?.length) return [step];
 	const refs = step.refs ?? [];
-	const food = (text: string) => [...text.matchAll(/\{([^}]+)\}/g)].map(m => m[1]).filter(id => refs.some(r => r.ingredientId === id && !r.mix));
+	const food = (text: string) => [...text.matchAll(/\{([^}]+)\}/g)].flatMap(m => {
+		const ref = refs.find(r => r.ingredientId === m[1] && !r.mix);
+		return ref ? [ref.of ?? m[1]] : []; // "1 onion" and "the other onion" are both the onions
+	});
 	const jobs: string[][] = [];
 	const seen = new Set<string>();
 	for (const line of step.instructions.flatMap(t => t.split(SENTENCE))) {
