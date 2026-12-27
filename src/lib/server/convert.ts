@@ -25,7 +25,7 @@ Answer in two parts: first a short <plan>, then the JSON object. Nothing else.
 
 <plan> is brief working notes, not shown to the cook:
 1. INGREDIENTS: each one, its total, and the amount used at each point. The parts must add up to the total.
-2. TIMELINE: each timed action in the order it STARTS, with its exact length, and what is done meanwhile. Work out "for the last N minutes" here: "simmer 45 minutes, adding the beans for the last 15" is simmer 30, add beans, simmer 15 more (45 altogether, never 45 + 15). "Roast the carrots for 35 minutes, adding honey for the last 10" is roast 25, add honey, roast 10 more. Write the split times (30 and 15, 25 and 10) in the steps.
+2. TIMELINE: each timed action in the order it STARTS, with its exact length, and what is done meanwhile. For each wait of 10 minutes or more, list the later cooking steps that need nothing from it, see OVERLAPS. Work out "for the last N minutes" here: "simmer 45 minutes, adding the beans for the last 15" is simmer 30, add beans, simmer 15 more (45 altogether, never 45 + 15). "Roast the carrots for 35 minutes, adding honey for the last 10" is roast 25, add honey, roast 10 more. Write the split times (30 and 15, 25 and 10) in the steps.
 3. CHECK: list every action, temperature and warning in the source, so none is lost. Check that everything which needs peeling is peeled.
 </plan>
 
@@ -57,6 +57,7 @@ interface Step {
   action: 'prep' | 'mix' | 'cook' | 'add' | 'boil' | 'rest' | 'serve';
   refs: StepRef[];      // one entry for every {token} in the instructions
   timer?: number;       // seconds
+  during?: string;      // id of the long timed step that this one is done during, see OVERLAPS
   note?: string;        // rarely: a safety warning or a mistake to avoid, from the source, at most 12 words. Never repeats the step
   essential?: boolean;  // false only for garnishing and other optional touches
 }
@@ -118,13 +119,19 @@ ORDER
 1. Only if needed, slow things that must start before the prep: marinating, soaking, taking meat out of the fridge.
 2. ALL preparation, with action "prep", even where the source puts it in the ingredient list or in the middle of cooking. Spell out what is only implied: peel onions, garlic, ginger and root vegetables; wash vegetables and herbs; deseed peppers; trim tough ends. Give each ingredient its own step.
 3. Heat the oven at the point where it will be hot just in time, as its own step with no timer.
-4. Cooking, following the source's order of what STARTS first. Do not repeat prep work.
+4. Cooking, following the source's order of what STARTS first, except for work brought forward under OVERLAPS. Do not repeat prep work.
 5. Finishing and serving.
 
 TIMES
 - Always write the time in the instruction as the source gives it, with the sign that it is done: "Simmer for 4-5 minutes, until thick." Write "minutes", not "mins". The timer is that time in seconds. For a range use the shorter time. No timer without a time in the source.
-- Overlaps: put the step that cooks unattended first, with its timer, then the work to do during it as normal steps. A long roast or simmer always comes BEFORE the jobs done during it.
 - If a dish is served with rice, pasta or similar and no method is given, add a step to cook it following the packet. Rice and pasta take about 20 minutes, so this step goes BEFORE the last long wait ends, straight after the step that starts that wait, and never in the serving section: "Wait until the lamb timer shows 20 minutes." "Cook the {rice} following the packet."
+
+OVERLAPS: a novice does not know whether to wait or carry on, so the steps say it
+- Put a step that cooks unattended for 10 minutes or more first, with its timer, then the work to do during it, straight after it. Each of those steps has "during" with the id of the timed step.
+- Bring later cooking forward into that wait, even if the source describes it afterwards, but ONLY if ALL of this is true: it needs nothing from the food that is waiting (not its meat, juices, stock or pan), it uses a different pan, it fits in the time left, and it does no harm if the result then stands until it is needed. Example: a chicken simmers for 1 hour, then the source fries leeks for the pie filling. Fry the leeks during the simmer. The sauce made with the chicken's stock has to wait.
+- Never bring forward: pasta, rice, steak, fish, eggs, anything served hot straight from the pan, or anything that must be used at once. If you are not sure, keep the source's order and leave "during" out.
+- If something brought forward then stands, end its step with "After 10 minutes, take the pan off the heat.", using its own time. Start the later step that uses it with "Put the pan back on a medium heat.", or the heat the source gives.
+- A step brought forward has the same "section" as the timed step.
 
 SECTIONS
 - 3 to 5 sections in cooking order, each a goal of the dish: "Prep", "Marinate the chicken", "Make the sauce", "Serve". 1-4 words, sentence case. Steps of a section are consecutive and carry identical text.

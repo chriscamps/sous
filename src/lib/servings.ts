@@ -58,7 +58,7 @@ const POULTRY_OR_PORK = /chicken|turkey|duck|goose|pork|gammon|\bham\b/i;
 const COOKED_BY = /\b(roast|bake|simmer|poach|braise|cook|boil)\b/i;
 const MUCH_SMALLER = 0.7;
 
-export interface JointCheck { step: number; after: string; text: string }
+export interface JointCheck { step: number; after: string; text: string; nudge: string; sign?: string; minutes: number }
 
 /** A 2kg leg of lamb and a 670g one cannot cook for the same time, so say when to start checking. */
 export function jointChecks(ingredients: Ingredient[], steps: Step[], m: number): JointCheck[] {
@@ -91,7 +91,7 @@ export function jointChecks(ingredients: Ingredient[], steps: Step[], m: number)
 		while (minutes >= timed[part].seconds / 60 && part < timed.length - 1) minutes -= timed[part++].seconds / 60;
 		const sign = POULTRY_OR_PORK.test(name) ? ' Keep cooking until the juices run clear.' : '';
 		const when = minutes < 5 ? 'straight away' : `after ${Math.round(minutes)} minutes`;
-		return [{ step: timed[part].step, after: how, text: `Start checking the ${name}${pieces ? ' pieces' : ''} ${when}.${sign}` }];
+		return [{ step: timed[part].step, after: how, minutes: Math.round(minutes), nudge: `Check the ${name}`, ...(sign ? { sign: 'The juices should run clear' } : {}), text: `Start checking the ${name}${pieces ? ' pieces' : ''} ${when}.${sign}` }];
 	});
 }
 
@@ -104,6 +104,12 @@ function addChecks(step: Step, lines: string[] | undefined, checks: JointCheck[]
 		out.splice(at < 0 || step.adaptations?.length ? out.length : at + 1, 0, text);
 	}
 	return out;
+}
+
+// One timer for the full time, which also says when to start checking
+function nudgeFor(step: Step, checks: JointCheck[]): Pick<Step, 'nudge'> {
+	const [first] = checks.filter(c => c.minutes >= 5 && c.minutes * 60 < (step.timer ?? 0)).sort((a, b) => a.minutes - b.minutes);
+	return first ? { nudge: { after: first.minutes * 60, text: first.nudge, ...(first.sign ? { sign: first.sign } : {}) } } : {};
 }
 
 /** Gets a recipe ready to be shown for more or fewer people. The screens still multiply the amounts. */
@@ -119,18 +125,22 @@ export function forServings(recipe: Recipe, m: number): Recipe {
 		ingredients[level] = list.map(i => ({ ...i, qty: totals.get(i.id)!, ...(i.substitute ? { substitute: scaleSwap(i.substitute, m) } : {}) }));
 		if (!steps?.[level]) continue;
 		const checks = jointChecks(list, own, m);
-		steps[level] = own.map((step, n) => ({
-			...step,
-			instructions: addChecks(step, scaleSharedCuts(step, m)?.map(t => t.replace(YOU_NEED, (_, lead: string, amount: string) => lead + scaleQty(amount, m))), checks.filter(c => c.step === n)),
-			refs: step.refs?.map(ref => {
-				const whole = list.find(i => i.id === ref.ingredientId);
-				const qty = ref.qty?.trim();
-				if (!whole || !qty || ref.mix) return ref;
-				// "1 large" in a step is the "1 large (about 2kg)" on the list, and only the weight can shrink
-				const same = qty === whole.qty.trim() || (!/\d\s?(?:g|kg|ml|l)$/i.test(qty) && whole.qty.trim().startsWith(`${qty} (`));
-				return same ? { ...ref, qty: totals.get(whole.id)! } : ref;
-			})
-		}));
+		steps[level] = own.map((step, n) => {
+			const nudge = nudgeFor(step, checks.filter(c => c.step === n));
+			return {
+				...step,
+				...nudge,
+				instructions: addChecks(step, scaleSharedCuts(step, m)?.map(t => t.replace(YOU_NEED, (_, lead: string, amount: string) => lead + scaleQty(amount, m))), nudge.nudge ? [] : checks.filter(c => c.step === n)),
+				refs: step.refs?.map(ref => {
+					const whole = list.find(i => i.id === ref.ingredientId);
+					const qty = ref.qty?.trim();
+					if (!whole || !qty || ref.mix) return ref;
+					// "1 large" in a step is the "1 large (about 2kg)" on the list, and only the weight can shrink
+					const same = qty === whole.qty.trim() || (!/\d\s?(?:g|kg|ml|l)$/i.test(qty) && whole.qty.trim().startsWith(`${qty} (`));
+					return same ? { ...ref, qty: totals.get(whole.id)! } : ref;
+				})
+			};
+		});
 	}
 	return { ...recipe, ingredients, ...(steps ? { steps } : {}) };
 }

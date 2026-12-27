@@ -24,7 +24,10 @@ export interface Step {
 	note?: string; // tip or additional context
 	action?: 'prep' | 'mix' | 'cook' | 'add' | 'boil' | 'rest' | 'serve';
 	timer?: number; // seconds
+	nudge?: { after: number; text: string; sign?: string }; // a reminder partway through the timer, in seconds: "Check the chicken"
 	timerName?: string; // the food being timed, e.g. "Potatoes"
+	during?: string; // id of the long timed step that this one is done during
+	waitFor?: { id: string; left?: number }; // a timer to wait for before this step: until it ends, or shows this many seconds
 	dirtyHands?: boolean;
 	essential?: boolean; // false = skip in essentials-only mode (default: true)
 	refs?: StepRef[];

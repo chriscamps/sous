@@ -1,4 +1,5 @@
 import type { Ingredient, Recipe, Step, StepRef } from '../recipes.js';
+import { checkDuring } from '../waits.ts';
 
 // Tidies the converted recipe so that a slip by the model never reaches the cook as a
 // blank pill, a raw {token} or a broken timer.
@@ -42,7 +43,7 @@ function normaliseStep(step: Step, i: number, ingredients: Ingredient[]): Step {
 	);
 	const { timer, ...rest } = step;
 	const seconds = typeof timer === 'number' && timer > 0 ? earliest(Math.round(timer), instructions.join(' ')) : undefined;
-	return { ...rest, id: slug(step.id ?? `step-${i + 1}`), instructions, refs, ...(seconds ? { timer: seconds } : {}) };
+	return { ...rest, id: slug(step.id ?? `step-${i + 1}`), instructions, refs, ...(step.during ? { during: slug(String(step.during)) } : {}), ...(seconds ? { timer: seconds } : {}) };
 }
 
 // An ingredient written as plain words ("mix the flour and yeast") would never show its
@@ -138,7 +139,7 @@ export function normaliseRecipe(raw: Record<string, unknown>, source = ''): Reci
 		totalMins: Math.round(toNumber(raw.totalMins, 0)),
 		// The screens expect ingredients per level; imported recipes have just one
 		ingredients: { simple: ingredients, standard: ingredients, premium: ingredients },
-		steps: { standard: steps } as Recipe['steps']
+		steps: { standard: checkDuring(steps) } as Recipe['steps']
 	};
 }
 

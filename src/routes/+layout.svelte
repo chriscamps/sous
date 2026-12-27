@@ -4,6 +4,8 @@
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
 	import TimerBar from '../lib/TimerBar.svelte';
+	import TimerMenu from '../lib/TimerMenu.svelte';
+	import { timerIdOf } from '../lib/alerts';
 	import { timers, place, type Timer } from '../lib/timers.svelte';
 
 	let { children } = $props();
@@ -27,7 +29,7 @@
 		document.head.appendChild(link);
 		// Tapping an alert while Sous is open goes to that timer's step
 		const onMessage = (e: MessageEvent) => {
-			const timer = timers.list.find(t => t.id === e.data?.openTimer);
+			const timer = timers.list.find(t => t.id === timerIdOf(String(e.data?.openTimer ?? '')));
 			if (!timer) return;
 			place.save(timer.recipeId, timer.stepId);
 			location.href = timer.href;
@@ -41,6 +43,8 @@
 <div style="display: contents; --timer-bar: {timerBar}px">
 	{@render children()}
 </div>
+
+<TimerMenu />
 
 {#if timers.list.length && !inCookView}
 <div class="h-16"></div>

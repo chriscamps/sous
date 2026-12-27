@@ -72,8 +72,10 @@ test('a joint that shrinks a lot says when to start checking', () => {
 	assert.deepEqual(after(2), []);
 	assert.deepEqual(after(1 / 3, 'lamb shoulder, diced'), []);
 	const steps = forServings({ ingredients: { standard: lamb }, steps: { standard: roast } } as unknown as Recipe, 1 / 3).steps!.standard;
-	assert.deepEqual(steps[1].instructions, ['Roast for 40 minutes.', 'Start checking the leg of lamb after 30 minutes.']);
+	assert.deepEqual(steps[1].instructions, ['Roast for 40 minutes.']);
 	assert.equal(steps[1].note, 'The tin is hot.');
+	assert.deepEqual(steps.map(x => x.timer), [undefined, 2400, 3000, 1200, 3600]);
+	assert.deepEqual(steps.map(x => x.nudge), [undefined, { after: 1800, text: 'Check the leg of lamb' }, undefined, undefined, undefined]);
 
 	const boil = [{ instructions: ['Simmer the {chicken} for 1 hour.'], refs: ref('chicken'), timer: 3600 }] as unknown as typeof roast;
 	assert.equal(jointChecks([list[0]], boil, 0.25)[0].text, 'Start checking the chicken pieces after 20 minutes. Keep cooking until the juices run clear.');

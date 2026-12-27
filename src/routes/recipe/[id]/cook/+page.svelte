@@ -1,11 +1,13 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
+	import { SvelteSet } from 'svelte/reactivity';
 	import { slide } from 'svelte/transition';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { scaleQty, amountAndName, preparedAmount } from '../../../../lib/scale';
 	import { forServings } from '../../../../lib/servings';
+	import { cookingOrder, whileHeading } from '../../../../lib/waits';
 	import { stepGroups, listRow } from '../../../../lib/list';
-	import { timers, place, fmtDuration, fmtCountdown, type Timer } from '../../../../lib/timers.svelte';
+	import { timers, timerMenu, isNudging, place, fmtDuration, fmtCountdown, type Timer } from '../../../../lib/timers.svelte';
 	import { statesTime, tidyTimer } from '../../../../lib/times';
 	import { recipeEmoji } from '../../../../lib/emoji';
 	import TimerBar from '../../../../lib/TimerBar.svelte';
@@ -23,7 +25,7 @@
 	const level = $derived(
 		(page.url.searchParams.get('level') ?? 'standard') as 'simple' | 'standard' | 'premium'
 	);
-	const steps = $derived(recipe?.steps?.[level] ?? (recipe as any)?.steps?.standard ?? []);
+	const steps = $derived(cookingOrder(recipe?.id ?? '', recipe?.steps?.[level] ?? (recipe as any)?.steps?.standard ?? []));
 
 	const missingIds = $derived(new Set((page.url.searchParams.get('missing') ?? '').split(',').filter(Boolean)));
 	const missingSubIds = $derived(new Set((page.url.searchParams.get('missingSub') ?? '').split(',').filter(Boolean)));
@@ -173,7 +175,7 @@
 	const topTimers = $derived(timers.list.filter(t => ![...kitTimers.values()].includes(t)));
 	const inUse = $derived.by(() => {
 		const item = displayItems[currentIndex];
-		return !kit || !item ? [] : (item.type === 'single' ? [item.step] : item.steps).flatMap(s => kit.uses[s.id] ?? []);
+		return !kit || !item ? [] : (item.type === 'single' ? [item.step] : item.steps).flatMap(s => kit.uses[isWait(s) ? s.waitFor!.id : s.id] ?? []);
 	});
 	let barHeight = $state(0);
 
@@ -183,7 +185,7 @@
 		const list: Run[] = [];
 		displayItems.forEach((item, i) => {
 			const tool = kit?.items.find(k => k.id === kit.uses[itemId(item)]?.[0]);
-			const key = tool?.id ?? 'board';
+			const key = item.type === 'single' && isWait(item.step) ? 'wait' : (tool?.id ?? 'board');
 			if (list.at(-1)?.key === key) list.at(-1)!.items.push(i);
 			else list.push({ key, type: tool?.type ?? 'board', label: kit && tool ? labelOf(kit, tool) : '', items: [i] });
 		});
@@ -226,6 +228,10 @@
 		let i = 0;
 		while (i < visibleSteps.length) {
 			const step = visibleSteps[i];
+			// Waiting is a step of its own, between the two it separates
+			if (step.waitFor && i > 0 && visibleSteps.some(s => s.id === step.waitFor!.id)) {
+				result.push({ type: 'single', step: { id: `wait-${step.id}`, waitFor: step.waitFor, during: step.waitFor.id, section: visibleSteps[i - 1].section } });
+			}
 			if (step.dirtyHands) {
 				const group: Step[] = [step];
 				while (i + 1 < visibleSteps.length && visibleSteps[i + 1].dirtyHands) {
@@ -240,6 +246,35 @@
 		}
 		return result;
 	})());
+
+	const shownSteps = $derived(displayItems.map(item => (item.type === 'single' ? item.step : item.steps[0])));
+	const heading = $derived(whileHeading(shownSteps[currentIndex], shownSteps));
+
+	// Once a timer has rung and been cleared, there is nothing left to wait for
+	const rung = new SvelteSet<string>();
+	$effect(() => {
+		for (const t of timers.list) if (t.recipeId === recipe?.id && timers.now >= t.endsAt) rung.add(t.stepId);
+	});
+
+	const isWait = (step: Step) => !!step.waitFor && step.id.startsWith('wait-');
+
+	function waitContent(step: Step) {
+		const from = shownSteps.find(s => s.id === step.waitFor!.id)!;
+		const food = from.timerName?.toLowerCase() ?? 'timer';
+		const timer = timers.find(recipe!.id, from.id);
+		const left = step.waitFor!.left ?? 0;
+		const over = timer ? timer.endsAt - timers.now <= left * 1000 : rung.has(from.id);
+		const title = over ? (left ? 'Time for the next step' : `${from.timerName ?? 'The'} timer finished`) : left ? `Wait until the ${food} timer shows ${fmtDuration(left)}` : `Wait for the ${food}`;
+		const nudging = !!timer && !over && isNudging(timer);
+		return { from, timer, over, nudging, title: nudging ? timer.nudge!.text : title };
+	}
+
+	// Going on from a finished timer also clears it, and so does food that is ready early
+	function leaveWait(timer: Timer | undefined, i: number, early = false) {
+		if (timer && early) rung.add(timer.stepId);
+		if (timer && (early || timers.now >= timer.endsAt)) timers.stop(timer.id);
+		tick().then(() => scrollToCard(i + 1));
+	}
 
 	const sectionOf = $derived.by(() => {
 		const out: number[] = [];
@@ -314,6 +349,7 @@
 				notes: item.step.note ? [item.step.note] : [],
 				missing: missingNotes(r.refs, r.removedIds),
 				timer,
+				nudge: item.step.nudge,
 				timerLabel: item.step.timerName ?? goal ?? (instructions[0]?.text.replace(/\{[^}]+\}/g, '…').slice(0, 50) ?? ''),
 			};
 		}
@@ -339,6 +375,7 @@
 			notes,
 			missing,
 			timer,
+			nudge: undefined,
 			timerLabel: item.steps.find(s => s.timer)?.timerName ?? goal ?? (instructions[0]?.text.replace(/\{[^}]+\}/g, '…').slice(0, 50) ?? ''),
 		};
 	}
@@ -481,7 +518,7 @@
 	<div class="text-[64px] leading-none">{recipeEmoji(recipe)}</div>
 	<div>
 		<h1 class="mb-2 text-[32px] font-bold tracking-[-0.03em]" style="color: var(--color-ink)">That's it.</h1>
-		<p class="text-[16px]" style="color: var(--color-muted)">{recipe.title} — {displayItems.length} steps done.</p>
+		<p class="text-[16px]" style="color: var(--color-muted)">{recipe.title} — {shownSteps.filter(s => !isWait(s)).length} steps done.</p>
 	</div>
 	{#if timers.list.length}
 	<TimerBar onopen={openTimer} />
@@ -515,7 +552,7 @@
 				</div>
 			</div>
 			<p class="truncate text-[22px] font-bold leading-tight tracking-[-0.02em]" style="color: var(--color-ink)">
-				{sections ? sections[sectionOf[currentIndex]]?.name : `Step ${currentIndex + 1} of ${displayItems.length}`}
+				{heading ?? (sections ? sections[sectionOf[currentIndex]]?.name : `Step ${currentIndex + 1} of ${displayItems.length}`)}
 			</p>
 			<!-- The steps have their own fixed position, so this row coming and going never moves them -->
 			{#if topTimers.length}
@@ -527,8 +564,8 @@
 	<!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
 	<div bind:this={containerEl} onclick={handleTap} class="steps" class:with-tools={kit}>
 		{#each runs as run (run.items[0])}
-		<div class="run mx-auto w-full max-w-[412px]">
-		{#if kit}
+		<div class="run mx-auto w-full max-w-[412px]" class:waiting={run.key === 'wait'}>
+		{#if kit && run.key !== 'wait'}
 		{@const source = sourceFor(run)}
 		<div class="rail" class:past={runAhead(run) < 0} style="opacity: {fadeOf(runAhead(run))}">
 			<div class="tool" role="img" aria-label={source ? `from ${source.type} into ${run.type}` : run.type}>
@@ -555,7 +592,25 @@
 			class:past={ahead < 0}
 			style="opacity: {fadeOf(ahead)}"
 			aria-current={ahead === 0 ? 'step' : undefined}
+			class:wait={isWait(shownSteps[i])}
 		>
+			{#if isWait(shownSteps[i])}
+			{@const wait = waitContent(shownSteps[i])}
+			<p class="wait-title">{wait.title}</p>
+			{#if wait.over}
+			<button class="box raised" onclick={() => leaveWait(wait.timer, i)}>Next step</button>
+			{:else if wait.timer}
+			<button class="countdown" aria-label="{wait.timer.label} timer running. Go to step or stop" onclick={() => timerMenu.open(wait.timer!, () => openTimer(wait.timer!))}>{fmtCountdown(wait.timer, timers.now)}</button>
+			{#if wait.nudging}
+			{#if wait.timer.nudge?.sign}<p class="nudge">{wait.timer.nudge.sign}</p>{/if}
+			<button class="box raised" onclick={() => leaveWait(wait.timer, i, true)}>It's ready</button>
+			{:else if wait.timer.nudge}
+			<p class="nudge">Nudge to check after {fmtDuration(wait.timer.nudge.after)}</p>
+			{/if}
+			{:else}
+			<button class="box raised" onclick={() => scrollToCard(shownSteps.indexOf(wait.from))}>Go to its timer</button>
+			{/if}
+			{/if}
 			{#each groups as group}
 			{#if group.kind === 'plain' || (group.kind === 'thing' && namesTool(group.title, run))}
 			{#each group.sentences.length ? group.sentences : group.lines as line}<p>{@render sentence(line)}</p>{/each}
@@ -598,7 +653,7 @@
 				{#if !running}
 				<button
 					class="box raised"
-					onclick={() => { if (ahead) { scrollToCard(i); return; } timers.start({ recipeId: recipe.id, stepId: content.stepId, label: content.timerLabel, total: content.timer!, href: page.url.pathname + page.url.search }); }}
+					onclick={() => { if (ahead) { scrollToCard(i); return; } timers.start({ recipeId: recipe.id, stepId: content.stepId, label: content.timerLabel, total: content.timer!, nudge: content.nudge, href: page.url.pathname + page.url.search }); }}
 				>
 					<svg class="h-[11px] w-[11px]" viewBox="0 0 10 10" fill="currentColor" aria-hidden="true"><path d="M1 0l8.5 5L1 10z"/></svg>
 					Start {fmtDuration(content.timer)} timer
@@ -612,6 +667,10 @@
 				</div>
 				{:else}
 				<button class="box" class:invisible={ahead < 0} aria-label="{fmtCountdown(running, timers.now)} left. Stop timer" onclick={() => stopping = running.id}>{fmtCountdown(running, timers.now)} left</button>
+				{/if}
+				{#if content.nudge && !(running && timers.now >= running.endsAt)}
+				<p class="nudge" class:now={running && isNudging(running)} role={running && isNudging(running) ? 'alert' : undefined}>{running && isNudging(running) ? content.nudge.text : `Nudge to check after ${fmtDuration(content.nudge.after)}`}</p>
+				{#if content.nudge.sign && running && isNudging(running)}<p class="nudge">{content.nudge.sign}</p>{/if}
 				{/if}
 			{/if}
 
@@ -747,6 +806,39 @@
 		padding: 9px 12px;
 		font-size: 16px;
 		background-color: color-mix(in srgb, var(--color-gap) 25%, transparent);
+	}
+
+	/* Centred on the screen, not on the column beside the pan */
+	.with-tools .run.waiting { display: block; padding-left: 12px; }
+
+	.wait {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		text-align: center;
+	}
+
+	.step .wait-title { margin-bottom: 0; font-size: 24px; line-height: 1.3; font-weight: 700; letter-spacing: -0.02em; text-wrap: balance; }
+
+	.step .nudge { margin-top: 10px; font-size: 16px; font-weight: 500; color: var(--color-muted); }
+
+	.step .nudge.now {
+		width: fit-content;
+		border-radius: 6px;
+		padding: 4px 10px;
+		font-weight: 700;
+		color: var(--color-on-gap);
+		background-color: var(--color-gap);
+	}
+
+	.countdown {
+		padding: 4px 16px;
+		font-size: 60px;
+		line-height: 1.2;
+		font-weight: 700;
+		letter-spacing: -0.03em;
+		font-variant-numeric: tabular-nums;
+		color: var(--color-pill);
 	}
 
 	.box {

@@ -10,6 +10,7 @@ export interface Timer {
 	label: string;
 	endsAt: number;
 	total: number; // seconds
+	nudge?: { after: number; text: string; sign?: string }; // seconds after the start
 	href: string; // cook view this timer was started from
 }
 
@@ -58,8 +59,24 @@ function beep() {
 	}
 }
 
+export const nudgeAt = (t: Timer) => (t.nudge ? t.endsAt - (t.total - t.nudge.after) * 1000 : Infinity);
+
+/** The reminder has come and the timer is still going. */
+export const isNudging = (t: Timer) => now >= nudgeAt(t) && now < t.endsAt;
+
+const nudged = new Set<string>();
+
 function tick() {
 	now = Date.now();
+	for (const t of list) {
+		const key = `${t.id} ${t.endsAt}`;
+		if (!isNudging(t) || nudged.has(key)) continue;
+		nudged.add(key);
+		// Not again after a refresh later on
+		if (now - nudgeAt(t) > 60_000) continue;
+		lastRing = now;
+		beep();
+	}
 	const ringing = list.filter(t => {
 		if (now < t.endsAt) return false;
 		if (!ringingSince.has(t.id)) ringingSince.set(t.id, now);
@@ -68,7 +85,7 @@ function tick() {
 	if (ringing.length && now - lastRing >= RING_EVERY_MS) {
 		lastRing = now;
 		beep();
-	} else if (!ringing.length && lastRing) {
+	} else if (!ringing.length && lastRing && now - lastRing >= RING_EVERY_MS) {
 		lastRing = 0;
 		setAudioSession('auto');
 	}
@@ -122,6 +139,17 @@ export const timers = {
 			document.removeEventListener('visibilitychange', tick);
 		};
 	}
+};
+
+// The choice shown after tapping a running timer, so that none is stopped by accident
+let asking = $state<{ id: string; go: () => void } | null>(null);
+
+export const timerMenu = {
+	get timer() { return asking && list.find(t => t.id === asking!.id); },
+	open(timer: Timer, go: () => void) { asking = { id: timer.id, go }; },
+	close() { asking = null; },
+	go() { const go = asking?.go; asking = null; go?.(); },
+	stop() { const id = asking?.id; asking = null; if (id) timers.stop(id); }
 };
 
 export function fmtCountdown(timer: Timer, at: number): string {

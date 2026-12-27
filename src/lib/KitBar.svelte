@@ -1,22 +1,23 @@
 <script lang="ts">
 	import KitIcon from './KitIcon.svelte';
-	import { timers, fmtCountdown, type Timer } from './timers.svelte';
+	import { timers, timerMenu, isNudging, fmtCountdown, type Timer } from './timers.svelte';
 	import { labelOf, type Kit, type KitItem } from './kit';
 
 	let { kit, inUse, timerFor, onopen }: { kit: Kit; inUse: string[]; timerFor: Map<string, Timer>; onopen: (timer: Timer) => void } = $props();
 
 	const isReady = (timer: Timer) => timers.now >= timer.endsAt;
 
-	// Going to a finished timer's step also clears it
+	// Going to a finished timer's step also clears it. A running one asks first.
 	function open(timer: Timer) {
+		if (!isReady(timer)) { timerMenu.open(timer, () => onopen(timer)); return; }
 		onopen(timer);
-		if (isReady(timer)) timers.stop(timer.id);
+		timers.stop(timer.id);
 	}
 
 	const spoken = (item: KitItem, timer: Timer | undefined) => [
 		item.name === item.type ? item.type : `${item.name} ${item.type}`,
 		inUse.includes(item.id) && 'used in this step',
-		timer && (isReady(timer) ? `${timer.label} ready. Go to step` : `${timer.label} timer running. Go to step`)
+		timer && (isReady(timer) ? `${timer.label} ready. Go to step` : `${timer.label} timer running. Go to step or stop`)
 	].filter(Boolean).join(', ');
 </script>
 
@@ -32,7 +33,7 @@
 	{#each kit.items as item (item.id)}
 	{@const timer = timerFor.get(item.id)}
 	{#if timer}
-	<button class="item" class:lit={inUse.includes(item.id)} class:ready={isReady(timer)} aria-label={spoken(item, timer)} onclick={() => open(timer)}>{@render inside(item, timer)}</button>
+	<button class="item" class:lit={inUse.includes(item.id)} class:ready={isReady(timer)} class:nudge={isNudging(timer)} aria-label={spoken(item, timer)} onclick={() => open(timer)}>{@render inside(item, timer)}</button>
 	{:else}
 	<div class="item" class:lit={inUse.includes(item.id)} role="img" aria-label={spoken(item, timer)}>{@render inside(item, timer)}</div>
 	{/if}
@@ -78,6 +79,8 @@
 
 	.ready, .ready .time { color: var(--color-red); }
 	.ready .icon { background-color: color-mix(in srgb, var(--color-red) 13%, transparent); }
+
+	.nudge .icon { color: var(--color-on-gap); background-color: var(--color-gap); }
 
 	@media (prefers-reduced-motion: reduce) {
 		.icon { transition: none; }

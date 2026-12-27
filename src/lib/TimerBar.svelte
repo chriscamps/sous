@@ -1,14 +1,15 @@
 <script lang="ts">
-	import { timers, fmtCountdown, type Timer } from './timers.svelte';
+	import { timers, timerMenu, isNudging, fmtCountdown, type Timer } from './timers.svelte';
 
 	let { onopen, list = timers.list }: { onopen: (timer: Timer) => void; list?: Timer[] } = $props();
 
 	const sorted = $derived([...list].sort((a, b) => a.endsAt - b.endsAt));
 
-	// Going to a finished timer's step also clears it
+	// Going to a finished timer's step also clears it. A running one asks first.
 	function open(timer: Timer) {
+		if (timers.now < timer.endsAt) { timerMenu.open(timer, () => onopen(timer)); return; }
 		onopen(timer);
-		if (timers.now >= timer.endsAt) timers.stop(timer.id);
+		timers.stop(timer.id);
 	}
 </script>
 
@@ -16,7 +17,7 @@
 	{#each sorted as timer (timer.id)}
 	{@const ready = timers.now >= timer.endsAt}
 	{@const left = Math.max(0, Math.min(100, (timer.endsAt - timers.now) / timer.total / 10))}
-	<button class="chip" class:ready onclick={() => open(timer)} aria-label={ready ? `${timer.label} ready. Go to step` : `Go to ${timer.label}`}>
+	<button class="chip" class:ready class:nudge={isNudging(timer)} onclick={() => open(timer)} aria-label={ready ? `${timer.label} ready. Go to step` : `${timer.label} timer running. Go to step or stop`}>
 		<span class="ring" style="--left: {left}%"></span>
 		<span class="max-w-[150px] truncate">{timer.label}</span>
 		<span role={ready ? 'alert' : undefined}>{ready ? 'ready' : fmtCountdown(timer, timers.now)}</span>
@@ -45,6 +46,8 @@
 		color: var(--color-red);
 		background-color: color-mix(in srgb, var(--color-red) 12%, var(--color-bg));
 	}
+
+	.nudge { color: var(--color-on-gap); background-color: var(--color-gap); }
 
 	/* An emptying ring, so timers never look like the progress line above them */
 	.ring {
