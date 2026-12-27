@@ -1,12 +1,16 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
+	import { slide } from 'svelte/transition';
+	import { prefersReducedMotion } from 'svelte/motion';
 	import { scaleQty, amountAndName, preparedAmount } from '../../../../lib/scale';
 	import { stepGroups, listRow } from '../../../../lib/list';
 	import { timers, place, fmtDuration, fmtCountdown, type Timer } from '../../../../lib/timers.svelte';
+	import { statesTime, tidyTimer } from '../../../../lib/times';
 	import { recipeEmoji } from '../../../../lib/emoji';
 	import TimerBar from '../../../../lib/TimerBar.svelte';
+	import KitIcon from '../../../../lib/KitIcon.svelte';
 	import KitBar from '../../../../lib/KitBar.svelte';
-	import { kitFor, timersByItem } from '../../../../lib/kit';
+	import { kitFor, labelOf, timersByItem, type KitType } from '../../../../lib/kit';
 	import { page } from '$app/state';
 	import { RECIPES, type Recipe } from '../../../../lib/recipes.js';
 	import type { StepRef, Step } from '../../../../lib/recipes.js';
@@ -172,6 +176,30 @@
 	});
 	let barHeight = $state(0);
 
+	// Neighbouring steps in the same pan form a run, with the pan's icon and name beside them
+	type Run = { key: string; type: KitType | 'board'; label: string; items: number[] };
+	const runs = $derived.by(() => {
+		const list: Run[] = [];
+		displayItems.forEach((item, i) => {
+			const tool = kit?.items.find(k => k.id === kit.uses[itemId(item)]?.[0]);
+			const key = tool?.id ?? 'board';
+			if (list.at(-1)?.key === key) list.at(-1)!.items.push(i);
+			else list.push({ key, type: tool?.type ?? 'board', label: kit && tool ? labelOf(kit, tool) : '', items: [i] });
+		});
+		return list;
+	});
+	const fadeOf = (ahead: number) => (ahead === 0 ? 1 : ahead === 1 ? 0.3 : ahead === -1 ? 0.24 : ahead === 2 ? 0.13 : 0);
+	const runAhead = (run: Run) => (currentIndex < run.items[0] ? run.items[0] - currentIndex : Math.min(0, run.items.at(-1)! - currentIndex));
+
+	// Tipping the filling into the dish: the pan it comes from shows above the dish, on that step only
+	const sourceFor = (run: Run) => {
+		const at = Math.max(run.items[0], Math.min(run.items.at(-1)!, currentIndex));
+		return kit?.items.find(k => k.id === kit.uses[itemId(displayItems[at])]?.[1]);
+	};
+
+	// A heading that only names the pan says nothing the icon doesn't
+	const namesTool = (title: string, run: Run) => !!kit && title.toLowerCase().split(' ').pop() === (run.type === 'pot' ? 'pan' : run.type);
+
 	let stopping = $state<string | null>(null); // a running timer needs a second tap to stop
 
 	function finishedText(timer: Timer): string {
@@ -273,6 +301,8 @@
 		if (item.type === 'single') {
 			const r = resolveStepAdaptations(item.step);
 			const instructions: InstrLine[] = (r.instructions ?? []).flatMap(sentences).map(text => ({ text, refs: r.refs, removedIds: r.removedIds }));
+			const timer = item.step.timer ? tidyTimer(item.step.timer) : null;
+			if (timer && instructions.length && !instructions.some(line => statesTime(line.text))) instructions.push({ text: `About ${fmtDuration(timer)}.`, refs: [], removedIds: r.removedIds });
 			const goal = item.step.goal ?? null;
 			return {
 				stepId,
@@ -282,7 +312,7 @@
 				instructions,
 				notes: item.step.note ? [item.step.note] : [],
 				missing: missingNotes(r.refs, r.removedIds),
-				timer: item.step.timer ?? null,
+				timer,
 				timerLabel: item.step.timerName ?? goal ?? (instructions[0]?.text.replace(/\{[^}]+\}/g, '…').slice(0, 50) ?? ''),
 			};
 		}
@@ -296,7 +326,7 @@
 			for (const text of (r.instructions ?? []).flatMap(sentences)) instructions.push({ text, refs: r.refs, removedIds: r.removedIds });
 			if (step.note) notes.push(step.note);
 			for (const m of missingNotes(r.refs, r.removedIds)) if (!missing.includes(m)) missing.push(m);
-			if (!timer && step.timer) timer = step.timer;
+			if (!timer && step.timer) timer = tidyTimer(step.timer);
 		});
 		const goal = item.steps[0].goal ?? null;
 		return {
@@ -486,22 +516,40 @@
 	</div>
 
 	<!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
-	<div bind:this={containerEl} onclick={handleTap} class="steps">
-		{#each displayItems as item, i}
+	<div bind:this={containerEl} onclick={handleTap} class="steps" class:with-tools={kit}>
+		{#each runs as run (run.items[0])}
+		<div class="run mx-auto w-full max-w-[412px]">
+		{#if kit}
+		{@const source = sourceFor(run)}
+		<div class="rail" class:past={runAhead(run) < 0} style="opacity: {fadeOf(runAhead(run))}">
+			<div class="tool" role="img" aria-label={source ? `from ${source.type} into ${run.type}` : run.type}>
+				{#if source}
+				<div class="source" transition:slide={{ duration: prefersReducedMotion.current ? 0 : 250 }}>
+					<KitIcon type={source.type} size={30} />{#if labelOf(kit, source)}<span>{labelOf(kit, source)}</span>{/if}
+					<svg width="16" height="20" viewBox="0 0 16 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v15M2.500 11.500L8 17l5.500-5.500" /></svg>
+				</div>
+				{/if}
+				<KitIcon type={run.type} size={38} />{#if run.label}<span>{run.label}</span>{/if}
+			</div>
+		</div>
+		{/if}
+		<div class="run-steps">
+		{#each run.items as i}
+		{@const item = displayItems[i]}
 		{@const content = getCardContent(item)}
 		{@const running = timers.find(recipe.id, content.stepId)}
 		{@const ahead = i - currentIndex}
 		{@const groups = stepGroups(content.instructions.map(line => tokenize(line.text, line.refs, line.removedIds)), ref => ref.name)}
 		<section
 			bind:this={cardEls[i]}
-			class="step mx-auto w-full max-w-[412px]"
+			class="step"
 			class:past={ahead < 0}
-			style="opacity: {ahead === 0 ? 1 : ahead === 1 ? 0.3 : ahead === -1 ? 0.24 : ahead === 2 ? 0.13 : 0}"
+			style="opacity: {fadeOf(ahead)}"
 			aria-current={ahead === 0 ? 'step' : undefined}
 		>
 			{#each groups as group}
-			{#if group.kind === 'plain'}
-			{#each group.lines as line}<p>{@render sentence(line)}</p>{/each}
+			{#if group.kind === 'plain' || (group.kind === 'thing' && namesTool(group.title, run))}
+			{#each group.sentences.length ? group.sentences : group.lines as line}<p>{@render sentence(line)}</p>{/each}
 			{:else}
 			{#if group.food}
 			{@const [head] = rowsOf([{ type: 'ref', ref: group.food, status: refStatus(group.food), removed: false }])}
@@ -563,6 +611,9 @@
 			{/if}
 		</section>
 		{/each}
+		</div>
+		</div>
+		{/each}
 	</div>
 
 	<div class="fade"></div>
@@ -607,6 +658,7 @@
 		height: 100%;
 		overflow: hidden auto;
 		padding: 0 24px;
+		--gap: 60px;
 		--rest: max(158px, 29svh); /* where the current step starts */
 		scroll-padding: var(--rest) 0 48px;
 		scroll-snap-type: y mandatory;
@@ -615,13 +667,43 @@
 		-webkit-overflow-scrolling: touch;
 	}
 
+	/* The pan sits beside its steps and stays put while they scroll past. .run and .rail must not
+	   be positioned: step positions are measured from .steps. */
+	.steps.with-tools { padding-left: 12px; }
+	.with-tools .run { display: grid; grid-template-columns: 58px minmax(0, 1fr); column-gap: 12px; }
+	.with-tools .list { padding-left: 4px; }
+	.run-steps { display: flow-root; }
+
+	.rail {
+		color: var(--color-mix);
+		background: linear-gradient(color-mix(in srgb, var(--color-mix) 30%, transparent) 0 0) top / 2px calc(100% - 34px) no-repeat;
+		margin-bottom: calc(var(--gap) - 34px); /* the 34px leaves room for the icon beside a one-line step */
+		transition: opacity 0.25s;
+	}
+
+	.tool {
+		position: sticky;
+		top: var(--rest);
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		padding-bottom: 6px;
+		font-size: 13px;
+		line-height: 16px;
+		font-weight: 600;
+		background: var(--color-bg);
+	}
+
+	.source { display: flex; flex-direction: column; align-items: center; }
+	.source svg:last-child { margin: 4px 0 3px; }
+
 	/* Room for the first and last steps to reach that line. Not padding: that would make the
 	   scrolling area taller than the screen. */
 	.steps::before { content: ''; display: block; height: var(--rest); }
 	.steps::after { content: ''; display: block; height: 80svh; }
 
 	.step {
-		margin-bottom: 60px;
+		margin-bottom: var(--gap);
 		scroll-snap-align: start;
 		scroll-snap-stop: always;
 		transition: opacity 0.25s;
@@ -731,10 +813,10 @@
 
 	/* Short phones: closer steps, so the one before still shows */
 	@media (max-height: 640px) {
-		.step { margin-bottom: 40px; }
+		.steps { --gap: 40px; }
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		.step { transition: none; }
+		.step, .rail { transition: none; }
 	}
 </style>

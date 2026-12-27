@@ -209,6 +209,25 @@ function withoutThing(sentence: string, title: string): string {
 
 const PLAIN = ''; // nothing in the sentence makes a good heading
 
+// "Heat [oil, butter] in a casserole, then add [onions]" is two instructions. Kept as one, the
+// casserole would be cut off from "Heat".
+function splitAfterList<T extends Tok>(tokens: T[]): T[][] {
+	const list = listLayout(tokens);
+	if (!list) return [tokens];
+	const at = tokens.lastIndexOf(list.rows.at(-1)!) + 1;
+	const next = tokens[at];
+	if (next?.type !== 'text' || !PLACE.test(next.value) || /^\s*together\b/i.test(next.value)) return [tokens];
+	const cut = next.value.match(NEXT_ACTION);
+	if (!cut) return [tokens];
+	const rest = next.value.slice(cut.index! + cut[0].length);
+	return [
+		[...tokens.slice(0, at), text(`${next.value.slice(0, cut.index)}.`) as T],
+		...splitAfterList([text(capital(rest)) as T, ...tokens.slice(at + 1)])
+	];
+}
+
+const BARE_ADD = /^\s*(?:add|stir in|tip in)(?:,?\s*(?:and\s+)?stir)?[\s.]*$/i;
+
 /** Puts a whole step into headings and bullets. */
 export function stepGroups<T extends Tok>(sentences: T[][], nameOf: (ref: StepRef) => string): Group<T>[] {
 	const out: Group<T>[] = [];
@@ -229,8 +248,7 @@ export function stepGroups<T extends Tok>(sentences: T[][], nameOf: (ref: StepRe
 		start({ kind: 'thing', title: thing?.title ?? PLAIN, lines: [bullet(thing?.line ?? tokens)], sentences: [tokens] });
 	};
 
-	for (const raw of sentences) {
-		const tokens = raw.filter(t => !(t.type === 'text' && !t.value) && !(t.type === 'ref' && t.removed));
+	for (const tokens of sentences.flatMap(raw => splitAfterList(raw.filter(t => !(t.type === 'text' && !t.value) && !(t.type === 'ref' && t.removed))))) {
 		if (!tokens.length) continue;
 		const list = listLayout(tokens);
 		const last = out.at(-1);
@@ -261,7 +279,9 @@ export function stepGroups<T extends Tok>(sentences: T[][], nameOf: (ref: StepRe
 	// Once ingredients have gone in, the rest is about the whole mixture, not the last thing added
 	const listAt = out.findIndex(g => g.kind === 'action');
 	return out.map((g, i) => {
-		const enough = g.kind === 'action' || (g.kind !== 'plain' && g.lines.length > 1 && (g.kind === 'food' || g.title !== PLAIN) && !(listAt >= 0 && i > listAt));
+		// "2 cloves garlic" over a lone "add" is slower to read than "Add the 2 cloves garlic"
+		const bareAdd = g.kind === 'food' && g.lines.some(l => l.length === 1 && l[0].type === 'text' && BARE_ADD.test(l[0].value));
+		const enough = g.kind === 'action' || !bareAdd && (g.kind !== 'plain' && g.lines.length > 1 && (g.kind === 'food' || g.title !== PLAIN) && !(listAt >= 0 && i > listAt));
 		return enough ? g : { ...g, kind: 'plain' as const, food: null, title: '', lines: g.sentences };
 	});
 }

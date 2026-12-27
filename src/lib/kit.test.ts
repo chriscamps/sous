@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { kitFor, needsName, timersByItem, type Kit } from './kit.ts';
+import { equipment, kitFor, labelOf, timersByItem, type Kit } from './kit.ts';
 
 const kit: Kit = {
 	items: [{ id: 'a', type: 'pan', name: 'chicken' }, { id: 'b', type: 'pan', name: 'filling' }, { id: 'o', type: 'oven', name: 'oven' }],
@@ -23,7 +23,12 @@ test('every step in the hand-written kit uses items that exist', () => {
 });
 
 test('names only where there are two of a kind', () => {
-	assert.deepEqual(kit.items.map(i => needsName(kit, i)), [true, true, false]);
+	assert.deepEqual(kit.items.map(i => labelOf(kit, i)), ['chicken', 'filling', '']);
+});
+
+test('equipment to get out is labelled, with a board only if something is chopped', () => {
+	assert.deepEqual(equipment(kit, [{ id: 'chop', action: 'prep' }]).map(e => e.label), ['Board', 'Chicken pan', 'Filling pan', 'Oven']);
+	assert.deepEqual(equipment(kit, [{ id: 'fry', action: 'prep' }]).map(e => e.type), ['pan', 'pan', 'oven']);
 });
 
 test('timers sit under their pan, the first to end showing', () => {

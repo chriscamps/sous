@@ -68,6 +68,17 @@ test('a single instruction stays a plain sentence', () => {
 	assert.deepEqual(groups([t('Turn off the heat.')], [t('Leave the '), ref('chicken'), t(' to cool.')]), ['Turn off the heat.', 'Leave the [chicken] to cool.']);
 });
 
+test('a pan named after a list stays with its verb', () => {
+	assert.deepEqual(groups([t('Heat the '), ...items('oil', 'butter'), t(' in a large casserole, then add the '), ...items('onions', 'salt'), t('.')], [t('Cook until soft.')]),
+		[['Heat in a large casserole:', '[oil]', '[butter]'], ['Add:', '[onions]', '[salt]'], 'Cook until soft.']);
+	assert.deepEqual(groups([t('Heat the '), ...items('oil', 'butter'), t(' in a pan and cook until foaming.')]), [['Heat in a pan:', '[oil]', '[butter]'], 'Cook until foaming.']);
+});
+
+test('a lone "add" is not a bullet', () => {
+	assert.deepEqual(groups([t('Add the '), ref('garlic'), t(' and cook for 1 min.')]), ['Add the [garlic] and cook for 1 min.']);
+	assert.deepEqual(groups([t('Add the '), ref('tomatoes'), t('.')], [t('Crush them.')]), ['Add the [tomatoes].', 'Crush them.']);
+});
+
 test('lines under a heading still read properly', () => {
 	assert.deepEqual(groups([t('Check the '), again('onions'), t(' are soft.')], more), [['onions', 'check they are soft', 'wash well']]);
 	assert.deepEqual(groups([t('Wait until the '), again('chicken'), t(' timer shows 15 min.')], more), [['chicken', 'wait until the timer shows 15 min', 'wash well']]);

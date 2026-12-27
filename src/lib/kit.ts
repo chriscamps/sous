@@ -4,17 +4,18 @@ import type { Recipe, Step } from './recipes.js';
 // its place for the whole recipe and lights up on the steps that use it, so it is clear when the
 // cook is back at the same pan.
 
-export type KitType = 'pan' | 'dish' | 'oven';
+/** A pot is tall, for boiling; a pan is the everyday one. Different shapes tell two apart without words. */
+export type KitType = 'pot' | 'pan' | 'dish' | 'oven';
 /** The name is what the pan is for ("filling"), so it stays true from the first step to the last. */
 export interface KitItem { id: string; type: KitType; name: string }
-/** uses: step id → the kit in that step, starting with the one its timer belongs to. */
+/** uses: step id → the kit in that step. The first is where the food ends up: it marks the step and holds its timer. A second is where the food comes from. */
 export interface Kit { items: KitItem[]; uses: Record<string, string[]> }
 
 // Trial: written by hand for one recipe. Later the importer can write this for every recipe.
 const BY_HAND: Record<string, Kit> = {
 	'chicken-leek-and-parsley-pie': {
 		items: [
-			{ id: 'stock-pan', type: 'pan', name: 'chicken' },
+			{ id: 'stock-pan', type: 'pot', name: 'chicken' },
 			{ id: 'filling-pan', type: 'pan', name: 'filling' },
 			{ id: 'pie-dish', type: 'dish', name: 'pie' },
 			{ id: 'oven', type: 'oven', name: 'oven' }
@@ -25,13 +26,13 @@ const BY_HAND: Record<string, Kit> = {
 			'simmer-chicken': ['stock-pan'],
 			'check-chicken': ['stock-pan'],
 			'cool-chicken': ['stock-pan'],
-			'strip-chicken': ['stock-pan', 'pie-dish'],
+			'strip-chicken': ['pie-dish', 'stock-pan'],
 			'cook-leeks': ['filling-pan'],
 			'heat-oven': ['oven'],
 			'add-flour': ['filling-pan'],
 			'make-sauce': ['filling-pan'],
 			'season-sauce': ['filling-pan'],
-			'fill-dish': ['filling-pan', 'pie-dish'],
+			'fill-dish': ['pie-dish', 'filling-pan'],
 			'cover-pie': ['pie-dish'],
 			'decorate-pie': ['pie-dish'],
 			'glaze-pie': ['pie-dish'],
@@ -49,8 +50,19 @@ export function kitFor(recipe: Pick<Recipe, 'id'> | undefined, steps: Pick<Step,
 	return Object.keys(kit.uses).every(id => ids.has(id)) ? kit : null;
 }
 
-/** A name is only worth showing when there are two of a kind to tell apart. */
-export const needsName = (kit: Kit, item: KitItem) => kit.items.filter(i => i.type === item.type).length > 1;
+/** What it is for ("filling"), only when two share the same icon. Otherwise nothing: the icon is enough. */
+export const labelOf = (kit: Kit, item: KitItem) => (kit.items.filter(i => i.type === item.type).length > 1 ? item.name : '');
+
+const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** What to get out before starting, with the same icons as the cook view. The board is for the steps that use nothing else. */
+export function equipment(kit: Kit, steps: Pick<Step, 'id' | 'action'>[]): { type: KitType | 'board'; label: string }[] {
+	const board = steps.some(s => s.action === 'prep' && !kit.uses[s.id]);
+	return [
+		...(board ? [{ type: 'board' as const, label: 'Board' }] : []),
+		...kit.items.map(i => ({ type: i.type, label: capital(`${labelOf(kit, i)} ${i.type}`.trim()) }))
+	];
+}
 
 /** Which running timer sits under each item: the one that ends first. */
 export function timersByItem<T extends { recipeId: string; stepId: string; endsAt: number }>(kit: Kit, recipeId: string, list: T[]): Map<string, T> {

@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { scaleQty as scaleQtyShared, scaleQtyDetail } from '../../../../lib/scale';
 	import { onMount } from 'svelte';
+	import KitIcon from '../../../../lib/KitIcon.svelte';
+	import { equipment, kitFor } from '../../../../lib/kit';
 	import { needsHomeScreen } from '../../../../lib/alerts';
 	import { page } from '$app/state';
 	import { replaceState, afterNavigate } from '$app/navigation';
@@ -95,7 +97,9 @@
 	// iPhones only sound a timer on a locked phone if Sous is on the Home Screen
 	const TIP = 'sous-hide-home-tip';
 	let showTip = $state(false);
-	const usesTimers = $derived((recipe?.steps?.[level] ?? recipe?.steps?.standard ?? []).some(s => s.timer));
+	const steps = $derived(recipe?.steps?.[level] ?? recipe?.steps?.standard ?? []);
+	const usesTimers = $derived(steps.some(s => s.timer));
+	const kit = $derived(kitFor(recipe, steps));
 	onMount(() => { try { showTip = needsHomeScreen() && !localStorage.getItem(TIP); } catch { /* blocked */ } });
 	function hideTip() {
 		showTip = false;
@@ -194,6 +198,20 @@
 		<p class="mb-6 rounded-[10px] bg-[var(--color-soft)] px-3 py-2 text-[13px] leading-snug text-[var(--color-muted)]">
 			Ingredient amounts are changed to serve {serves}. Cooking times, tin sizes and numbers of pieces stay as written for {recipe.serves}, so check that food is cooked.
 		</p>
+		{/if}
+
+		{#if kit}
+		<section class="mb-8" aria-labelledby="equipment">
+			<h2 id="equipment" class="mb-3 text-[11px] font-bold tracking-[.08em] uppercase text-[var(--color-muted)]">Equipment</h2>
+			<ul class="flex flex-wrap gap-y-4">
+				{#each equipment(kit, steps) as item}
+				<li class="flex w-1/5 flex-col items-center gap-1.5 text-center text-[13px] font-semibold leading-tight">
+					<span style="color: var(--color-mix)"><KitIcon type={item.type} size={34} /></span>
+					{item.label}
+				</li>
+				{/each}
+			</ul>
+		</section>
 		{/if}
 
 		{#if ingredients.length > 0}
