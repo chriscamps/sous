@@ -48,6 +48,8 @@ test('scaled amounts can be measured', () => {
 		['1 rounded tsp', 0.75, '1 tsp'], ['1 rounded tsp', 0.25, '½ tsp'], ['2 rounded tbsp', 0.5, '1 rounded tbsp'], ['2 rounded tbsp', 0.75, '2½ tbsp'],
 		['¼ tsp', 0.25, 'a pinch'], ['1 tbsp', 0.5, '½ tbsp'], ['1', 0.25, '1']
 	] as const) assert.equal(scaleQty(qty, m), want, `${qty} × ${m}`);
+	assert.equal(scaleQty('800g (2 x 400g tins)', 0.5, 'tinned tomatoes'), '400g (1 × 400g tin)');
+	assert.equal(scaleQty('6', 0.25, 'black peppercorns'), '2');
 	assert.equal(scaleQty('1', 0.25, 'carrot'), '½');
 	assert.equal(scaleQty('1', 0.25, 'egg'), '1');
 	assert.equal(amountAndName('¼ tsp', 'cayenne', 0.25), 'a pinch of cayenne');

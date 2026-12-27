@@ -30,6 +30,22 @@ test('the onions peeled are the onions used', () => {
 	}
 });
 
+test('cutting one ingredient two ways follows the servings', () => {
+	const cut = (m: number) => forServings({ ...pie, steps: { standard: [
+		{ instructions: ['Peel the {onions}.', 'Cut 1 into quarters, for the stock.', 'Finely chop the other, for the sauce.'], refs: [{ ingredientId: 'onions', name: 'onions', qty: '2' }] }
+	] } } as unknown as Recipe, m).steps!.standard[0].instructions!.slice(1);
+	assert.deepEqual(cut(0.75), ['Cut 1 into quarters, for the stock.', 'Finely chop the other, for the sauce.']);
+	assert.deepEqual(cut(0.25), ['Cut half into quarters, for the stock.', 'Finely chop the other half, for the sauce.']);
+	assert.deepEqual(cut(2), ['Cut 2 into quarters, for the stock.', 'Finely chop the rest, for the sauce.']);
+});
+
+test('swaps made of two things shrink together', () => {
+	const swap = (substitute: string, m: number) => forServings({ ...pie, ingredients: { standard: [{ ...list[1], substitute }] } } as unknown as Recipe, m).ingredients!.standard[0].substitute;
+	assert.equal(swap('1 bay leaf and ½ tsp dried thyme', 0.25), '1 bay leaf and a pinch of dried thyme');
+	assert.equal(swap('6 shallots', 0.5), '3 shallots');
+	assert.equal(swap('½ tsp ground black pepper', 0.25), 'a pinch of ground black pepper');
+});
+
 test('steps, measured amounts and swaps follow the servings', () => {
 	const r = forServings(pie, 0.5);
 	assert.equal(r.steps!.standard[2].refs![0].qty, '1 large (about 2kg)');

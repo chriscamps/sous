@@ -8,10 +8,29 @@ const ANY_AMOUNT = new RegExp(`(?<![\\d.,/–-])(?:${TINS}|${MEASURE})`, 'gi');
 const YOU_NEED = new RegExp(`\\b((?:measure(?:\\s+out)?|you need)\\s+)(${MEASURE})`, 'gi');
 const COUNT = /^(\d+(?:\.\d+)?)(?:\s+(cloves?|sticks?|sprigs?|slices?|rashers?))?$/i;
 
-const scaleSwap = (text: string, m: number) =>
-	/^\d+\s+(?!(?:heaped|level|rounded|kg|g|ml|l|tbsp|tsp|tablespoons?|teaspoons?|cans?|tins?|jars?|packs?|packets?|cartons?|[×x])\b|[×x/\d])\p{L}/iu.test(text)
-		? scaleQty(text, m)
-		: text.replace(ANY_AMOUNT, a => scaleQty(a, m));
+const LEADING_COUNT = /^\d+\s+(?!(?:heaped|level|rounded|kg|g|ml|l|tbsp|tsp|tablespoons?|teaspoons?|cans?|tins?|jars?|packs?|packets?|cartons?|[×x])\b|[×x/\d])\p{L}.*?(?=\s+(?:and|plus|with|\+)\s|,|$)/iu;
+
+function scaleSwap(text: string, m: number): string {
+	const count = text.match(LEADING_COUNT)?.[0] ?? '';
+	return `${count && scaleQty(count, m)}${text.slice(count.length).replace(ANY_AMOUNT, a => scaleQty(a, m))}`.replace(/\ba pinch (?!of\b)/, 'a pinch of ');
+}
+
+const CUT_SOME = /^((?:\w+ly\s+)?(?:cut|chop|slice|dice|grate|crush|halve|quarter|mince)\s+)(\d+)(?=\s+(?:into|in|for|finely|roughly|thinly)\b|,)/i;
+
+// "Cut 1 into quarters. Finely chop the other." has to match the number of onions peeled
+function scaleSharedCuts(step: Step, m: number): string[] | undefined {
+	const [ref, ...others] = (step.refs ?? []).filter(r => !r.mix && COUNT.test(r.qty.trim()));
+	const lines = step.instructions;
+	if (!ref || others.length || !lines?.some(t => /\bthe (?:others?|rest)\b/i.test(t))) return lines;
+	let shown = 0;
+	return lines.map(text => {
+		const cut = text.replace(CUT_SOME, (_, verb: string, n: string) => {
+			shown = shownCount(n, m, ref.name);
+			return `${verb}${shown === 0.5 ? 'half' : scaleQty(n, m, ref.name)}`;
+		});
+		return shown ? cut.replace(/\bthe others?\b(?! half)/i, shown === 0.5 ? 'the other half' : shown > 1 ? 'the rest' : '$&') : cut;
+	});
+}
 
 const shownCount = (qty: string, m: number, name: string) => {
 	const text = scaleQty(qty, m, name).match(/^(\d*)(½?)/)!;
@@ -46,13 +65,13 @@ export function forServings(recipe: Recipe, m: number): Recipe {
 		if (!steps?.[level]) continue;
 		steps[level] = own.map(step => ({
 			...step,
-			instructions: step.instructions?.map(t => t.replace(YOU_NEED, (_, lead: string, amount: string) => lead + scaleQty(amount, m))),
+			instructions: scaleSharedCuts(step, m)?.map(t => t.replace(YOU_NEED, (_, lead: string, amount: string) => lead + scaleQty(amount, m))),
 			refs: step.refs?.map(ref => {
 				const whole = list.find(i => i.id === ref.ingredientId);
 				const qty = ref.qty?.trim();
 				if (!whole || !qty || ref.mix) return ref;
 				// "1 large" in a step is the "1 large (about 2kg)" on the list, and only the weight can shrink
-				const same = qty === whole.qty.trim() || whole.qty.trim().startsWith(`${qty} (`);
+				const same = qty === whole.qty.trim() || (!/\d\s?(?:g|kg|ml|l)$/i.test(qty) && whole.qty.trim().startsWith(`${qty} (`));
 				return same ? { ...ref, qty: totals.get(whole.id)! } : ref;
 			})
 		}));

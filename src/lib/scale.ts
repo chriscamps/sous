@@ -6,7 +6,7 @@ export interface Scaled {
 const FRAC: Record<string, number> = { '¼': 0.25, '½': 0.5, '¾': 0.75, '⅓': 1 / 3, '⅔': 2 / 3 };
 const NUM = /^(\d+(?:\.\d+)?\s?[¼½¾⅓⅔]|\d+\s+\d\/\d|\d+\/\d+|[¼½¾⅓⅔]|\d+(?:\.\d+)?)/;
 const PACK = /\b(can|tin|jar|pack|packet|carton|bottle|tub|bag|block)s?\b/i;
-const HALVES = /onion|carrot|parsnip|leek|swede|cabbage|cauliflower|pepper|lemon|lime|avocado|aubergine|courgette|bunch|block|head\b/i;
+const HALVES = /onion|carrot|parsnip|leek|swede|cabbage|cauliflower|pepper(?!corn)|lemon|lime|avocado|aubergine|courgette|bunch|block|head\b/i;
 const QUALITATIVE = /^(to\b|pinch|a\s|handful|small\b|large\s+bunch|bunch)/i;
 const UNIT = /^(kg|g|ml|l|tbsp|tsp|tablespoons?|teaspoons?|cups?|oz|lb)\b/i;
 
@@ -131,7 +131,9 @@ export function scaleQtyDetail(qty: string, m: number, name = ''): Scaled {
 	if (unit) {
 		let u = unit[1];
 		let mod = modText;
-		const tail = rest.slice(unit[0].length);
+		// "800g (2 x 400g tins)": the tins have to shrink with the weight
+		const tail = rest.slice(unit[0].length).replace(/^(\s*\((?:about\s+)?)(\d[^)]*)\)/i, (all, open: string, inner: string) =>
+			/\beach\b/i.test(inner) ? all : `${open}${scaleQtyDetail(inner, m, name).text})`);
 		let a = lo;
 		let b = hi;
 		// Nobody can measure ¾ of a rounded spoon, so count it in level ones: about half as much again

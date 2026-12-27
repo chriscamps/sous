@@ -101,7 +101,7 @@ GAPS: a novice cannot fill these in, so you do, with the usual choice for this d
 SWAPS
 - Consider every ingredient. Give a substitute whenever a home cook could use something common and the dish still works: another ingredient already in the recipe is best. Milk in a sauce that also has stock: "the same amount of extra chicken stock".
 - If the amount is the same, write "the same amount of ...". If it differs, write the total that replaces ALL of the ingredient, amount first: "½ tsp garlic powder". Never "per" or "for each".
-- The swap must do the same job at every step that uses the ingredient. Leave substitute out when nothing does, for the main ingredient the dish is named after, and for water, salt and pepper.
+- Judge the swap by the ingredient's main job in the dish, not by a small extra use such as glazing. Leave substitute out when nothing does, for the main ingredient the dish is named after, and for water, salt and pepper.
 - If the swap brings in a common allergen that the original lacks (nuts, dairy, egg, gluten, fish, shellfish, soya, sesame), say so: "the same amount of soy sauce (contains soya and gluten)".
 
 LANGUAGE: simple technical English, like a good instruction manual
