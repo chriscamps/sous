@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { forServings } from './servings.ts';
+import { forServings, jointWarnings } from './servings.ts';
 import { scaleQty } from './scale.ts';
 import type { Recipe } from './recipes.ts';
 
@@ -43,6 +43,7 @@ test('swaps made of two things shrink together', () => {
 	const swap = (substitute: string, m: number) => forServings({ ...pie, ingredients: { standard: [{ ...list[1], substitute }] } } as unknown as Recipe, m).ingredients!.standard[0].substitute;
 	assert.equal(swap('1 bay leaf and ½ tsp dried thyme', 0.25), '1 bay leaf and a pinch of dried thyme');
 	assert.equal(swap('6 shallots', 0.5), '3 shallots');
+	assert.equal(swap('½ tsp ground cumin and ½ tsp ground turmeric', 0.25), 'a pinch of ground cumin and a pinch of ground turmeric');
 	assert.equal(swap('½ tsp ground black pepper', 0.25), 'a pinch of ground black pepper');
 });
 
@@ -52,4 +53,28 @@ test('steps, measured amounts and swaps follow the servings', () => {
 	assert.deepEqual(r.steps!.standard[1].instructions, ['Chop finely.', 'Measure 1 rounded tbsp.', 'Cut into 1cm pieces.', 'Use a 2 litre dish.']);
 	assert.deepEqual(r.ingredients!.standard.map(i => i.substitute), [undefined, undefined, 'the same amount of extra chicken stock', '½ tsp garlic powder', '1 × 400g tin tomatoes + ½ tsp sugar']);
 	assert.equal(forServings(pie, 1), pie);
+});
+
+test('a joint that shrinks a lot says when to start checking', () => {
+	const ref = (id: string) => [{ ingredientId: id, name: id, qty: '' }];
+	const lamb = [{ id: 'lamb', name: 'leg of lamb', qty: '1 large (about 2kg)', essential: true }];
+	const roast = [
+		{ instructions: ['Put the {lamb} in a tin.'], refs: ref('lamb') },
+		{ instructions: ['Roast for 40 minutes.'], refs: [], timer: 2400, note: 'The tin is hot.' },
+		{ instructions: ['Add the {potatoes}.', 'Roast for 50 minutes.'], refs: ref('potatoes'), timer: 3000 },
+		{ instructions: ['Rest the {lamb} for 20 minutes.'], refs: ref('lamb'), timer: 1200 },
+		{ instructions: ['Roast for 60 minutes.'], refs: [], timer: 3600 }
+	] as unknown as Parameters<typeof jointWarnings>[1];
+	const text = 'The leg of lamb is much smaller than in the recipe, so it will cook much faster. Start checking after 30 minutes.';
+	assert.deepEqual(jointWarnings(lamb, roast, 1 / 3), [{ step: 1, text }]);
+	assert.deepEqual(jointWarnings(lamb, roast, 0.75), []);
+	assert.deepEqual(jointWarnings(lamb, roast, 2), []);
+	assert.deepEqual(jointWarnings([{ ...lamb[0], name: 'lamb shoulder, diced', qty: '1.5kg' }], roast, 1 / 3), []);
+	const full = { ingredients: { standard: lamb }, steps: { standard: roast } } as unknown as Recipe;
+	assert.equal(forServings(full, 1 / 3).steps!.standard[1].note, `${text} The tin is hot.`);
+	assert.equal(forServings(full, 0.75).steps!.standard[1].note, 'The tin is hot.');
+
+	const boil = [{ instructions: ['Simmer the {chicken} for 1 hour.'], refs: ref('chicken'), timer: 3600 }] as unknown as typeof roast;
+	assert.equal(jointWarnings([list[0]], boil, 0.25)[0].text, 'Pieces of chicken cook faster than a whole one. Start checking after 20 minutes. Keep cooking until the juices run clear.');
+	assert.deepEqual(jointWarnings([{ ...list[0], name: 'chicken breasts', qty: '1.2kg' }], boil, 0.25), []);
 });

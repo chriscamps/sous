@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { scaleQty as scaleQtyShared, scaleQtyDetail } from '../../../../lib/scale';
-	import { forServings } from '../../../../lib/servings';
+	import { forServings, jointWarnings } from '../../../../lib/servings';
 	import { onMount } from 'svelte';
 	import KitIcon from '../../../../lib/KitIcon.svelte';
 	import { equipment, kitFor } from '../../../../lib/kit';
@@ -100,6 +100,7 @@
 	const TIP = 'sous-hide-home-tip';
 	let showTip = $state(false);
 	const steps = $derived(recipe?.steps?.[level] ?? recipe?.steps?.standard ?? []);
+	const warnings = $derived(recipe ? jointWarnings(recipe.ingredients?.[level] ?? [], steps, multiplier) : []);
 	const usesTimers = $derived(steps.some(s => s.timer));
 	const kit = $derived(kitFor(recipe, steps));
 	onMount(() => { try { showTip = needsHomeScreen() && !localStorage.getItem(TIP); } catch { /* blocked */ } });
@@ -200,6 +201,9 @@
 		<p class="mb-6 rounded-[10px] bg-[var(--color-soft)] px-3 py-2 text-[13px] leading-snug text-[var(--color-muted)]">
 			Amounts are now for {serves}. Cooking times and dish sizes are still for {recipe.serves}. {serves < recipe.serves ? 'Smaller amounts can cook faster, so start checking early' : 'Bigger amounts can take longer, so do not stop until it is done'}, using the signs in each step.
 		</p>
+		{#each warnings as warning}
+		<p class="-mt-4 mb-6 rounded-[10px] bg-[var(--color-gap)] px-3 py-2 text-[14px] font-semibold leading-snug text-[var(--color-on-gap)]">{warning.text}</p>
+		{/each}
 		{/if}
 
 		{#if kit}
