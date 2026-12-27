@@ -129,7 +129,7 @@
 				<button
 					onclick={openSheet}
 					aria-label="Import a recipe"
-					class="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-full bg-[var(--color-accent)] text-white transition-colors hover:bg-[var(--color-accent-hover)]"
+					class="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-full bg-[var(--color-accent)] text-[var(--color-on-accent)] transition-colors hover:bg-[var(--color-accent-hover)]"
 				>
 					<svg class="h-5 w-5" viewBox="0 0 16 16" fill="none">
 						<path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>
@@ -147,7 +147,7 @@
 				<div class="relative {menuId === recipe.id ? 'z-20' : ''}">
 				<a
 					href="/recipe/{recipe.id}"
-					class="group flex items-center gap-4 rounded-[16px] border border-[var(--color-line)] bg-[var(--color-card)] p-4 {importedIds.has(recipe.id) ? 'pr-14' : ''} transition-all duration-150 hover:border-[var(--color-accent)] hover:shadow-[0_4px_24px_rgba(255,107,0,0.08)]"
+					class="group flex items-center gap-4 rounded-[16px] border border-[var(--color-line)] bg-[var(--color-card)] p-4 {importedIds.has(recipe.id) ? 'pr-14' : ''} transition-all duration-150 hover:border-[var(--color-accent)] hover:shadow-[0_4px_24px_var(--color-glow)]"
 				>
 					<div class="flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-[10px] bg-[var(--color-soft)] text-2xl">
 						{recipeEmoji(recipe)}
@@ -212,11 +212,11 @@
 					{/if}
 				{/if}
 				{#if confirmingId === recipe.id}
-					<div class="absolute inset-0 flex items-center justify-between gap-3 rounded-[16px] border border-red-300 bg-[var(--color-card)] px-5">
+					<div class="absolute inset-0 flex items-center justify-between gap-3 rounded-[16px] border border-[var(--color-red)] bg-[var(--color-card)] px-5">
 						<span class="truncate text-[14px] font-semibold text-[var(--color-ink)]">Delete this recipe?</span>
 						<div class="flex flex-shrink-0 gap-2">
 							<button onclick={() => confirmingId = null} class="rounded-[10px] border border-[var(--color-line)] px-4 py-2 text-[13px] font-semibold text-[var(--color-muted)]">Cancel</button>
-							<button onclick={() => deleteRecipe(recipe.id)} class="rounded-[10px] bg-red-500 px-4 py-2 text-[13px] font-semibold text-white">Delete</button>
+							<button onclick={() => deleteRecipe(recipe.id)} class="rounded-[10px] bg-[var(--color-red)] px-4 py-2 text-[13px] font-semibold text-[var(--color-on-red)]">Delete</button>
 						</div>
 					</div>
 				{/if}
@@ -289,13 +289,13 @@
 				{/if}
 
 				{#if importState === 'error'}
-					<p class="text-[13px] text-red-500">{importError}</p>
+					<p class="text-[13px] text-[var(--color-red)]">{importError}</p>
 				{/if}
 
 				<button
 					onclick={handleImport}
 					disabled={(importMode === 'url' ? !importUrl.trim() : !importText.trim()) || importState === 'loading'}
-					class="flex items-center justify-center gap-2 rounded-[12px] bg-[var(--color-accent)] px-5 py-3.5 text-[15px] font-semibold text-white transition-opacity disabled:opacity-40"
+					class="flex items-center justify-center gap-2 rounded-[12px] bg-[var(--color-accent)] px-5 py-3.5 text-[15px] font-semibold text-[var(--color-on-accent)] transition-opacity disabled:opacity-40"
 				>
 					{#if importState === 'loading'}
 						<svg class="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none">

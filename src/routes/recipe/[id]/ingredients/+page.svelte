@@ -206,7 +206,7 @@
 			<ul class="flex flex-wrap gap-y-4">
 				{#each equipment(kit, steps) as item}
 				<li class="flex w-1/5 flex-col items-center gap-1.5 text-center text-[13px] font-semibold leading-tight">
-					<span style="color: var(--color-mix)"><KitIcon type={item.type} size={34} /></span>
+					<span style="color: var(--color-kit)"><KitIcon type={item.type} size={34} /></span>
 					{item.label}
 				</li>
 				{/each}
@@ -226,7 +226,7 @@
 				onclick={toggleSimplify}
 				class="flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-semibold transition-all"
 				style="{simplified
-					? 'background-color: var(--color-accent); color: white;'
+					? 'background-color: var(--color-accent); color: var(--color-on-accent);'
 					: 'background-color: var(--color-soft); color: var(--color-muted); border: 1px solid var(--color-line);'}"
 			>
 				<svg class="h-3 w-3" viewBox="0 0 12 12" fill="none">
@@ -268,8 +268,8 @@
 		<!-- CTA -->
 		<a
 			href={cookHref}
-			class="block w-full rounded-[12px] py-4 text-center text-[17px] font-semibold text-white transition-colors"
-			style="background-color: {essentialGaps > 0 ? 'var(--color-amber)' : 'var(--color-accent)'}"
+			class="block w-full rounded-[12px] py-4 text-center text-[17px] font-semibold transition-colors"
+			style="background-color: {essentialGaps > 0 ? 'var(--color-gap)' : 'var(--color-accent)'}; color: {essentialGaps > 0 ? 'var(--color-on-gap)' : 'var(--color-on-accent)'}"
 		>
 			{ctaLabel}
 		</a>
@@ -278,7 +278,7 @@
 		<div class="flex flex-1 flex-col items-center justify-center gap-3 text-center">
 			<p class="text-[15px] text-[var(--color-muted)]">Ingredient list coming soon.</p>
 			<a href="/recipe/{recipe.id}/cook?level={level}"
-				class="rounded-[12px] bg-[var(--color-accent)] px-6 py-3 text-[15px] font-semibold text-white">
+				class="rounded-[12px] bg-[var(--color-accent)] px-6 py-3 text-[15px] font-semibold text-[var(--color-on-accent)]">
 				Go to cook view →
 			</a>
 		</div>
@@ -293,9 +293,9 @@
 		flex: 1 0 auto;
 		width: 100%;
 		padding: 7px 12px;
-		border: 1px solid color-mix(in srgb, var(--color-accent) 35%, transparent);
+		border: 1px solid color-mix(in srgb, var(--color-pill) 35%, transparent);
 		border-radius: 12px;
-		background-color: color-mix(in srgb, var(--color-accent) 10%, transparent);
+		background-color: color-mix(in srgb, var(--color-pill) 10%, transparent);
 		color: var(--color-ink);
 		font-size: 15px;
 		line-height: 1.25;

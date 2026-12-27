@@ -302,7 +302,7 @@
 			const r = resolveStepAdaptations(item.step);
 			const instructions: InstrLine[] = (r.instructions ?? []).flatMap(sentences).map(text => ({ text, refs: r.refs, removedIds: r.removedIds }));
 			const timer = item.step.timer ? tidyTimer(item.step.timer) : null;
-			if (timer && instructions.length && !instructions.some(line => statesTime(line.text))) instructions.push({ text: `About ${fmtDuration(timer)}.`, refs: [], removedIds: r.removedIds });
+			if (timer && instructions.length && ![...instructions.map(line => line.text), item.step.note ?? ''].some(statesTime)) instructions.push({ text: `About ${fmtDuration(timer)}.`, refs: [], removedIds: r.removedIds });
 			const goal = item.step.goal ?? null;
 			return {
 				stepId,
@@ -434,21 +434,29 @@
 		return ref.ingredientId?.endsWith('--part2') ? shown.replace(/^1 /, '') : shown; // "the other onion"
 	}
 
+	// A highlight is an ingredient to use now, always with its amount: "75g butter". A food that is
+	// only mentioned again ("the chicken", "the other onion") is plain text, unless it is missing.
+	const highlighted = (ref: StepRef, status: Status) =>
+		status !== 'ok' || (!ref.ingredientId?.endsWith('--part2') && (!!ref.qty.trim() || (!!ref.mix && !ref.inline)));
+
+	const rowText = (row: { amount: string; name: string }) =>
+		row.amount === 'to taste' ? `${row.name}, to taste` : `${row.amount} ${row.name}`.trim();
+
 	// Rows of an ingredient list, without exact repeats
 	function rowsOf(tokens: Token[]) {
 		const rows = tokens.flatMap(token => {
 			if (token.type !== 'ref') return [];
-			const color = token.status === 'missing-gap' ? 'var(--color-red)' : token.status === 'missing-sub' ? 'var(--color-amber)' : token.ref.mix ? 'var(--color-mix)' : 'var(--color-pill)';
-			return [{ ...listRow(token.ref, ingredientById.get(token.ref.of ?? '')?.name, multiplier), color, skip: token.status === 'missing-gap' }];
+			const style = pillStyle(token.status, token.ref);
+			return [{ on: highlighted(token.ref, token.status), ...listRow(token.ref, ingredientById.get(token.ref.of ?? '')?.name, multiplier), style, skip: token.status === 'missing-gap' }];
 		});
 		return rows.filter((row, i) => rows.findIndex(r => r.name === row.name && r.amount === row.amount) === i);
 	}
 
-	function pillStyle(status: 'ok' | 'missing-sub' | 'missing-gap', ref?: StepRef) {
+	function pillStyle(status: Status, ref?: StepRef) {
 		if (status === 'missing-gap') return 'background-color: color-mix(in srgb, var(--color-red) 12%, transparent); color: var(--color-red)';
-		if (status === 'missing-sub') return 'background-color: color-mix(in srgb, var(--color-amber) 12%, transparent); color: var(--color-amber)';
-		if (ref?.mix) return 'background-color: color-mix(in srgb, var(--color-mix) 12%, transparent); color: var(--color-mix)';
-		return 'background-color: color-mix(in srgb, var(--color-accent) 10%, transparent); color: var(--color-pill)';
+		if (status === 'missing-sub') return 'background-color: var(--color-gap); color: var(--color-on-gap)';
+		if (ref?.mix) return 'background-color: var(--color-mix-soft); color: var(--color-mix)';
+		return 'background-color: var(--color-pill-soft); color: var(--color-pill)';
 	}
 
 </script>
@@ -458,13 +466,13 @@
 </svelte:head>
 
 {#snippet sentence(tokens: Token[])}
-	{#each tokens as token}{#if token.type === 'text'}{token.value}{:else if !token.removed}<span class="pill" style={pillStyle(token.status, token.ref)}>{pillText(token.ref)}</span>{/if}{/each}
+	{#each tokens as token}{#if token.type === 'text'}{token.value}{:else if !token.removed}{#if highlighted(token.ref, token.status)}<span class="pill" style={pillStyle(token.status, token.ref)}>{pillText(token.ref)}</span>{:else}{pillText(token.ref)}{/if}{/if}{/each}
 {/snippet}
 
 {#if !recipe || displayItems.length === 0}
 <div class="flex h-svh flex-col items-center justify-center gap-4 px-6 text-center">
 	<p class="text-[16px]" style="color: var(--color-muted)">No steps for this recipe yet.</p>
-	<a href="/recipe/{recipe?.id}" class="text-[14px] font-semibold" style="color: var(--color-accent)">← Back</a>
+	<a href="/recipe/{recipe?.id}" class="text-[14px] font-semibold" style="color: var(--color-pill)">← Back</a>
 </div>
 
 {:else if done}
@@ -477,7 +485,7 @@
 	{#if timers.list.length}
 	<TimerBar onopen={openTimer} />
 	{/if}
-	<a href="/" class="mt-4 rounded-[12px] px-8 py-4 text-[17px] font-semibold text-white" style="background-color: var(--color-accent)">
+	<a href="/" class="mt-4 rounded-[12px] px-8 py-4 text-[17px] font-semibold text-[var(--color-on-accent)]" style="background-color: var(--color-accent)">
 		Back to recipes
 	</a>
 </div>
@@ -553,7 +561,7 @@
 			{:else}
 			{#if group.food}
 			{@const [head] = rowsOf([{ type: 'ref', ref: group.food, status: refStatus(group.food), removed: false }])}
-			<p class="head-line" class:skip={head.skip}>{#if head.amount && !/^(all|to taste)$/.test(head.amount)}<span style="color: {head.color}">{head.amount}</span>{' '}{/if}{head.name}{head.amount === 'to taste' ? ', to taste' : ''}</p>
+			<p class="head-line" class:skip={head.skip}>{#if head.on}<span class="pill lead" style={head.style}>{rowText(head)}</span>{:else}{rowText(head)}{/if}</p>
 			{:else if group.kind === 'action'}
 			<p class="head-line">{@render sentence(group.heading)}</p>
 			{:else if group.title}
@@ -562,7 +570,7 @@
 			{#if group.rows.length}
 			<ul class="list">
 				{#each rowsOf(group.rows) as row}
-				<li class:skip={row.skip} class:bare={!row.amount}>{#if row.amount}<span class="amount" style="color: {row.color}">{row.amount}</span>{/if}<span>{row.name}</span></li>
+				<li class:skip={row.skip}>{#if row.on}<span class="pill" style={row.style}>{rowText(row)}</span>{:else}{rowText(row)}{/if}</li>
 				{/each}
 			</ul>
 			{/if}
@@ -671,12 +679,11 @@
 	   be positioned: step positions are measured from .steps. */
 	.steps.with-tools { padding-left: 12px; }
 	.with-tools .run { display: grid; grid-template-columns: 58px minmax(0, 1fr); column-gap: 12px; }
-	.with-tools .list { padding-left: 4px; }
 	.run-steps { display: flow-root; }
 
 	.rail {
-		color: var(--color-mix);
-		background: linear-gradient(color-mix(in srgb, var(--color-mix) 30%, transparent) 0 0) top / 2px calc(100% - 34px) no-repeat;
+		color: var(--color-kit);
+		background: linear-gradient(color-mix(in srgb, var(--color-kit) 30%, transparent) 0 0) top / 2px calc(100% - 34px) no-repeat;
 		margin-bottom: calc(var(--gap) - 34px); /* the 34px leaves room for the icon beside a one-line step */
 		transition: opacity 0.25s;
 	}
@@ -728,19 +735,9 @@
 	.actions li { margin-bottom: 5px; padding-left: 4px; }
 	.actions li::marker { color: var(--color-muted); }
 
-	.list {
-		display: grid;
-		grid-template-columns: fit-content(50%) 1fr;
-		gap: 5px 14px;
-		margin: 0 0 12px;
-		padding-left: 24px;
-	}
-
-	.list li { display: contents; }
-	.list .bare span { grid-column: 1 / -1; }
-	.list .skip span { text-decoration: line-through; }
-	.list .skip span:last-child { color: var(--color-muted); }
-	.list .amount { font-weight: 600; font-variant-numeric: tabular-nums; }
+	.list { margin: 0 0 12px; padding-left: 14px; }
+	.list li { margin-bottom: 7px; }
+	.list .skip { text-decoration: line-through; }
 
 	.step .note { color: var(--color-muted); font-weight: 400; }
 
@@ -748,7 +745,7 @@
 		border-radius: 8px;
 		padding: 9px 12px;
 		font-size: 16px;
-		background-color: color-mix(in srgb, var(--color-amber) 12%, transparent);
+		background-color: color-mix(in srgb, var(--color-gap) 25%, transparent);
 	}
 
 	.box {
@@ -783,6 +780,8 @@
 		-webkit-box-decoration-break: clone;
 		box-decoration-break: clone;
 	}
+
+	.lead { margin-left: -6px; }
 
 	.kit {
 		position: absolute;

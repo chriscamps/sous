@@ -54,7 +54,7 @@
 				onclick={() => selected = level.id}
 				class="group relative w-full rounded-[16px] border p-5 text-left transition-all duration-150
 					{selected === level.id
-						? 'border-[var(--color-accent)] bg-white shadow-[0_4px_24px_rgba(255,107,0,0.08)]'
+						? 'border-[var(--color-accent)] bg-[var(--color-card)] shadow-[0_4px_24px_var(--color-glow)]'
 						: 'border-[var(--color-line)] bg-[var(--color-card)] hover:border-[var(--color-ink)]'}"
 			>
 				<div class="flex items-start justify-between gap-4">
@@ -88,7 +88,7 @@
 							? 'border-[var(--color-accent)] bg-[var(--color-accent)]'
 							: 'border-[var(--color-line)] bg-transparent group-hover:border-[var(--color-muted)]'}">
 						{#if selected === level.id}
-						<svg class="h-full w-full p-0.5 text-white" viewBox="0 0 16 16" fill="none">
+						<svg class="h-full w-full p-0.5 text-[var(--color-on-accent)]" viewBox="0 0 16 16" fill="none">
 							<path d="M3 8l3.5 3.5 6.5-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
 						</svg>
 						{/if}
@@ -101,7 +101,7 @@
 		{#if selected}
 		<a
 			href="/recipe/{recipe.id}/ingredients?level={selected}"
-			class="block w-full rounded-[12px] bg-[var(--color-accent)] py-4 text-center text-[17px] font-semibold text-white transition-colors hover:bg-[var(--color-accent-hover)]"
+			class="block w-full rounded-[12px] bg-[var(--color-accent)] py-4 text-center text-[17px] font-semibold text-[var(--color-on-accent)] transition-colors hover:bg-[var(--color-accent-hover)]"
 		>
 			Start with {recipe.levels.find(l => l.id === selected)?.label} →
 		</a>
@@ -119,14 +119,14 @@
 		{#if recipe.ingredients}
 		<a
 			href="/recipe/{recipe.id}/ingredients?level=standard"
-			class="block w-full rounded-[12px] bg-[var(--color-accent)] py-4 text-center text-[17px] font-semibold text-white transition-colors hover:bg-[var(--color-accent-hover)]"
+			class="block w-full rounded-[12px] bg-[var(--color-accent)] py-4 text-center text-[17px] font-semibold text-[var(--color-on-accent)] transition-colors hover:bg-[var(--color-accent-hover)]"
 		>
 			Check ingredients →
 		</a>
 		{:else}
 		<a
 			href="/recipe/{recipe.id}/cook?level=standard"
-			class="block w-full rounded-[12px] bg-[var(--color-accent)] py-4 text-center text-[17px] font-semibold text-white transition-colors hover:bg-[var(--color-accent-hover)]"
+			class="block w-full rounded-[12px] bg-[var(--color-accent)] py-4 text-center text-[17px] font-semibold text-[var(--color-on-accent)] transition-colors hover:bg-[var(--color-accent-hover)]"
 		>
 			Start cooking →
 		</a>

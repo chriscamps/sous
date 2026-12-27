@@ -4,20 +4,22 @@
   --color-bg: #ffffff;
   --color-panel: #ffffff;
   --color-card: #ffffff;
-  --color-ink: #111111;
-  --color-muted: #666666;
-  --color-line: #e8e8e8;
-  --color-soft: #f7f7f7;
-  --color-accent: #ff6b00;
-  --color-accent-hover: #e55f00;
-  --color-amber: #c27c1a;
+  --color-ink: #0e141c;
+  --color-muted: #59636f;
+  --color-line: #e1e7ef;
+  --color-soft: #f3f6fb;
+  --color-accent: #0059cf;
+  --color-accent-hover: #004aad;
   --color-green: #16a34a;
-  --color-red: #dc2626;
-  --color-mix: #0b6b79;
-  --color-time: #efefef;
+  --color-red: #be123c;
+  --color-mix: #7a4300;
+  --color-mix-soft: #ffe0b5;
+  --color-kit: #26619c;
+  --color-pill-soft: #e0eaf7;
+  --color-time: #e9eef5;
   --color-button: #ffffff;
-  --color-edge: #c9c9c9;
-  --color-pill: #b84300; /* accent, dark enough to read at arm's length */
+  --color-edge: #bcc7d4;
+  --color-pill: #0050ba; /* the accent as text, readable at arm's length */
 
   --font-sans: 'Bricolage Grotesque', ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-display: 'Bricolage Grotesque', ui-sans-serif, system-ui, -apple-system, sans-serif;
@@ -29,27 +31,36 @@
 /* Semantic status colours — explicitly on :root so they're available outside Tailwind utilities */
 :root {
   --color-green: #16a34a;
-  --color-amber: #c27c1a;
-  --color-red: #dc2626;
+  --color-red: #be123c;
+  --color-on-accent: #ffffff;
+  --color-on-red: #ffffff;
+  --color-gap: #f0ca4d; /* solid gold: swaps and the "cook with gaps" button */
+  --color-on-gap: #14181f;
+  --color-glow: rgba(0, 89, 207, 0.1);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --color-bg: #111008;
-    --color-panel: #181410;
-    --color-card: #1e1a14;
-    --color-ink: #f3ece0;
-    --color-muted: #9e9080;
-    --color-line: #302820;
-    --color-soft: #252018;
-    --color-accent: #ff7a1a;
-    --color-accent-hover: #ff9240;
-    --color-mix: #4cc3d3;
-    --color-pill: #ff8a33;
-    --color-time: #2a241d;
-    --color-button: #221c15;
-    --color-edge: #5a4f43;
-    --color-red: #ff7a6b;
+    --color-bg: #0b0f16;
+    --color-panel: #111722;
+    --color-card: #151c28;
+    --color-ink: #eef3f9;
+    --color-muted: #a0adbd;
+    --color-line: #252f3e;
+    --color-soft: #1a2230;
+    --color-accent: #0059cf;
+    --color-accent-hover: #1467dc;
+    --color-mix: #ffc078;
+    --color-mix-soft: #3a2a1a;
+    --color-kit: #9dbfe3;
+    --color-pill-soft: #19233a;
+    --color-pill: #7db4ff;
+    --color-time: #1e2838;
+    --color-button: #182130;
+    --color-edge: #4a596d;
+    --color-red: #ff7d92;
+    --color-on-red: #14181f;
+    --color-glow: rgba(0, 89, 207, 0.3);
   }
 }
 

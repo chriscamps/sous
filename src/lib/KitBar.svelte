@@ -73,8 +73,8 @@
 	div.item:not(.lit) .icon { opacity: 0.5; }
 	.time { font-variant-numeric: tabular-nums; color: var(--color-ink); }
 
-	.lit { color: var(--color-mix); }
-	.lit .icon { background-color: color-mix(in srgb, var(--color-mix) 15%, transparent); }
+	.lit { color: var(--color-kit); }
+	.lit .icon { background-color: color-mix(in srgb, var(--color-kit) 15%, transparent); }
 
 	.ready, .ready .time { color: var(--color-red); }
 	.ready .icon { background-color: color-mix(in srgb, var(--color-red) 13%, transparent); }
