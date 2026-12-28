@@ -1,3 +1,4 @@
+import { mattersMost } from './times.ts';
 import type { Recipe, Step } from './recipes.js';
 
 // The pans, dishes and oven a recipe uses, for the bar at the bottom of the cook view. Each keeps
@@ -173,10 +174,10 @@ export function tracksOf(kit: Kit, shown: { id: string; waitingFor?: string }[])
 	});
 }
 
-/** Which running timer sits under each item: the one that ends first. */
-export function timersByItem<T extends { recipeId: string; stepId: string; endsAt: number }>(kit: Kit, recipeId: string, list: T[]): Map<string, T> {
+/** Which timer sits under each item: the one that matters most now. */
+export function timersByItem<T extends { recipeId: string; stepId: string; endsAt: number }>(kit: Kit, recipeId: string, list: T[], now = Date.now()): Map<string, T> {
 	const out = new Map<string, T>();
-	for (const timer of [...list].sort((a, b) => a.endsAt - b.endsAt)) {
+	for (const timer of [...list].sort(mattersMost(now))) {
 		const item = timer.recipeId === recipeId ? kit.uses[timer.stepId]?.[0] : undefined;
 		if (item && !out.has(item)) out.set(item, timer);
 	}

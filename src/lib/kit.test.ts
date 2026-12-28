@@ -35,7 +35,7 @@ test('equipment to get out is labelled, with a board only if something is choppe
 
 test('timers sit under their pan, the first to end showing', () => {
 	const t = (stepId: string, endsAt: number, recipeId = 'r') => ({ recipeId, stepId, endsAt });
-	const found = timersByItem(kit, 'r', [t('bake', 9), t('bake2', 5), t('fry', 3), t('boil', 1, 'another'), t('gone', 1)]);
+	const found = timersByItem(kit, 'r', [t('bake', 9), t('bake2', 5), t('fry', 3), t('boil', 1, 'another'), t('gone', 1)], 0);
 	assert.deepEqual([...found].map(([id, x]) => [id, x.endsAt]), [['b', 3], ['o', 5]]);
 });
 

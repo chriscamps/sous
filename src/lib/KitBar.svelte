@@ -7,12 +7,7 @@
 
 	const isReady = (timer: Timer) => timers.now >= timer.endsAt;
 
-	// Going to a finished timer's step also clears it. A running one asks first.
-	function open(timer: Timer) {
-		if (!isReady(timer)) { timerMenu.open(timer, () => onopen(timer)); return; }
-		onopen(timer);
-		timers.stop(timer.id);
-	}
+	const open = (timer: Timer) => timerMenu.open(timer, () => onopen(timer));
 
 	const spoken = (item: KitItem, timer: Timer | undefined) => [
 		item.name === item.type ? item.type : `${item.name} ${item.type}`,

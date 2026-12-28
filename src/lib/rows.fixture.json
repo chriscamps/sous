@@ -1,0 +1,4053 @@
+[
+	{
+		"id": "home-style-lamb-curry",
+		"title": "Lamb curry",
+		"serves": 4,
+		"ingredients": {
+			"simple": [
+				{
+					"id": "ginger",
+					"name": "ginger",
+					"qty": "1 thumb-sized piece",
+					"essential": true
+				},
+				{
+					"id": "onions",
+					"name": "onions",
+					"qty": "2 medium",
+					"essential": true
+				},
+				{
+					"id": "garlic",
+					"name": "garlic",
+					"qty": "4 cloves",
+					"essential": true
+				},
+				{
+					"id": "rapeseed-oil",
+					"name": "rapeseed oil",
+					"qty": "2 tbsp",
+					"essential": true,
+					"substitute": "vegetable oil"
+				},
+				{
+					"id": "cinnamon-stick",
+					"name": "cinnamon stick",
+					"qty": "1",
+					"essential": true
+				},
+				{
+					"id": "ground-coriander",
+					"name": "ground coriander",
+					"qty": "1 tbsp",
+					"essential": true
+				},
+				{
+					"id": "ground-cumin",
+					"name": "ground cumin",
+					"qty": "1 tsp",
+					"essential": true
+				},
+				{
+					"id": "ground-turmeric",
+					"name": "ground turmeric",
+					"qty": "1 tsp",
+					"essential": true
+				},
+				{
+					"id": "fennel-seeds",
+					"name": "fennel seeds",
+					"qty": "½ tsp",
+					"essential": true
+				},
+				{
+					"id": "lamb",
+					"name": "diced leg of lamb",
+					"qty": "750g",
+					"essential": true
+				},
+				{
+					"id": "tomatoes",
+					"name": "chopped tomatoes",
+					"qty": "400g can",
+					"essential": true
+				},
+				{
+					"id": "water",
+					"name": "water",
+					"qty": "300ml + 1 tomato can, plus extra",
+					"essential": true
+				},
+				{
+					"id": "chilli",
+					"name": "red or green chilli",
+					"qty": "1",
+					"essential": true
+				},
+				{
+					"id": "coriander",
+					"name": "fresh coriander",
+					"qty": "1 small bunch",
+					"essential": true
+				},
+				{
+					"id": "salt",
+					"name": "salt",
+					"qty": "to taste",
+					"essential": true
+				},
+				{
+					"id": "black-pepper",
+					"name": "black pepper",
+					"qty": "to taste",
+					"essential": true
+				},
+				{
+					"id": "basmati-rice",
+					"name": "basmati rice",
+					"qty": "to serve",
+					"essential": true
+				},
+				{
+					"id": "mango-chutney",
+					"name": "mango chutney",
+					"qty": "to serve",
+					"essential": false
+				}
+			],
+			"standard": [
+				{
+					"id": "ginger",
+					"name": "ginger",
+					"qty": "1 thumb-sized piece",
+					"essential": true
+				},
+				{
+					"id": "onions",
+					"name": "onions",
+					"qty": "2 medium",
+					"essential": true
+				},
+				{
+					"id": "garlic",
+					"name": "garlic",
+					"qty": "4 cloves",
+					"essential": true
+				},
+				{
+					"id": "rapeseed-oil",
+					"name": "rapeseed oil",
+					"qty": "2 tbsp",
+					"essential": true,
+					"substitute": "vegetable oil"
+				},
+				{
+					"id": "cinnamon-stick",
+					"name": "cinnamon stick",
+					"qty": "1",
+					"essential": true
+				},
+				{
+					"id": "ground-coriander",
+					"name": "ground coriander",
+					"qty": "1 tbsp",
+					"essential": true
+				},
+				{
+					"id": "ground-cumin",
+					"name": "ground cumin",
+					"qty": "1 tsp",
+					"essential": true
+				},
+				{
+					"id": "ground-turmeric",
+					"name": "ground turmeric",
+					"qty": "1 tsp",
+					"essential": true
+				},
+				{
+					"id": "fennel-seeds",
+					"name": "fennel seeds",
+					"qty": "½ tsp",
+					"essential": true
+				},
+				{
+					"id": "lamb",
+					"name": "diced leg of lamb",
+					"qty": "750g",
+					"essential": true
+				},
+				{
+					"id": "tomatoes",
+					"name": "chopped tomatoes",
+					"qty": "400g can",
+					"essential": true
+				},
+				{
+					"id": "water",
+					"name": "water",
+					"qty": "300ml + 1 tomato can, plus extra",
+					"essential": true
+				},
+				{
+					"id": "chilli",
+					"name": "red or green chilli",
+					"qty": "1",
+					"essential": true
+				},
+				{
+					"id": "coriander",
+					"name": "fresh coriander",
+					"qty": "1 small bunch",
+					"essential": true
+				},
+				{
+					"id": "salt",
+					"name": "salt",
+					"qty": "to taste",
+					"essential": true
+				},
+				{
+					"id": "black-pepper",
+					"name": "black pepper",
+					"qty": "to taste",
+					"essential": true
+				},
+				{
+					"id": "basmati-rice",
+					"name": "basmati rice",
+					"qty": "to serve",
+					"essential": true
+				},
+				{
+					"id": "mango-chutney",
+					"name": "mango chutney",
+					"qty": "to serve",
+					"essential": false
+				}
+			],
+			"premium": [
+				{
+					"id": "ginger",
+					"name": "ginger",
+					"qty": "1 thumb-sized piece",
+					"essential": true
+				},
+				{
+					"id": "onions",
+					"name": "onions",
+					"qty": "2 medium",
+					"essential": true
+				},
+				{
+					"id": "garlic",
+					"name": "garlic",
+					"qty": "4 cloves",
+					"essential": true
+				},
+				{
+					"id": "rapeseed-oil",
+					"name": "rapeseed oil",
+					"qty": "2 tbsp",
+					"essential": true,
+					"substitute": "vegetable oil"
+				},
+				{
+					"id": "cinnamon-stick",
+					"name": "cinnamon stick",
+					"qty": "1",
+					"essential": true
+				},
+				{
+					"id": "ground-coriander",
+					"name": "ground coriander",
+					"qty": "1 tbsp",
+					"essential": true
+				},
+				{
+					"id": "ground-cumin",
+					"name": "ground cumin",
+					"qty": "1 tsp",
+					"essential": true
+				},
+				{
+					"id": "ground-turmeric",
+					"name": "ground turmeric",
+					"qty": "1 tsp",
+					"essential": true
+				},
+				{
+					"id": "fennel-seeds",
+					"name": "fennel seeds",
+					"qty": "½ tsp",
+					"essential": true
+				},
+				{
+					"id": "lamb",
+					"name": "diced leg of lamb",
+					"qty": "750g",
+					"essential": true
+				},
+				{
+					"id": "tomatoes",
+					"name": "chopped tomatoes",
+					"qty": "400g can",
+					"essential": true
+				},
+				{
+					"id": "water",
+					"name": "water",
+					"qty": "300ml + 1 tomato can, plus extra",
+					"essential": true
+				},
+				{
+					"id": "chilli",
+					"name": "red or green chilli",
+					"qty": "1",
+					"essential": true
+				},
+				{
+					"id": "coriander",
+					"name": "fresh coriander",
+					"qty": "1 small bunch",
+					"essential": true
+				},
+				{
+					"id": "salt",
+					"name": "salt",
+					"qty": "to taste",
+					"essential": true
+				},
+				{
+					"id": "black-pepper",
+					"name": "black pepper",
+					"qty": "to taste",
+					"essential": true
+				},
+				{
+					"id": "basmati-rice",
+					"name": "basmati rice",
+					"qty": "to serve",
+					"essential": true
+				},
+				{
+					"id": "mango-chutney",
+					"name": "mango chutney",
+					"qty": "to serve",
+					"essential": false
+				}
+			]
+		},
+		"steps": {
+			"standard": [
+				{
+					"id": "peel-ginger",
+					"section": "Prep",
+					"goal": "Halve the ginger",
+					"action": "prep",
+					"instructions": [
+						"Peel the {ginger}.",
+						"Cut it in half."
+					],
+					"refs": [
+						{
+							"ingredientId": "ginger",
+							"name": "ginger",
+							"qty": "1 thumb-sized piece"
+						}
+					]
+				},
+				{
+					"id": "cut-ginger",
+					"section": "Prep",
+					"goal": "Cut ginger sticks",
+					"action": "prep",
+					"instructions": [
+						"Cut {mix-ginger-halves} into thin matchsticks.",
+						"Keep the other piece whole."
+					],
+					"refs": [
+						{
+							"ingredientId": "mix-ginger-halves",
+							"name": "ginger",
+							"qty": "½",
+							"mix": true,
+							"of": "ginger"
+						}
+					]
+				},
+				{
+					"id": "prep-onions",
+					"section": "Prep",
+					"goal": "Cut the onions",
+					"action": "prep",
+					"instructions": [
+						"Peel the {onions}.",
+						"Cut into quarters."
+					],
+					"refs": [
+						{
+							"ingredientId": "onions",
+							"name": "onions",
+							"qty": "2"
+						}
+					]
+				},
+				{
+					"id": "peel-garlic",
+					"section": "Prep",
+					"goal": "Peel the garlic",
+					"action": "prep",
+					"instructions": [
+						"Peel the {garlic}."
+					],
+					"refs": [
+						{
+							"ingredientId": "garlic",
+							"name": "garlic",
+							"qty": "4 cloves"
+						}
+					]
+				},
+				{
+					"id": "wash-chilli",
+					"section": "Prep",
+					"goal": "Wash the chilli",
+					"action": "prep",
+					"instructions": [
+						"Wash the {chilli}.",
+						"Leave it whole."
+					],
+					"refs": [
+						{
+							"ingredientId": "chilli",
+							"name": "chilli",
+							"qty": "1"
+						}
+					]
+				},
+				{
+					"id": "separate-coriander",
+					"section": "Prep",
+					"goal": "Separate the coriander",
+					"action": "prep",
+					"instructions": [
+						"Wash the {coriander}.",
+						"Pull the leaves off the stalks."
+					],
+					"refs": [
+						{
+							"ingredientId": "coriander",
+							"name": "fresh coriander",
+							"qty": "1 small bunch"
+						}
+					]
+				},
+				{
+					"id": "chop-stalks",
+					"section": "Prep",
+					"goal": "Chop the stalks",
+					"action": "prep",
+					"instructions": [
+						"Finely chop the {mix-coriander-stalks}."
+					],
+					"refs": [
+						{
+							"ingredientId": "mix-coriander-stalks",
+							"name": "coriander stalks",
+							"qty": "1 bunch",
+							"mix": true,
+							"of": "coriander"
+						}
+					]
+				},
+				{
+					"id": "chop-leaves",
+					"section": "Prep",
+					"goal": "Chop the leaves",
+					"action": "prep",
+					"instructions": [
+						"Roughly chop the {mix-coriander-leaves}."
+					],
+					"refs": [
+						{
+							"ingredientId": "mix-coriander-leaves",
+							"name": "coriander leaves",
+							"qty": "1 bunch",
+							"mix": true,
+							"of": "coriander"
+						}
+					]
+				},
+				{
+					"id": "blitz-puree",
+					"section": "Make the base",
+					"goal": "Blitz the purée",
+					"action": "mix",
+					"instructions": [
+						"Put {mix-ginger-halves}, {onions} and {garlic} in a food processor.",
+						"Add {water}.",
+						"Blitz until smooth."
+					],
+					"refs": [
+						{
+							"ingredientId": "mix-ginger-halves",
+							"name": "whole ginger piece",
+							"qty": "½",
+							"mix": true,
+							"of": "ginger"
+						},
+						{
+							"ingredientId": "onions",
+							"name": "onions",
+							"qty": "2"
+						},
+						{
+							"ingredientId": "garlic",
+							"name": "garlic",
+							"qty": "4 cloves"
+						},
+						{
+							"ingredientId": "water",
+							"name": "water",
+							"qty": "a little"
+						}
+					]
+				},
+				{
+					"id": "blitz-again",
+					"section": "Make the base",
+					"goal": "Blitz again",
+					"action": "mix",
+					"instructions": [
+						"Scrape down the sides with a spoon.",
+						"Blitz again until completely smooth."
+					],
+					"refs": []
+				},
+				{
+					"id": "simmer-puree",
+					"section": "Make the base",
+					"goal": "Simmer the purée",
+					"action": "cook",
+					"instructions": [
+						"Put the {mix-puree} in a deep sauté pan.",
+						"Cover with a lid.",
+						"Simmer."
+					],
+					"refs": [
+						{
+							"ingredientId": "mix-puree",
+							"name": "purée",
+							"qty": "",
+							"mix": true
+						}
+					]
+				},
+				{
+					"id": "reduce-puree",
+					"section": "Make the base",
+					"goal": "Dry the purée",
+					"action": "cook",
+					"instructions": [
+						"Remove the lid.",
+						"Cook until the liquid is completely gone.",
+						"Stir occasionally."
+					],
+					"refs": []
+				},
+				{
+					"id": "fry-ginger",
+					"section": "Make the base",
+					"goal": "Fry the ginger",
+					"action": "cook",
+					"instructions": [
+						"Add the {rapeseed-oil} and {mix-ginger-sticks}.",
+						"Turn up the heat.",
+						"Fry and stir until starting to colour."
+					],
+					"refs": [
+						{
+							"ingredientId": "rapeseed-oil",
+							"name": "rapeseed oil",
+							"qty": "2 tbsp"
+						},
+						{
+							"ingredientId": "mix-ginger-sticks",
+							"name": "ginger matchsticks",
+							"qty": "½",
+							"mix": true,
+							"of": "ginger"
+						}
+					]
+				},
+				{
+					"id": "fry-spices",
+					"section": "Make the base",
+					"goal": "Fry the spices",
+					"action": "cook",
+					"timerName": "Spices",
+					"instructions": [
+						"Add {cinnamon-stick}, {ground-coriander}, {ground-cumin}, {ground-turmeric} and {fennel-seeds}.",
+						"Stir.",
+						"Cook for 1 minute, until fragrant."
+					],
+					"refs": [
+						{
+							"ingredientId": "cinnamon-stick",
+							"name": "cinnamon stick",
+							"qty": "1"
+						},
+						{
+							"ingredientId": "ground-coriander",
+							"name": "ground coriander",
+							"qty": "1 tbsp"
+						},
+						{
+							"ingredientId": "ground-cumin",
+							"name": "ground cumin",
+							"qty": "1 tsp"
+						},
+						{
+							"ingredientId": "ground-turmeric",
+							"name": "ground turmeric",
+							"qty": "1 tsp"
+						},
+						{
+							"ingredientId": "fennel-seeds",
+							"name": "fennel seeds",
+							"qty": "½ tsp"
+						}
+					],
+					"timer": 60
+				},
+				{
+					"id": "fry-lamb",
+					"section": "Make the base",
+					"goal": "Fry the lamb",
+					"action": "cook",
+					"instructions": [
+						"Add the {lamb}.",
+						"Stir-fry until the meat changes colour."
+					],
+					"refs": [
+						{
+							"ingredientId": "lamb",
+							"name": "diced leg of lamb",
+							"qty": "750g"
+						}
+					]
+				},
+				{
+					"id": "add-liquids",
+					"section": "Simmer the curry",
+					"goal": "Add the tomatoes",
+					"action": "add",
+					"instructions": [
+						"Add the {tomatoes}, {water} and {chilli}.",
+						"Add plenty of {salt} and {black-pepper}."
+					],
+					"refs": [
+						{
+							"ingredientId": "tomatoes",
+							"name": "chopped tomatoes",
+							"qty": "400g"
+						},
+						{
+							"ingredientId": "water",
+							"name": "water",
+							"qty": "300ml + 1 tomato can of"
+						},
+						{
+							"ingredientId": "chilli",
+							"name": "chilli",
+							"qty": "1"
+						},
+						{
+							"ingredientId": "salt",
+							"name": "salt",
+							"qty": "to taste"
+						},
+						{
+							"ingredientId": "black-pepper",
+							"name": "black pepper",
+							"qty": "to taste"
+						}
+					]
+				},
+				{
+					"id": "simmer-curry",
+					"section": "Simmer the curry",
+					"goal": "Simmer the curry",
+					"action": "cook",
+					"timerName": "Curry",
+					"instructions": [
+						"Cover with the lid.",
+						"Simmer for 1 hour."
+					],
+					"refs": [],
+					"timer": 3600
+				},
+				{
+					"id": "add-stalks",
+					"section": "Simmer the curry",
+					"goal": "Add the stalks",
+					"action": "cook",
+					"timerName": "Lamb",
+					"instructions": [
+						"Stir in the {mix-coriander-stalks}.",
+						"Cover again.",
+						"Cook for 30 minutes, until the lamb is tender."
+					],
+					"refs": [
+						{
+							"ingredientId": "mix-coriander-stalks",
+							"name": "coriander stalks",
+							"qty": "1 bunch",
+							"mix": true,
+							"of": "coriander"
+						}
+					],
+					"timer": 1800
+				},
+				{
+					"id": "cook-rice",
+					"section": "Simmer the curry",
+					"goal": "Cook the rice",
+					"action": "boil",
+					"instructions": [
+						"Wait until the lamb timer shows 20 minutes.",
+						"Cook the {basmati-rice} following the packet."
+					],
+					"refs": [
+						{
+							"ingredientId": "basmati-rice",
+							"name": "basmati rice",
+							"qty": "to serve"
+						}
+					]
+				},
+				{
+					"id": "check-curry",
+					"section": "Simmer the curry",
+					"goal": "Check the curry",
+					"action": "cook",
+					"instructions": [
+						"Check the {lamb} is tender.",
+						"Add a splash of {water} if too thick."
+					],
+					"refs": [
+						{
+							"ingredientId": "lamb",
+							"name": "lamb",
+							"qty": ""
+						},
+						{
+							"ingredientId": "water",
+							"name": "water",
+							"qty": ""
+						}
+					]
+				},
+				{
+					"id": "add-leaves",
+					"section": "Serve",
+					"goal": "Add the leaves",
+					"action": "add",
+					"instructions": [
+						"Stir in the {mix-coriander-leaves}."
+					],
+					"refs": [
+						{
+							"ingredientId": "mix-coriander-leaves",
+							"name": "coriander leaves",
+							"qty": "1 bunch",
+							"mix": true,
+							"of": "coriander"
+						}
+					]
+				},
+				{
+					"id": "serve-curry",
+					"section": "Serve",
+					"goal": "Serve the curry",
+					"action": "serve",
+					"instructions": [
+						"Serve the curry with the {basmati-rice}."
+					],
+					"refs": [
+						{
+							"ingredientId": "basmati-rice",
+							"name": "basmati rice",
+							"qty": ""
+						}
+					]
+				},
+				{
+					"id": "serve-chutney",
+					"section": "Serve",
+					"goal": "Add the chutney",
+					"action": "serve",
+					"essential": false,
+					"instructions": [
+						"Serve the {mango-chutney} on the side."
+					],
+					"refs": [
+						{
+							"ingredientId": "mango-chutney",
+							"name": "mango chutney",
+							"qty": "to serve"
+						}
+					]
+				}
+			]
+		}
+	},
+	{
+		"id": "microwave-orange-soy-salmon-parcels",
+		"title": "Microwave orange and soy salmon parcels",
+		"serves": 2,
+		"ingredients": {
+			"simple": [
+				{
+					"id": "soy-sauce",
+					"name": "soy sauce",
+					"qty": "2 tbsp",
+					"essential": true
+				},
+				{
+					"id": "chilli",
+					"name": "red chilli",
+					"qty": "1",
+					"essential": true
+				},
+				{
+					"id": "ginger",
+					"name": "ginger",
+					"qty": "15g",
+					"essential": true
+				},
+				{
+					"id": "spring-onions",
+					"name": "spring onions",
+					"qty": "2",
+					"essential": true
+				},
+				{
+					"id": "orange",
+					"name": "orange",
+					"qty": "1",
+					"essential": true
+				},
+				{
+					"id": "honey",
+					"name": "honey",
+					"qty": "½ tbsp",
+					"essential": true
+				},
+				{
+					"id": "salmon",
+					"name": "skinless, boneless salmon fillets",
+					"qty": "2",
+					"essential": true
+				},
+				{
+					"id": "pak-choi",
+					"name": "pak choi",
+					"qty": "2",
+					"essential": true
+				},
+				{
+					"id": "sticky-rice",
+					"name": "sticky rice",
+					"qty": "for 2",
+					"essential": false
+				}
+			],
+			"standard": [
+				{
+					"id": "soy-sauce",
+					"name": "soy sauce",
+					"qty": "2 tbsp",
+					"essential": true
+				},
+				{
+					"id": "chilli",
+					"name": "red chilli",
+					"qty": "1",
+					"essential": true
+				},
+				{
+					"id": "ginger",
+					"name": "ginger",
+					"qty": "15g",
+					"essential": true
+				},
+				{
+					"id": "spring-onions",
+					"name": "spring onions",
+					"qty": "2",
+					"essential": true
+				},
+				{
+					"id": "orange",
+					"name": "orange",
+					"qty": "1",
+					"essential": true
+				},
+				{
+					"id": "honey",
+					"name": "honey",
+					"qty": "½ tbsp",
+					"essential": true
+				},
+				{
+					"id": "salmon",
+					"name": "skinless, boneless salmon fillets",
+					"qty": "2",
+					"essential": true
+				},
+				{
+					"id": "pak-choi",
+					"name": "pak choi",
+					"qty": "2",
+					"essential": true
+				},
+				{
+					"id": "sticky-rice",
+					"name": "sticky rice",
+					"qty": "for 2",
+					"essential": false
+				}
+			],
+			"premium": [
+				{
+					"id": "soy-sauce",
+					"name": "soy sauce",
+					"qty": "2 tbsp",
+					"essential": true
+				},
+				{
+					"id": "chilli",
+					"name": "red chilli",
+					"qty": "1",
+					"essential": true
+				},
+				{
+					"id": "ginger",
+					"name": "ginger",
+					"qty": "15g",
+					"essential": true
+				},
+				{
+					"id": "spring-onions",
+					"name": "spring onions",
+					"qty": "2",
+					"essential": true
+				},
+				{
+					"id": "orange",
+					"name": "orange",
+					"qty": "1",
+					"essential": true
+				},
+				{
+					"id": "honey",
+					"name": "honey",
+					"qty": "½ tbsp",
+					"essential": true
+				},
+				{
+					"id": "salmon",
+					"name": "skinless, boneless salmon fillets",
+					"qty": "2",
+					"essential": true
+				},
+				{
+					"id": "pak-choi",
+					"name": "pak choi",
+					"qty": "2",
+					"essential": true
+				},
+				{
+					"id": "sticky-rice",
+					"name": "sticky rice",
+					"qty": "for 2",
+					"essential": false
+				}
+			]
+		},
+		"steps": {
+			"standard": [
+				{
+					"id": "slice-chilli",
+					"section": "Prep",
+					"goal": "Slice the chilli",
+					"action": "prep",
+					"instructions": [
+						"Wash the {chilli}.",
+						"Optional: Remove the seeds.",
+						"Slice finely."
+					],
+					"refs": [
+						{
+							"ingredientId": "chilli",
+							"name": "red chilli",
+							"qty": "1"
+						}
+					]
+				},
+				{
+					"id": "cut-ginger",
+					"section": "Prep",
+					"goal": "Cut the ginger",
+					"action": "prep",
+					"instructions": [
+						"Peel the {ginger}.",
+						"Cut into matchsticks."
+					],
+					"refs": [
+						{
+							"ingredientId": "ginger",
+							"name": "ginger",
+							"qty": "15g"
+						}
+					]
+				},
+				{
+					"id": "slice-spring-onions",
+					"section": "Prep",
+					"goal": "Slice spring onions",
+					"action": "prep",
+					"instructions": [
+						"Wash the {spring-onions}.",
+						"Trim the ends.",
+						"Slice finely."
+					],
+					"refs": [
+						{
+							"ingredientId": "spring-onions",
+							"name": "spring onions",
+							"qty": "2"
+						}
+					]
+				},
+				{
+					"id": "juice-orange",
+					"section": "Prep",
+					"goal": "Juice the orange",
+					"action": "prep",
+					"instructions": [
+						"Cut the {orange} in half.",
+						"Squeeze the juice into a bowl."
+					],
+					"refs": [
+						{
+							"ingredientId": "orange",
+							"name": "orange",
+							"qty": "1"
+						}
+					]
+				},
+				{
+					"id": "quarter-pak-choi",
+					"section": "Prep",
+					"goal": "Quarter pak choi",
+					"action": "prep",
+					"instructions": [
+						"Wash the {pak-choi}.",
+						"Trim the tough ends.",
+						"Cut into quarters."
+					],
+					"refs": [
+						{
+							"ingredientId": "pak-choi",
+							"name": "pak choi",
+							"qty": "2"
+						}
+					]
+				},
+				{
+					"id": "cook-rice",
+					"section": "Prep",
+					"goal": "Cook the rice",
+					"action": "cook",
+					"essential": false,
+					"instructions": [
+						"Optional: Cook the {sticky-rice} following the packet."
+					],
+					"refs": [
+						{
+							"ingredientId": "sticky-rice",
+							"name": "sticky rice",
+							"qty": "for 2"
+						}
+					]
+				},
+				{
+					"id": "mix-sauce",
+					"section": "Make the parcels",
+					"goal": "Mix the sauce",
+					"action": "mix",
+					"instructions": [
+						"Add the {soy-sauce} and {honey} to the {mix-orange-juice}.",
+						"Add the {mix-sliced-chilli}, {mix-ginger} and {mix-spring-onions}.",
+						"Mix."
+					],
+					"refs": [
+						{
+							"ingredientId": "soy-sauce",
+							"name": "soy sauce",
+							"qty": "2 tbsp"
+						},
+						{
+							"ingredientId": "honey",
+							"name": "honey",
+							"qty": "½ tbsp"
+						},
+						{
+							"ingredientId": "mix-orange-juice",
+							"name": "orange juice",
+							"qty": "1",
+							"mix": true,
+							"of": "orange"
+						},
+						{
+							"ingredientId": "mix-sliced-chilli",
+							"name": "sliced chilli",
+							"qty": "1",
+							"mix": true,
+							"of": "chilli"
+						},
+						{
+							"ingredientId": "mix-ginger",
+							"name": "ginger matchsticks",
+							"qty": "15g",
+							"mix": true,
+							"of": "ginger"
+						},
+						{
+							"ingredientId": "mix-spring-onions",
+							"name": "sliced spring onions",
+							"qty": "2",
+							"mix": true,
+							"of": "spring-onions"
+						}
+					]
+				},
+				{
+					"id": "cut-parchment",
+					"section": "Make the parcels",
+					"goal": "Cut the parchment",
+					"action": "prep",
+					"instructions": [
+						"Cut two large squares of baking parchment."
+					],
+					"refs": []
+				},
+				{
+					"id": "fill-parchment",
+					"section": "Make the parcels",
+					"goal": "Fill the parchment",
+					"action": "add",
+					"instructions": [
+						"Divide the {salmon} between the middles of the squares.",
+						"Divide the {mix-pak-choi} between them."
+					],
+					"refs": [
+						{
+							"ingredientId": "salmon",
+							"name": "salmon fillets",
+							"qty": "2"
+						},
+						{
+							"ingredientId": "mix-pak-choi",
+							"name": "pak choi quarters",
+							"qty": "2",
+							"mix": true,
+							"of": "pak-choi"
+						}
+					]
+				},
+				{
+					"id": "fold-corners",
+					"section": "Make the parcels",
+					"goal": "Fold the corners",
+					"action": "prep",
+					"instructions": [
+						"Bring the parchment up over the {salmon}.",
+						"Pinch and fold the corners together.",
+						"Move the parcels to a plate."
+					],
+					"refs": [
+						{
+							"ingredientId": "salmon",
+							"name": "salmon",
+							"qty": ""
+						}
+					]
+				},
+				{
+					"id": "seal-parcels",
+					"section": "Make the parcels",
+					"goal": "Add sauce, seal",
+					"action": "add",
+					"instructions": [
+						"Divide the {mix-sauce} between the {mix-parcels}.",
+						"Fold in the ends to seal well."
+					],
+					"refs": [
+						{
+							"ingredientId": "mix-sauce",
+							"name": "sauce",
+							"qty": "",
+							"mix": true
+						},
+						{
+							"ingredientId": "mix-parcels",
+							"name": "parcels",
+							"qty": "",
+							"mix": true
+						}
+					]
+				},
+				{
+					"id": "microwave-parcels",
+					"section": "Cook the salmon",
+					"goal": "Microwave the parcels",
+					"action": "cook",
+					"timerName": "Salmon",
+					"instructions": [
+						"Put the plate of {mix-parcels} in the microwave.",
+						"Cook on high for 4-5 minutes, until the {salmon} is tender."
+					],
+					"refs": [
+						{
+							"ingredientId": "mix-parcels",
+							"name": "parcels",
+							"qty": "",
+							"mix": true
+						},
+						{
+							"ingredientId": "salmon",
+							"name": "salmon",
+							"qty": ""
+						}
+					],
+					"timer": 240
+				},
+				{
+					"id": "pour-sauce",
+					"section": "Serve",
+					"goal": "Serve the salmon",
+					"action": "serve",
+					"instructions": [
+						"Open the {mix-parcels}.",
+						"Pour the {mix-sauce} over the {salmon}."
+					],
+					"refs": [
+						{
+							"ingredientId": "mix-parcels",
+							"name": "parcels",
+							"qty": "",
+							"mix": true
+						},
+						{
+							"ingredientId": "mix-sauce",
+							"name": "sauce",
+							"qty": "",
+							"mix": true
+						},
+						{
+							"ingredientId": "salmon",
+							"name": "salmon",
+							"qty": ""
+						}
+					]
+				},
+				{
+					"id": "serve-rice",
+					"section": "Serve",
+					"goal": "Add the rice",
+					"action": "serve",
+					"essential": false,
+					"instructions": [
+						"Optional: Serve with the {sticky-rice}."
+					],
+					"refs": [
+						{
+							"ingredientId": "sticky-rice",
+							"name": "sticky rice",
+							"qty": ""
+						}
+					]
+				}
+			]
+		}
+	},
+	{
+		"id": "roast-turkey-with-rosemary-thyme-lemon-butter",
+		"title": "Roast turkey with rosemary, thyme and lemon butter",
+		"serves": 8,
+		"ingredients": {
+			"simple": [
+				{
+					"id": "turkey",
+					"name": "free-range Bronze turkey",
+					"qty": "4-6kg",
+					"essential": true
+				},
+				{
+					"id": "butter",
+					"name": "salted butter",
+					"qty": "200g",
+					"essential": true
+				},
+				{
+					"id": "lemons",
+					"name": "unwaxed lemons",
+					"qty": "2",
+					"essential": true
+				},
+				{
+					"id": "thyme",
+					"name": "thyme",
+					"qty": "20g",
+					"essential": true
+				},
+				{
+					"id": "rosemary",
+					"name": "rosemary",
+					"qty": "20g",
+					"essential": true
+				},
+				{
+					"id": "bacon",
+					"name": "thick unsmoked streaky bacon",
+					"qty": "10 rashers",
+					"essential": true
+				},
+				{
+					"id": "onions",
+					"name": "onions",
+					"qty": "2",
+					"essential": true
+				},
+				{
+					"id": "carrots",
+					"name": "carrots",
+					"qty": "2",
+					"essential": true
+				},
+				{
+					"id": "celery",
+					"name": "celery",
+					"qty": "2 sticks",
+					"essential": true
+				},
+				{
+					"id": "garlic",
+					"name": "garlic",
+					"qty": "1 bulb",
+					"essential": true
+				},
+				{
+					"id": "salt",
+					"name": "salt",
+					"qty": "to taste",
+					"essential": true
+				},
+				{
+					"id": "pepper",
+					"name": "black pepper",
+					"qty": "to taste",
+					"essential": true
+				}
+			],
+			"standard": [
+				{
+					"id": "turkey",
+					"name": "free-range Bronze turkey",
+					"qty": "4-6kg",
+					"essential": true
+				},
+				{
+					"id": "butter",
+					"name": "salted butter",
+					"qty": "200g",
+					"essential": true
+				},
+				{
+					"id": "lemons",
+					"name": "unwaxed lemons",
+					"qty": "2",
+					"essential": true
+				},
+				{
+					"id": "thyme",
+					"name": "thyme",
+					"qty": "20g",
+					"essential": true
+				},
+				{
+					"id": "rosemary",
+					"name": "rosemary",
+					"qty": "20g",
+					"essential": true
+				},
+				{
+					"id": "bacon",
+					"name": "thick unsmoked streaky bacon",
+					"qty": "10 rashers",
+					"essential": true
+				},
+				{
+					"id": "onions",
+					"name": "onions",
+					"qty": "2",
+					"essential": true
+				},
+				{
+					"id": "carrots",
+					"name": "carrots",
+					"qty": "2",
+					"essential": true
+				},
+				{
+					"id": "celery",
+					"name": "celery",
+					"qty": "2 sticks",
+					"essential": true
+				},
+				{
+					"id": "garlic",
+					"name": "garlic",
+					"qty": "1 bulb",
+					"essential": true
+				},
+				{
+					"id": "salt",
+					"name": "salt",
+					"qty": "to taste",
+					"essential": true
+				},
+				{
+					"id": "pepper",
+					"name": "black pepper",
+					"qty": "to taste",
+					"essential": true
+				}
+			],
+			"premium": [
+				{
+					"id": "turkey",
+					"name": "free-range Bronze turkey",
+					"qty": "4-6kg",
+					"essential": true
+				},
+				{
+					"id": "butter",
+					"name": "salted butter",
+					"qty": "200g",
+					"essential": true
+				},
+				{
+					"id": "lemons",
+					"name": "unwaxed lemons",
+					"qty": "2",
+					"essential": true
+				},
+				{
+					"id": "thyme",
+					"name": "thyme",
+					"qty": "20g",
+					"essential": true
+				},
+				{
+					"id": "rosemary",
+					"name": "rosemary",
+					"qty": "20g",
+					"essential": true
+				},
+				{
+					"id": "bacon",
+					"name": "thick unsmoked streaky bacon",
+					"qty": "10 rashers",
+					"essential": true
+				},
+				{
+					"id": "onions",
+					"name": "onions",
+					"qty": "2",
+					"essential": true
+				},
+				{
+					"id": "carrots",
+					"name": "carrots",
+					"qty": "2",
+					"essential": true
+				},
+				{
+					"id": "celery",
+					"name": "celery",
+					"qty": "2 sticks",
+					"essential": true
+				},
+				{
+					"id": "garlic",
+					"name": "garlic",
+					"qty": "1 bulb",
+					"essential": true
+				},
+				{
+					"id": "salt",
+					"name": "salt",
+					"qty": "to taste",
+					"essential": true
+				},
+				{
+					"id": "pepper",
+					"name": "black pepper",
+					"qty": "to taste",
+					"essential": true
+				}
+			]
+		},
+		"steps": {
+			"standard": [
+				{
+					"id": "soften-butter",
+					"section": "Prep",
+					"goal": "Soften the butter",
+					"action": "prep",
+					"instructions": [
+						"Take the {butter} out of the fridge.",
+						"Leave it until soft."
+					],
+					"refs": [
+						{
+							"ingredientId": "butter",
+							"name": "salted butter",
+							"qty": "200g"
+						}
+					]
+				},
+				{
+					"id": "zest-lemons",
+					"section": "Prep",
+					"goal": "Zest the lemons",
+					"action": "prep",
+					"instructions": [
+						"Wash the {lemons}.",
+						"Grate off the yellow zest."
+					],
+					"refs": [
+						{
+							"ingredientId": "lemons",
+							"name": "lemons",
+							"qty": "2"
+						}
+					]
+				},
+				{
+					"id": "quarter-lemons",
+					"section": "Prep",
+					"goal": "Quarter the lemons",
+					"action": "prep",
+					"instructions": [
+						"Cut the {lemons} into quarters."
+					],
+					"refs": [
+						{
+							"ingredientId": "lemons",
+							"name": "lemons",
+							"qty": "2"
+						}
+					]
+				},
+				{
+					"id": "prep-thyme",
+					"section": "Prep",
+					"goal": "Chop the thyme",
+					"action": "prep",
+					"instructions": [
+						"Wash and dry the {thyme}.",
+						"Pull off the leaves.",
+						"Keep the stalks.",
+						"Chop the leaves finely."
+					],
+					"refs": [
+						{
+							"ingredientId": "thyme",
+							"name": "thyme",
+							"qty": "20g"
+						}
+					]
+				},
+				{
+					"id": "prep-rosemary",
+					"section": "Prep",
+					"goal": "Chop the rosemary",
+					"action": "prep",
+					"instructions": [
+						"Wash and dry the {rosemary}.",
+						"Pull off the leaves.",
+						"Keep the stalks.",
+						"Chop the leaves finely."
+					],
+					"refs": [
+						{
+							"ingredientId": "rosemary",
+							"name": "rosemary",
+							"qty": "20g"
+						}
+					]
+				},
+				{
+					"id": "quarter-onions",
+					"section": "Prep",
+					"goal": "Quarter the onions",
+					"action": "prep",
+					"instructions": [
+						"Peel the {onions}.",
+						"Cut into quarters."
+					],
+					"refs": [
+						{
+							"ingredientId": "onions",
+							"name": "onions",
+							"qty": "2"
+						}
+					]
+				},
+				{
+					"id": "cut-carrots",
+					"section": "Prep",
+					"goal": "Cut the carrots",
+					"action": "prep",
+					"instructions": [
+						"Peel the {carrots}.",
+						"Cut into 5cm chunks."
+					],
+					"refs": [
+						{
+							"ingredientId": "carrots",
+							"name": "carrots",
+							"qty": "2"
+						}
+					]
+				},
+				{
+					"id": "cut-celery",
+					"section": "Prep",
+					"goal": "Cut the celery",
+					"action": "prep",
+					"instructions": [
+						"Wash and trim the {celery}.",
+						"Cut into 5cm chunks."
+					],
+					"refs": [
+						{
+							"ingredientId": "celery",
+							"name": "celery",
+							"qty": "2 sticks"
+						}
+					]
+				},
+				{
+					"id": "halve-garlic",
+					"section": "Prep",
+					"goal": "Halve the garlic",
+					"action": "prep",
+					"instructions": [
+						"Cut the {garlic} bulb in half crossways."
+					],
+					"refs": [
+						{
+							"ingredientId": "garlic",
+							"name": "garlic",
+							"qty": "1"
+						}
+					]
+				},
+				{
+					"id": "make-butter",
+					"section": "Prepare the turkey",
+					"goal": "Make herb butter",
+					"action": "mix",
+					"instructions": [
+						"Mix the {butter}, {mix-thyme-leaves}, {mix-rosemary-leaves} and {mix-lemon-zest} in a bowl."
+					],
+					"refs": [
+						{
+							"ingredientId": "butter",
+							"name": "salted butter",
+							"qty": "200g"
+						},
+						{
+							"ingredientId": "mix-thyme-leaves",
+							"name": "thyme leaves",
+							"qty": "20g",
+							"mix": true,
+							"of": "thyme"
+						},
+						{
+							"ingredientId": "mix-rosemary-leaves",
+							"name": "rosemary leaves",
+							"qty": "20g",
+							"mix": true,
+							"of": "rosemary"
+						},
+						{
+							"ingredientId": "mix-lemon-zest",
+							"name": "lemon zest",
+							"qty": "2",
+							"mix": true,
+							"of": "lemons"
+						}
+					]
+				},
+				{
+					"id": "trim-turkey",
+					"section": "Prepare the turkey",
+					"goal": "Trim the turkey",
+					"action": "prep",
+					"essential": false,
+					"instructions": [
+						"Optional: Cut off the {turkey} wingtips and drumstick feather tips.",
+						"Cut off the fleshy tail bump.",
+						"Refrigerate the trimmings for gravy."
+					],
+					"refs": [
+						{
+							"ingredientId": "turkey",
+							"name": "turkey",
+							"qty": ""
+						}
+					]
+				},
+				{
+					"id": "stuff-turkey",
+					"section": "Prepare the turkey",
+					"goal": "Stuff the turkey",
+					"action": "add",
+					"instructions": [
+						"Put the {mix-lemon-quarters}, {mix-thyme-stalks}, {mix-rosemary-stalks} and {mix-stuffing-onions} inside the {turkey}."
+					],
+					"refs": [
+						{
+							"ingredientId": "mix-lemon-quarters",
+							"name": "lemon quarters",
+							"qty": "2",
+							"mix": true,
+							"of": "lemons"
+						},
+						{
+							"ingredientId": "mix-thyme-stalks",
+							"name": "thyme stalks",
+							"qty": "20g",
+							"mix": true,
+							"of": "thyme"
+						},
+						{
+							"ingredientId": "mix-rosemary-stalks",
+							"name": "rosemary stalks",
+							"qty": "20g",
+							"mix": true,
+							"of": "rosemary"
+						},
+						{
+							"ingredientId": "mix-stuffing-onions",
+							"name": "onion quarters",
+							"qty": "1",
+							"mix": true,
+							"of": "onions"
+						},
+						{
+							"ingredientId": "turkey",
+							"name": "turkey",
+							"qty": "4-6kg"
+						}
+					]
+				},
+				{
+					"id": "tie-legs",
+					"section": "Prepare the turkey",
+					"goal": "Tie the legs",
+					"action": "prep",
+					"essential": false,
+					"instructions": [
+						"Optional: Tie the {turkey} legs together with string."
+					],
+					"refs": [
+						{
+							"ingredientId": "turkey",
+							"name": "turkey",
+							"qty": ""
+						}
+					]
+				},
+				{
+					"id": "butter-turkey",
+					"section": "Prepare the turkey",
+					"goal": "Butter the skin",
+					"action": "add",
+					"instructions": [
+						"Pat the {turkey} skin dry with kitchen paper.",
+						"Spread the {mix-herb-butter} evenly over the skin."
+					],
+					"refs": [
+						{
+							"ingredientId": "turkey",
+							"name": "turkey",
+							"qty": ""
+						},
+						{
+							"ingredientId": "mix-herb-butter",
+							"name": "herb butter",
+							"qty": "",
+							"mix": true
+						}
+					]
+				},
+				{
+					"id": "add-bacon",
+					"section": "Prepare the turkey",
+					"goal": "Add the bacon",
+					"action": "add",
+					"instructions": [
+						"Season the {turkey} with {salt} and {pepper}.",
+						"Lay the {bacon} over the breasts and legs."
+					],
+					"refs": [
+						{
+							"ingredientId": "turkey",
+							"name": "turkey",
+							"qty": ""
+						},
+						{
+							"ingredientId": "salt",
+							"name": "salt",
+							"qty": "to taste"
+						},
+						{
+							"ingredientId": "pepper",
+							"name": "black pepper",
+							"qty": "to taste"
+						},
+						{
+							"ingredientId": "bacon",
+							"name": "bacon",
+							"qty": "10 rashers"
+						}
+					]
+				},
+				{
+					"id": "line-tin",
+					"section": "Prepare the turkey",
+					"goal": "Line the tin",
+					"action": "prep",
+					"instructions": [
+						"Lay two large foil sheets crossways in a large roasting tin.",
+						"Leave the ends hanging over the edges."
+					],
+					"refs": []
+				},
+				{
+					"id": "fill-tin",
+					"section": "Prepare the turkey",
+					"goal": "Fill the tin",
+					"action": "add",
+					"instructions": [
+						"Put the {mix-tin-onions}, {mix-carrot-chunks}, {mix-celery-chunks} and {mix-halved-garlic} in the tin.",
+						"Put the {turkey} on top."
+					],
+					"refs": [
+						{
+							"ingredientId": "mix-tin-onions",
+							"name": "onion quarters",
+							"qty": "1",
+							"mix": true,
+							"of": "onions"
+						},
+						{
+							"ingredientId": "mix-carrot-chunks",
+							"name": "carrot chunks",
+							"qty": "2",
+							"mix": true,
+							"of": "carrots"
+						},
+						{
+							"ingredientId": "mix-celery-chunks",
+							"name": "celery chunks",
+							"qty": "2 sticks",
+							"mix": true,
+							"of": "celery"
+						},
+						{
+							"ingredientId": "mix-halved-garlic",
+							"name": "halved garlic",
+							"qty": "1 bulb",
+							"mix": true,
+							"of": "garlic"
+						},
+						{
+							"ingredientId": "turkey",
+							"name": "turkey",
+							"qty": ""
+						}
+					]
+				},
+				{
+					"id": "add-thermometer",
+					"section": "Prepare the turkey",
+					"goal": "Insert the thermometer",
+					"action": "prep",
+					"essential": false,
+					"instructions": [
+						"Optional: Push a non-digital meat thermometer into the thickest thigh part."
+					],
+					"refs": []
+				},
+				{
+					"id": "wrap-turkey",
+					"section": "Prepare the turkey",
+					"goal": "Wrap the turkey",
+					"action": "prep",
+					"instructions": [
+						"Fold the foil to enclose the {turkey} and vegetables.",
+						"Leave a large air gap at the top."
+					],
+					"refs": [
+						{
+							"ingredientId": "turkey",
+							"name": "turkey",
+							"qty": ""
+						}
+					]
+				},
+				{
+					"id": "chill-overnight",
+					"section": "Prepare the turkey",
+					"goal": "Chill if wanted",
+					"action": "rest",
+					"essential": false,
+					"instructions": [
+						"Optional: Refrigerate the tin overnight to cook the next day."
+					],
+					"refs": []
+				},
+				{
+					"id": "heat-oven",
+					"section": "Roast the turkey",
+					"goal": "Heat the oven",
+					"action": "prep",
+					"instructions": [
+						"Heat the oven to 160°C, gas mark 3."
+					],
+					"refs": []
+				},
+				{
+					"id": "roast-turkey",
+					"section": "Roast the turkey",
+					"goal": "Roast the turkey",
+					"action": "cook",
+					"timerName": "Turkey",
+					"instructions": [
+						"Put the tin in the oven.",
+						"Roast 4kg for 2 hours 45 minutes, 6kg for 3½ hours."
+					],
+					"refs": [],
+					"timer": 9900
+				},
+				{
+					"id": "baste-turkey",
+					"section": "Roast the turkey",
+					"goal": "Baste during roasting",
+					"action": "cook",
+					"instructions": [
+						"Open the foil a few times during roasting.",
+						"Spoon the juices over the {turkey}.",
+						"Close the foil."
+					],
+					"refs": [
+						{
+							"ingredientId": "turkey",
+							"name": "turkey",
+							"qty": ""
+						}
+					]
+				},
+				{
+					"id": "raise-heat",
+					"section": "Roast the turkey",
+					"goal": "Raise the heat",
+					"action": "cook",
+					"instructions": [
+						"Increase the oven to 220°C, gas mark 7, after the roasting time."
+					],
+					"refs": []
+				},
+				{
+					"id": "remove-bacon",
+					"section": "Roast the turkey",
+					"goal": "Remove the bacon",
+					"action": "prep",
+					"instructions": [
+						"Take the tin out of the oven.",
+						"Fold back the foil.",
+						"Remove the {bacon}.",
+						"Save it for sandwiches."
+					],
+					"refs": [
+						{
+							"ingredientId": "bacon",
+							"name": "bacon",
+							"qty": ""
+						}
+					]
+				},
+				{
+					"id": "brown-turkey",
+					"section": "Roast the turkey",
+					"goal": "Brown the skin",
+					"action": "cook",
+					"timerName": "Turkey",
+					"instructions": [
+						"Spoon the juices over the {turkey}.",
+						"Roast uncovered for 20-30 minutes, until brown and crisp."
+					],
+					"refs": [
+						{
+							"ingredientId": "turkey",
+							"name": "turkey",
+							"qty": ""
+						}
+					],
+					"timer": 1200
+				},
+				{
+					"id": "check-temperature",
+					"section": "Check and rest",
+					"goal": "Check the temperature",
+					"action": "cook",
+					"instructions": [
+						"Push a meat thermometer into the thickest part of the thigh.",
+						"Check that it reads 75-80°C."
+					],
+					"refs": []
+				},
+				{
+					"id": "check-juices",
+					"section": "Check and rest",
+					"goal": "Check the juices",
+					"action": "cook",
+					"instructions": [
+						"Check that the juices run clear.",
+						"Check that no pink meat remains."
+					],
+					"refs": []
+				},
+				{
+					"id": "cook-longer",
+					"section": "Check and rest",
+					"goal": "Cook longer if needed",
+					"action": "cook",
+					"instructions": [
+						"Roast longer if pink, juices unclear, or below 75°C.",
+						"Cover with foil if already brown enough."
+					],
+					"refs": []
+				},
+				{
+					"id": "rest-turkey",
+					"section": "Check and rest",
+					"goal": "Rest the turkey",
+					"action": "rest",
+					"timerName": "Turkey",
+					"instructions": [
+						"Move the {turkey} to a board or platter.",
+						"Cover loosely with foil.",
+						"Rest for at least 30 minutes."
+					],
+					"refs": [
+						{
+							"ingredientId": "turkey",
+							"name": "turkey",
+							"qty": ""
+						}
+					],
+					"timer": 1800
+				},
+				{
+					"id": "keep-tin",
+					"section": "Serve",
+					"goal": "Save for gravy",
+					"action": "prep",
+					"instructions": [
+						"Keep the roasting tin and vegetables for gravy."
+					],
+					"refs": []
+				},
+				{
+					"id": "carve-turkey",
+					"section": "Serve",
+					"goal": "Carve the turkey",
+					"action": "serve",
+					"instructions": [
+						"Carve the {turkey}."
+					],
+					"refs": [
+						{
+							"ingredientId": "turkey",
+							"name": "turkey",
+							"qty": ""
+						}
+					]
+				}
+			]
+		}
+	},
+	{
+		"id": "courgette-pasta-bake",
+		"title": "Courgette pasta bake",
+		"serves": 4,
+		"ingredients": {
+			"simple": [
+				{
+					"id": "olive-oil",
+					"name": "olive oil",
+					"qty": "2 tbsp",
+					"essential": true,
+					"substitute": "the same amount of vegetable oil"
+				},
+				{
+					"id": "onion",
+					"name": "onion",
+					"qty": "1",
+					"essential": true,
+					"substitute": "3 shallots"
+				},
+				{
+					"id": "garlic",
+					"name": "garlic",
+					"qty": "2 cloves",
+					"essential": true,
+					"substitute": "½ tsp garlic powder"
+				},
+				{
+					"id": "courgettes",
+					"name": "courgettes",
+					"qty": "2",
+					"essential": true
+				},
+				{
+					"id": "tomatoes",
+					"name": "tinned chopped tomatoes",
+					"qty": "800g (2 x 400g tins)",
+					"essential": true,
+					"substitute": "the same amount of passata"
+				},
+				{
+					"id": "oregano",
+					"name": "dried oregano",
+					"qty": "1 tsp",
+					"essential": true,
+					"substitute": "the same amount of dried mixed herbs"
+				},
+				{
+					"id": "thyme",
+					"name": "dried thyme",
+					"qty": "1 tsp",
+					"essential": true,
+					"substitute": "the same amount of dried mixed herbs"
+				},
+				{
+					"id": "vegetable-stock",
+					"name": "vegetable stock",
+					"qty": "150ml",
+					"essential": true,
+					"substitute": "the same amount of water"
+				},
+				{
+					"id": "milk",
+					"name": "milk",
+					"qty": "100ml",
+					"essential": true,
+					"substitute": "the same amount of extra vegetable stock"
+				},
+				{
+					"id": "penne",
+					"name": "penne",
+					"qty": "300g",
+					"essential": true,
+					"substitute": "the same amount of fusilli"
+				},
+				{
+					"id": "mozzarella",
+					"name": "mozzarella",
+					"qty": "125g",
+					"essential": true,
+					"substitute": "the same amount of cheddar"
+				},
+				{
+					"id": "basil",
+					"name": "fresh basil",
+					"qty": "a handful",
+					"essential": false,
+					"substitute": "the same amount of fresh parsley"
+				},
+				{
+					"id": "salt",
+					"name": "salt",
+					"qty": "1 tsp, plus extra to taste",
+					"essential": true
+				},
+				{
+					"id": "pepper",
+					"name": "pepper",
+					"qty": "to taste",
+					"essential": true
+				}
+			],
+			"standard": [
+				{
+					"id": "olive-oil",
+					"name": "olive oil",
+					"qty": "2 tbsp",
+					"essential": true,
+					"substitute": "the same amount of vegetable oil"
+				},
+				{
+					"id": "onion",
+					"name": "onion",
+					"qty": "1",
+					"essential": true,
+					"substitute": "3 shallots"
+				},
+				{
+					"id": "garlic",
+					"name": "garlic",
+					"qty": "2 cloves",
+					"essential": true,
+					"substitute": "½ tsp garlic powder"
+				},
+				{
+					"id": "courgettes",
+					"name": "courgettes",
+					"qty": "2",
+					"essential": true
+				},
+				{
+					"id": "tomatoes",
+					"name": "tinned chopped tomatoes",
+					"qty": "800g (2 x 400g tins)",
+					"essential": true,
+					"substitute": "the same amount of passata"
+				},
+				{
+					"id": "oregano",
+					"name": "dried oregano",
+					"qty": "1 tsp",
+					"essential": true,
+					"substitute": "the same amount of dried mixed herbs"
+				},
+				{
+					"id": "thyme",
+					"name": "dried thyme",
+					"qty": "1 tsp",
+					"essential": true,
+					"substitute": "the same amount of dried mixed herbs"
+				},
+				{
+					"id": "vegetable-stock",
+					"name": "vegetable stock",
+					"qty": "150ml",
+					"essential": true,
+					"substitute": "the same amount of water"
+				},
+				{
+					"id": "milk",
+					"name": "milk",
+					"qty": "100ml",
+					"essential": true,
+					"substitute": "the same amount of extra vegetable stock"
+				},
+				{
+					"id": "penne",
+					"name": "penne",
+					"qty": "300g",
+					"essential": true,
+					"substitute": "the same amount of fusilli"
+				},
+				{
+					"id": "mozzarella",
+					"name": "mozzarella",
+					"qty": "125g",
+					"essential": true,
+					"substitute": "the same amount of cheddar"
+				},
+				{
+					"id": "basil",
+					"name": "fresh basil",
+					"qty": "a handful",
+					"essential": false,
+					"substitute": "the same amount of fresh parsley"
+				},
+				{
+					"id": "salt",
+					"name": "salt",
+					"qty": "1 tsp, plus extra to taste",
+					"essential": true
+				},
+				{
+					"id": "pepper",
+					"name": "pepper",
+					"qty": "to taste",
+					"essential": true
+				}
+			],
+			"premium": [
+				{
+					"id": "olive-oil",
+					"name": "olive oil",
+					"qty": "2 tbsp",
+					"essential": true,
+					"substitute": "the same amount of vegetable oil"
+				},
+				{
+					"id": "onion",
+					"name": "onion",
+					"qty": "1",
+					"essential": true,
+					"substitute": "3 shallots"
+				},
+				{
+					"id": "garlic",
+					"name": "garlic",
+					"qty": "2 cloves",
+					"essential": true,
+					"substitute": "½ tsp garlic powder"
+				},
+				{
+					"id": "courgettes",
+					"name": "courgettes",
+					"qty": "2",
+					"essential": true
+				},
+				{
+					"id": "tomatoes",
+					"name": "tinned chopped tomatoes",
+					"qty": "800g (2 x 400g tins)",
+					"essential": true,
+					"substitute": "the same amount of passata"
+				},
+				{
+					"id": "oregano",
+					"name": "dried oregano",
+					"qty": "1 tsp",
+					"essential": true,
+					"substitute": "the same amount of dried mixed herbs"
+				},
+				{
+					"id": "thyme",
+					"name": "dried thyme",
+					"qty": "1 tsp",
+					"essential": true,
+					"substitute": "the same amount of dried mixed herbs"
+				},
+				{
+					"id": "vegetable-stock",
+					"name": "vegetable stock",
+					"qty": "150ml",
+					"essential": true,
+					"substitute": "the same amount of water"
+				},
+				{
+					"id": "milk",
+					"name": "milk",
+					"qty": "100ml",
+					"essential": true,
+					"substitute": "the same amount of extra vegetable stock"
+				},
+				{
+					"id": "penne",
+					"name": "penne",
+					"qty": "300g",
+					"essential": true,
+					"substitute": "the same amount of fusilli"
+				},
+				{
+					"id": "mozzarella",
+					"name": "mozzarella",
+					"qty": "125g",
+					"essential": true,
+					"substitute": "the same amount of cheddar"
+				},
+				{
+					"id": "basil",
+					"name": "fresh basil",
+					"qty": "a handful",
+					"essential": false,
+					"substitute": "the same amount of fresh parsley"
+				},
+				{
+					"id": "salt",
+					"name": "salt",
+					"qty": "1 tsp, plus extra to taste",
+					"essential": true
+				},
+				{
+					"id": "pepper",
+					"name": "pepper",
+					"qty": "to taste",
+					"essential": true
+				}
+			]
+		},
+		"steps": {
+			"standard": [
+				{
+					"id": "chop-onion",
+					"section": "Prep",
+					"goal": "Chop the onion",
+					"action": "prep",
+					"instructions": [
+						"Peel and finely chop the {onion}."
+					],
+					"refs": [
+						{
+							"ingredientId": "onion",
+							"name": "onion",
+							"qty": "1"
+						}
+					]
+				},
+				{
+					"id": "crush-garlic",
+					"section": "Prep",
+					"goal": "Crush the garlic",
+					"action": "prep",
+					"instructions": [
+						"Peel and crush the {garlic}."
+					],
+					"refs": [
+						{
+							"ingredientId": "garlic",
+							"name": "garlic",
+							"qty": "2 cloves"
+						}
+					]
+				},
+				{
+					"id": "cut-courgettes",
+					"section": "Prep",
+					"goal": "Cut the courgettes",
+					"action": "prep",
+					"instructions": [
+						"Wash the {courgettes}.",
+						"Trim off the ends.",
+						"Cut into 2cm chunks."
+					],
+					"refs": [
+						{
+							"ingredientId": "courgettes",
+							"name": "courgettes",
+							"qty": "2"
+						}
+					]
+				},
+				{
+					"id": "slice-mozzarella",
+					"section": "Prep",
+					"goal": "Slice the mozzarella",
+					"action": "prep",
+					"instructions": [
+						"Drain the {mozzarella}.",
+						"Cut into 5mm slices."
+					],
+					"refs": [
+						{
+							"ingredientId": "mozzarella",
+							"name": "mozzarella",
+							"qty": "125g"
+						}
+					]
+				},
+				{
+					"id": "wash-basil",
+					"section": "Prep",
+					"goal": "Wash the basil",
+					"action": "prep",
+					"essential": false,
+					"instructions": [
+						"Wash the {basil}.",
+						"Pick off the leaves."
+					],
+					"refs": [
+						{
+							"ingredientId": "basil",
+							"name": "fresh basil",
+							"qty": "a handful"
+						}
+					]
+				},
+				{
+					"id": "fry-onion",
+					"section": "Make the sauce",
+					"goal": "Fry the onion",
+					"action": "cook",
+					"timerName": "Onion",
+					"instructions": [
+						"Heat the {olive-oil} in a large pan over medium heat.",
+						"Fry the {mix-chopped-onion} for 8 minutes, until soft."
+					],
+					"refs": [
+						{
+							"ingredientId": "olive-oil",
+							"name": "olive oil",
+							"qty": "2 tbsp"
+						},
+						{
+							"ingredientId": "mix-chopped-onion",
+							"name": "chopped onion",
+							"qty": "1",
+							"mix": true,
+							"of": "onion"
+						}
+					],
+					"timer": 480
+				},
+				{
+					"id": "fry-courgettes",
+					"section": "Make the sauce",
+					"goal": "Fry the courgettes",
+					"action": "cook",
+					"timerName": "Courgettes",
+					"instructions": [
+						"Add the {mix-crushed-garlic} and {mix-courgette-chunks}.",
+						"Fry for 5 minutes."
+					],
+					"refs": [
+						{
+							"ingredientId": "mix-crushed-garlic",
+							"name": "crushed garlic",
+							"qty": "2 cloves",
+							"mix": true,
+							"of": "garlic"
+						},
+						{
+							"ingredientId": "mix-courgette-chunks",
+							"name": "courgette chunks",
+							"qty": "2",
+							"mix": true,
+							"of": "courgettes"
+						}
+					],
+					"timer": 300
+				},
+				{
+					"id": "simmer-sauce",
+					"section": "Make the sauce",
+					"goal": "Simmer the sauce",
+					"action": "boil",
+					"timerName": "Sauce",
+					"instructions": [
+						"Add the {tomatoes}, {oregano}, {thyme} and {vegetable-stock}.",
+						"Bring to the boil.",
+						"Turn down the heat and simmer for 20 minutes."
+					],
+					"refs": [
+						{
+							"ingredientId": "tomatoes",
+							"name": "tinned chopped tomatoes",
+							"qty": "800g"
+						},
+						{
+							"ingredientId": "oregano",
+							"name": "dried oregano",
+							"qty": "1 tsp"
+						},
+						{
+							"ingredientId": "thyme",
+							"name": "dried thyme",
+							"qty": "1 tsp"
+						},
+						{
+							"ingredientId": "vegetable-stock",
+							"name": "vegetable stock",
+							"qty": "150ml"
+						}
+					],
+					"timer": 1200
+				},
+				{
+					"id": "heat-oven",
+					"section": "Cook the pasta",
+					"goal": "Heat the oven",
+					"action": "cook",
+					"instructions": [
+						"Heat the oven to 200C."
+					],
+					"refs": []
+				},
+				{
+					"id": "boil-water",
+					"section": "Cook the pasta",
+					"goal": "Boil the water",
+					"action": "boil",
+					"instructions": [
+						"Fill another large pan with water.",
+						"Add the {salt}.",
+						"Bring to the boil."
+					],
+					"refs": [
+						{
+							"ingredientId": "salt",
+							"name": "salt",
+							"qty": "1 tsp"
+						}
+					]
+				},
+				{
+					"id": "cook-penne",
+					"section": "Cook the pasta",
+					"goal": "Boil the penne",
+					"action": "boil",
+					"timerName": "Penne",
+					"instructions": [
+						"Add the {penne} to the boiling water.",
+						"Boil for 10 minutes."
+					],
+					"refs": [
+						{
+							"ingredientId": "penne",
+							"name": "penne",
+							"qty": "300g"
+						}
+					],
+					"timer": 600
+				},
+				{
+					"id": "drain-penne",
+					"section": "Cook the pasta",
+					"goal": "Drain the penne",
+					"action": "prep",
+					"instructions": [
+						"Drain the {mix-cooked-penne}."
+					],
+					"refs": [
+						{
+							"ingredientId": "mix-cooked-penne",
+							"name": "cooked penne",
+							"qty": "300g",
+							"mix": true,
+							"of": "penne"
+						}
+					]
+				},
+				{
+					"id": "finish-sauce",
+					"section": "Assemble and bake",
+					"goal": "Finish the sauce",
+					"action": "mix",
+					"instructions": [
+						"Wait for the sauce timer to end.",
+						"Stir in the {milk}.",
+						"Add the {salt} and {pepper}."
+					],
+					"refs": [
+						{
+							"ingredientId": "milk",
+							"name": "milk",
+							"qty": "100ml"
+						},
+						{
+							"ingredientId": "salt",
+							"name": "salt",
+							"qty": "to taste"
+						},
+						{
+							"ingredientId": "pepper",
+							"name": "pepper",
+							"qty": "to taste"
+						}
+					]
+				},
+				{
+					"id": "mix-pasta",
+					"section": "Assemble and bake",
+					"goal": "Mix in the pasta",
+					"action": "mix",
+					"instructions": [
+						"Mix the {mix-cooked-penne} into the sauce.",
+						"Tip into a large baking dish."
+					],
+					"refs": [
+						{
+							"ingredientId": "mix-cooked-penne",
+							"name": "cooked penne",
+							"qty": "300g",
+							"mix": true,
+							"of": "penne"
+						}
+					]
+				},
+				{
+					"id": "add-mozzarella",
+					"section": "Assemble and bake",
+					"goal": "Add the cheese",
+					"action": "add",
+					"instructions": [
+						"Put the {mix-mozzarella-slices} on top."
+					],
+					"refs": [
+						{
+							"ingredientId": "mix-mozzarella-slices",
+							"name": "mozzarella slices",
+							"qty": "125g",
+							"mix": true,
+							"of": "mozzarella"
+						}
+					]
+				},
+				{
+					"id": "bake-pasta",
+					"section": "Assemble and bake",
+					"goal": "Bake the pasta",
+					"action": "cook",
+					"timerName": "Pasta bake",
+					"instructions": [
+						"Bake for 20 minutes, until golden."
+					],
+					"refs": [],
+					"timer": 1200
+				},
+				{
+					"id": "serve",
+					"section": "Serve",
+					"goal": "Add the basil",
+					"action": "serve",
+					"essential": false,
+					"instructions": [
+						"Scatter the {basil} over the top.",
+						"Serve."
+					],
+					"refs": [
+						{
+							"ingredientId": "basil",
+							"name": "fresh basil",
+							"qty": "a handful"
+						}
+					]
+				}
+			]
+		}
+	},
+	{
+		"id": "roast-lamb-with-potatoes",
+		"title": "Roast lamb with potatoes",
+		"serves": 6,
+		"ingredients": {
+			"simple": [
+				{
+					"id": "leg-of-lamb",
+					"name": "leg of lamb",
+					"qty": "1 large (about 2kg)",
+					"essential": true
+				},
+				{
+					"id": "garlic",
+					"name": "garlic",
+					"qty": "4 cloves",
+					"essential": true
+				},
+				{
+					"id": "rosemary",
+					"name": "fresh rosemary",
+					"qty": "a few sprigs",
+					"essential": true,
+					"substitute": "the same amount of fresh thyme sprigs"
+				},
+				{
+					"id": "olive-oil",
+					"name": "olive oil",
+					"qty": "2 tbsp",
+					"essential": true,
+					"substitute": "the same amount of vegetable oil"
+				},
+				{
+					"id": "salt",
+					"name": "salt",
+					"qty": "1 tsp, plus extra to taste",
+					"essential": true
+				},
+				{
+					"id": "pepper",
+					"name": "pepper",
+					"qty": "½ tsp, plus extra to taste",
+					"essential": true
+				},
+				{
+					"id": "potatoes",
+					"name": "potatoes",
+					"qty": "1kg",
+					"essential": true
+				},
+				{
+					"id": "carrots",
+					"name": "carrots",
+					"qty": "2",
+					"essential": true,
+					"substitute": "the same amount of parsnips"
+				},
+				{
+					"id": "lamb-stock",
+					"name": "lamb stock",
+					"qty": "300ml",
+					"essential": true,
+					"substitute": "the same amount of chicken or beef stock"
+				},
+				{
+					"id": "plain-flour",
+					"name": "plain flour",
+					"qty": "1 tbsp",
+					"essential": true,
+					"substitute": "the same amount of gluten-free plain flour"
+				},
+				{
+					"id": "redcurrant-jelly",
+					"name": "redcurrant jelly",
+					"qty": "1 tbsp",
+					"essential": true,
+					"substitute": "the same amount of cranberry sauce"
+				}
+			],
+			"standard": [
+				{
+					"id": "leg-of-lamb",
+					"name": "leg of lamb",
+					"qty": "1 large (about 2kg)",
+					"essential": true
+				},
+				{
+					"id": "garlic",
+					"name": "garlic",
+					"qty": "4 cloves",
+					"essential": true
+				},
+				{
+					"id": "rosemary",
+					"name": "fresh rosemary",
+					"qty": "a few sprigs",
+					"essential": true,
+					"substitute": "the same amount of fresh thyme sprigs"
+				},
+				{
+					"id": "olive-oil",
+					"name": "olive oil",
+					"qty": "2 tbsp",
+					"essential": true,
+					"substitute": "the same amount of vegetable oil"
+				},
+				{
+					"id": "salt",
+					"name": "salt",
+					"qty": "1 tsp, plus extra to taste",
+					"essential": true
+				},
+				{
+					"id": "pepper",
+					"name": "pepper",
+					"qty": "½ tsp, plus extra to taste",
+					"essential": true
+				},
+				{
+					"id": "potatoes",
+					"name": "potatoes",
+					"qty": "1kg",
+					"essential": true
+				},
+				{
+					"id": "carrots",
+					"name": "carrots",
+					"qty": "2",
+					"essential": true,
+					"substitute": "the same amount of parsnips"
+				},
+				{
+					"id": "lamb-stock",
+					"name": "lamb stock",
+					"qty": "300ml",
+					"essential": true,
+					"substitute": "the same amount of chicken or beef stock"
+				},
+				{
+					"id": "plain-flour",
+					"name": "plain flour",
+					"qty": "1 tbsp",
+					"essential": true,
+					"substitute": "the same amount of gluten-free plain flour"
+				},
+				{
+					"id": "redcurrant-jelly",
+					"name": "redcurrant jelly",
+					"qty": "1 tbsp",
+					"essential": true,
+					"substitute": "the same amount of cranberry sauce"
+				}
+			],
+			"premium": [
+				{
+					"id": "leg-of-lamb",
+					"name": "leg of lamb",
+					"qty": "1 large (about 2kg)",
+					"essential": true
+				},
+				{
+					"id": "garlic",
+					"name": "garlic",
+					"qty": "4 cloves",
+					"essential": true
+				},
+				{
+					"id": "rosemary",
+					"name": "fresh rosemary",
+					"qty": "a few sprigs",
+					"essential": true,
+					"substitute": "the same amount of fresh thyme sprigs"
+				},
+				{
+					"id": "olive-oil",
+					"name": "olive oil",
+					"qty": "2 tbsp",
+					"essential": true,
+					"substitute": "the same amount of vegetable oil"
+				},
+				{
+					"id": "salt",
+					"name": "salt",
+					"qty": "1 tsp, plus extra to taste",
+					"essential": true
+				},
+				{
+					"id": "pepper",
+					"name": "pepper",
+					"qty": "½ tsp, plus extra to taste",
+					"essential": true
+				},
+				{
+					"id": "potatoes",
+					"name": "potatoes",
+					"qty": "1kg",
+					"essential": true
+				},
+				{
+					"id": "carrots",
+					"name": "carrots",
+					"qty": "2",
+					"essential": true,
+					"substitute": "the same amount of parsnips"
+				},
+				{
+					"id": "lamb-stock",
+					"name": "lamb stock",
+					"qty": "300ml",
+					"essential": true,
+					"substitute": "the same amount of chicken or beef stock"
+				},
+				{
+					"id": "plain-flour",
+					"name": "plain flour",
+					"qty": "1 tbsp",
+					"essential": true,
+					"substitute": "the same amount of gluten-free plain flour"
+				},
+				{
+					"id": "redcurrant-jelly",
+					"name": "redcurrant jelly",
+					"qty": "1 tbsp",
+					"essential": true,
+					"substitute": "the same amount of cranberry sauce"
+				}
+			]
+		},
+		"steps": {
+			"standard": [
+				{
+					"id": "slice-garlic",
+					"section": "Prep",
+					"goal": "Slice the garlic",
+					"action": "prep",
+					"instructions": [
+						"Peel the {garlic}.",
+						"Cut into thin slices, about 2mm thick."
+					],
+					"refs": [
+						{
+							"ingredientId": "garlic",
+							"name": "garlic",
+							"qty": "4 cloves"
+						}
+					]
+				},
+				{
+					"id": "prep-rosemary",
+					"section": "Prep",
+					"goal": "Prepare the rosemary",
+					"action": "prep",
+					"instructions": [
+						"Wash the {rosemary}.",
+						"Break into small sprigs, about 2cm long."
+					],
+					"refs": [
+						{
+							"ingredientId": "rosemary",
+							"name": "fresh rosemary",
+							"qty": "a few sprigs"
+						}
+					]
+				},
+				{
+					"id": "cut-potatoes",
+					"section": "Prep",
+					"goal": "Cut the potatoes",
+					"action": "prep",
+					"instructions": [
+						"Peel the {potatoes}.",
+						"Cut into 4cm chunks."
+					],
+					"refs": [
+						{
+							"ingredientId": "potatoes",
+							"name": "potatoes",
+							"qty": "1kg"
+						}
+					]
+				},
+				{
+					"id": "cut-carrots",
+					"section": "Prep",
+					"goal": "Cut the carrots",
+					"action": "prep",
+					"instructions": [
+						"Wash and peel the {carrots}.",
+						"Cut into 3cm pieces."
+					],
+					"refs": [
+						{
+							"ingredientId": "carrots",
+							"name": "carrots",
+							"qty": "2"
+						}
+					]
+				},
+				{
+					"id": "heat-oven",
+					"section": "Roast the lamb",
+					"goal": "Heat the oven",
+					"action": "cook",
+					"instructions": [
+						"Heat the oven to 200C."
+					],
+					"refs": []
+				},
+				{
+					"id": "cut-slits",
+					"section": "Roast the lamb",
+					"goal": "Stuff the lamb",
+					"action": "prep",
+					"instructions": [
+						"Cut small slits all over the {leg-of-lamb}.",
+						"Push the {mix-sliced-garlic} and {mix-rosemary-sprigs} into the slits."
+					],
+					"refs": [
+						{
+							"ingredientId": "leg-of-lamb",
+							"name": "leg of lamb",
+							"qty": "1 large (about 2kg)"
+						},
+						{
+							"ingredientId": "mix-sliced-garlic",
+							"name": "sliced garlic",
+							"qty": "4 cloves",
+							"mix": true,
+							"of": "garlic"
+						},
+						{
+							"ingredientId": "mix-rosemary-sprigs",
+							"name": "rosemary sprigs",
+							"qty": "a few sprigs",
+							"mix": true,
+							"of": "rosemary"
+						}
+					]
+				},
+				{
+					"id": "season-lamb",
+					"section": "Roast the lamb",
+					"goal": "Season the lamb",
+					"action": "mix",
+					"instructions": [
+						"Put the {leg-of-lamb} in a roasting tin.",
+						"Rub with {olive-oil}.",
+						"Season all over with {salt} and {pepper}."
+					],
+					"refs": [
+						{
+							"ingredientId": "leg-of-lamb",
+							"name": "leg of lamb",
+							"qty": ""
+						},
+						{
+							"ingredientId": "olive-oil",
+							"name": "olive oil",
+							"qty": "1 tbsp"
+						},
+						{
+							"ingredientId": "salt",
+							"name": "salt",
+							"qty": "1 tsp"
+						},
+						{
+							"ingredientId": "pepper",
+							"name": "pepper",
+							"qty": "½ tsp"
+						}
+					]
+				},
+				{
+					"id": "roast-lamb",
+					"section": "Roast the lamb",
+					"goal": "Start the roast",
+					"action": "cook",
+					"timerName": "Lamb",
+					"instructions": [
+						"Put the tin in the oven.",
+						"Roast for 40 minutes."
+					],
+					"refs": [],
+					"timer": 2400
+				},
+				{
+					"id": "oil-vegetables",
+					"section": "Roast the vegetables",
+					"goal": "Oil the vegetables",
+					"action": "mix",
+					"instructions": [
+						"Put the {mix-potato-chunks} and {mix-carrot-pieces} in a bowl.",
+						"Add the {olive-oil}.",
+						"Toss to coat."
+					],
+					"refs": [
+						{
+							"ingredientId": "mix-potato-chunks",
+							"name": "potato chunks",
+							"qty": "1kg",
+							"mix": true,
+							"of": "potatoes"
+						},
+						{
+							"ingredientId": "mix-carrot-pieces",
+							"name": "carrot pieces",
+							"qty": "2",
+							"mix": true,
+							"of": "carrots"
+						},
+						{
+							"ingredientId": "olive-oil",
+							"name": "olive oil",
+							"qty": "1 tbsp"
+						}
+					]
+				},
+				{
+					"id": "add-vegetables",
+					"section": "Roast the vegetables",
+					"goal": "Add the vegetables",
+					"action": "add",
+					"timerName": "Vegetables",
+					"instructions": [
+						"Wait for the lamb timer to end.",
+						"Add the {mix-potato-chunks} and {mix-carrot-pieces} to the tin.",
+						"Roast for 50 minutes."
+					],
+					"refs": [
+						{
+							"ingredientId": "mix-potato-chunks",
+							"name": "potato chunks",
+							"qty": "",
+							"mix": true,
+							"of": "potatoes",
+							"inline": "potato chunks"
+						},
+						{
+							"ingredientId": "mix-carrot-pieces",
+							"name": "carrot pieces",
+							"qty": "",
+							"mix": true,
+							"of": "carrots",
+							"inline": "carrot pieces"
+						}
+					],
+					"timer": 3000
+				},
+				{
+					"id": "rest-lamb",
+					"section": "Make the gravy",
+					"goal": "Rest the lamb",
+					"action": "rest",
+					"timerName": "Lamb",
+					"instructions": [
+						"Move the {leg-of-lamb} to a board.",
+						"Rest for 20 minutes."
+					],
+					"refs": [
+						{
+							"ingredientId": "leg-of-lamb",
+							"name": "leg of lamb",
+							"qty": ""
+						}
+					],
+					"timer": 1200
+				},
+				{
+					"id": "move-vegetables",
+					"section": "Make the gravy",
+					"goal": "Move the vegetables",
+					"action": "prep",
+					"instructions": [
+						"Move the {potatoes} and {carrots} to a dish.",
+						"Cover to keep warm."
+					],
+					"refs": [
+						{
+							"ingredientId": "potatoes",
+							"name": "potatoes",
+							"qty": ""
+						},
+						{
+							"ingredientId": "carrots",
+							"name": "carrots",
+							"qty": ""
+						}
+					]
+				},
+				{
+					"id": "stir-flour",
+					"section": "Make the gravy",
+					"goal": "Add the flour",
+					"action": "cook",
+					"instructions": [
+						"Put the tin on the hob over medium heat.",
+						"Stir the {plain-flour} into the juices."
+					],
+					"refs": [
+						{
+							"ingredientId": "plain-flour",
+							"name": "plain flour",
+							"qty": "1 tbsp"
+						}
+					]
+				},
+				{
+					"id": "simmer-gravy",
+					"section": "Make the gravy",
+					"goal": "Simmer the gravy",
+					"action": "boil",
+					"timerName": "Gravy",
+					"instructions": [
+						"Add the {lamb-stock} and {redcurrant-jelly}.",
+						"Stir.",
+						"Simmer for 5 minutes."
+					],
+					"refs": [
+						{
+							"ingredientId": "lamb-stock",
+							"name": "lamb stock",
+							"qty": "300ml"
+						},
+						{
+							"ingredientId": "redcurrant-jelly",
+							"name": "redcurrant jelly",
+							"qty": "1 tbsp"
+						}
+					],
+					"timer": 300
+				},
+				{
+					"id": "season-gravy",
+					"section": "Make the gravy",
+					"goal": "Season the gravy",
+					"action": "mix",
+					"instructions": [
+						"Taste the {mix-gravy}.",
+						"Add {salt} and {pepper} as needed."
+					],
+					"refs": [
+						{
+							"ingredientId": "mix-gravy",
+							"name": "gravy",
+							"qty": "",
+							"mix": true
+						},
+						{
+							"ingredientId": "salt",
+							"name": "salt",
+							"qty": "to taste"
+						},
+						{
+							"ingredientId": "pepper",
+							"name": "pepper",
+							"qty": "to taste"
+						}
+					]
+				},
+				{
+					"id": "carve-lamb",
+					"section": "Serve",
+					"goal": "Carve the lamb",
+					"action": "serve",
+					"instructions": [
+						"Wait for the lamb timer to end.",
+						"Cut the {leg-of-lamb} into slices, about 1cm thick."
+					],
+					"refs": [
+						{
+							"ingredientId": "leg-of-lamb",
+							"name": "leg of lamb",
+							"qty": ""
+						}
+					]
+				},
+				{
+					"id": "serve-lamb",
+					"section": "Serve",
+					"goal": "Serve the roast",
+					"action": "serve",
+					"instructions": [
+						"Serve the {leg-of-lamb} with the {potatoes}, {carrots} and {mix-gravy}."
+					],
+					"refs": [
+						{
+							"ingredientId": "leg-of-lamb",
+							"name": "leg of lamb",
+							"qty": ""
+						},
+						{
+							"ingredientId": "potatoes",
+							"name": "potatoes",
+							"qty": ""
+						},
+						{
+							"ingredientId": "carrots",
+							"name": "carrots",
+							"qty": ""
+						},
+						{
+							"ingredientId": "mix-gravy",
+							"name": "gravy",
+							"qty": "",
+							"mix": true
+						}
+					]
+				}
+			]
+		}
+	},
+	{
+		"id": "chicken-leek-and-parsley-pie-3",
+		"title": "Chicken, leek and parsley pie",
+		"serves": 8,
+		"ingredients": {
+			"simple": [
+				{
+					"id": "chicken",
+					"name": "chicken",
+					"qty": "1 large (about 2kg)",
+					"essential": true
+				},
+				{
+					"id": "onions",
+					"name": "onions",
+					"qty": "2",
+					"essential": true,
+					"substitute": "6 shallots"
+				},
+				{
+					"id": "carrot",
+					"name": "carrot",
+					"qty": "1",
+					"essential": true,
+					"substitute": "the same amount of parsnip"
+				},
+				{
+					"id": "bouquet-garni",
+					"name": "bouquet garni",
+					"qty": "1",
+					"essential": true,
+					"substitute": "1 bay leaf and 3 parsley stalks"
+				},
+				{
+					"id": "salt",
+					"name": "salt",
+					"qty": "1 tsp, plus extra to taste",
+					"essential": true
+				},
+				{
+					"id": "black-peppercorns",
+					"name": "black peppercorns",
+					"qty": "a few",
+					"essential": true
+				},
+				{
+					"id": "butter",
+					"name": "butter",
+					"qty": "75g",
+					"essential": true,
+					"substitute": "5 tbsp vegetable oil"
+				},
+				{
+					"id": "leeks",
+					"name": "leeks",
+					"qty": "4 large",
+					"essential": true
+				},
+				{
+					"id": "curry-powder",
+					"name": "curry powder",
+					"qty": "1 rounded tsp",
+					"essential": true,
+					"substitute": "½ tsp ground cumin and ½ tsp ground turmeric"
+				},
+				{
+					"id": "plain-flour",
+					"name": "plain flour",
+					"qty": "50g",
+					"essential": true,
+					"substitute": "the same amount of self-raising flour"
+				},
+				{
+					"id": "milk",
+					"name": "milk",
+					"qty": "568ml, plus extra for glazing",
+					"essential": true,
+					"substitute": "the same amount of extra chicken stock"
+				},
+				{
+					"id": "chicken-stock",
+					"name": "chicken stock",
+					"qty": "300ml",
+					"essential": true,
+					"substitute": "the same amount of the chicken cooking liquid"
+				},
+				{
+					"id": "black-pepper",
+					"name": "black pepper",
+					"qty": "to taste",
+					"essential": true
+				},
+				{
+					"id": "parsley",
+					"name": "fresh parsley",
+					"qty": "2 rounded tbsp, chopped",
+					"essential": true,
+					"substitute": "2 tsp dried parsley"
+				},
+				{
+					"id": "puff-pastry",
+					"name": "puff pastry",
+					"qty": "350g",
+					"essential": true,
+					"substitute": "the same amount of shortcrust pastry"
+				}
+			],
+			"standard": [
+				{
+					"id": "chicken",
+					"name": "chicken",
+					"qty": "1 large (about 2kg)",
+					"essential": true
+				},
+				{
+					"id": "onions",
+					"name": "onions",
+					"qty": "2",
+					"essential": true,
+					"substitute": "6 shallots"
+				},
+				{
+					"id": "carrot",
+					"name": "carrot",
+					"qty": "1",
+					"essential": true,
+					"substitute": "the same amount of parsnip"
+				},
+				{
+					"id": "bouquet-garni",
+					"name": "bouquet garni",
+					"qty": "1",
+					"essential": true,
+					"substitute": "1 bay leaf and 3 parsley stalks"
+				},
+				{
+					"id": "salt",
+					"name": "salt",
+					"qty": "1 tsp, plus extra to taste",
+					"essential": true
+				},
+				{
+					"id": "black-peppercorns",
+					"name": "black peppercorns",
+					"qty": "a few",
+					"essential": true
+				},
+				{
+					"id": "butter",
+					"name": "butter",
+					"qty": "75g",
+					"essential": true,
+					"substitute": "5 tbsp vegetable oil"
+				},
+				{
+					"id": "leeks",
+					"name": "leeks",
+					"qty": "4 large",
+					"essential": true
+				},
+				{
+					"id": "curry-powder",
+					"name": "curry powder",
+					"qty": "1 rounded tsp",
+					"essential": true,
+					"substitute": "½ tsp ground cumin and ½ tsp ground turmeric"
+				},
+				{
+					"id": "plain-flour",
+					"name": "plain flour",
+					"qty": "50g",
+					"essential": true,
+					"substitute": "the same amount of self-raising flour"
+				},
+				{
+					"id": "milk",
+					"name": "milk",
+					"qty": "568ml, plus extra for glazing",
+					"essential": true,
+					"substitute": "the same amount of extra chicken stock"
+				},
+				{
+					"id": "chicken-stock",
+					"name": "chicken stock",
+					"qty": "300ml",
+					"essential": true,
+					"substitute": "the same amount of the chicken cooking liquid"
+				},
+				{
+					"id": "black-pepper",
+					"name": "black pepper",
+					"qty": "to taste",
+					"essential": true
+				},
+				{
+					"id": "parsley",
+					"name": "fresh parsley",
+					"qty": "2 rounded tbsp, chopped",
+					"essential": true,
+					"substitute": "2 tsp dried parsley"
+				},
+				{
+					"id": "puff-pastry",
+					"name": "puff pastry",
+					"qty": "350g",
+					"essential": true,
+					"substitute": "the same amount of shortcrust pastry"
+				}
+			],
+			"premium": [
+				{
+					"id": "chicken",
+					"name": "chicken",
+					"qty": "1 large (about 2kg)",
+					"essential": true
+				},
+				{
+					"id": "onions",
+					"name": "onions",
+					"qty": "2",
+					"essential": true,
+					"substitute": "6 shallots"
+				},
+				{
+					"id": "carrot",
+					"name": "carrot",
+					"qty": "1",
+					"essential": true,
+					"substitute": "the same amount of parsnip"
+				},
+				{
+					"id": "bouquet-garni",
+					"name": "bouquet garni",
+					"qty": "1",
+					"essential": true,
+					"substitute": "1 bay leaf and 3 parsley stalks"
+				},
+				{
+					"id": "salt",
+					"name": "salt",
+					"qty": "1 tsp, plus extra to taste",
+					"essential": true
+				},
+				{
+					"id": "black-peppercorns",
+					"name": "black peppercorns",
+					"qty": "a few",
+					"essential": true
+				},
+				{
+					"id": "butter",
+					"name": "butter",
+					"qty": "75g",
+					"essential": true,
+					"substitute": "5 tbsp vegetable oil"
+				},
+				{
+					"id": "leeks",
+					"name": "leeks",
+					"qty": "4 large",
+					"essential": true
+				},
+				{
+					"id": "curry-powder",
+					"name": "curry powder",
+					"qty": "1 rounded tsp",
+					"essential": true,
+					"substitute": "½ tsp ground cumin and ½ tsp ground turmeric"
+				},
+				{
+					"id": "plain-flour",
+					"name": "plain flour",
+					"qty": "50g",
+					"essential": true,
+					"substitute": "the same amount of self-raising flour"
+				},
+				{
+					"id": "milk",
+					"name": "milk",
+					"qty": "568ml, plus extra for glazing",
+					"essential": true,
+					"substitute": "the same amount of extra chicken stock"
+				},
+				{
+					"id": "chicken-stock",
+					"name": "chicken stock",
+					"qty": "300ml",
+					"essential": true,
+					"substitute": "the same amount of the chicken cooking liquid"
+				},
+				{
+					"id": "black-pepper",
+					"name": "black pepper",
+					"qty": "to taste",
+					"essential": true
+				},
+				{
+					"id": "parsley",
+					"name": "fresh parsley",
+					"qty": "2 rounded tbsp, chopped",
+					"essential": true,
+					"substitute": "2 tsp dried parsley"
+				},
+				{
+					"id": "puff-pastry",
+					"name": "puff pastry",
+					"qty": "350g",
+					"essential": true,
+					"substitute": "the same amount of shortcrust pastry"
+				}
+			]
+		},
+		"steps": {
+			"standard": [
+				{
+					"id": "prep-onions",
+					"section": "Prep",
+					"goal": "Cut the onions",
+					"action": "prep",
+					"instructions": [
+						"Peel the {onions}.",
+						"Cut 1 into quarters, for poaching.",
+						"Finely chop the other, for the sauce."
+					],
+					"refs": [
+						{
+							"ingredientId": "onions",
+							"name": "onions",
+							"qty": "2"
+						}
+					]
+				},
+				{
+					"id": "prep-carrot",
+					"section": "Prep",
+					"goal": "Cut the carrot",
+					"action": "prep",
+					"instructions": [
+						"Peel the {carrot}.",
+						"Cut into 3cm chunks."
+					],
+					"refs": [
+						{
+							"ingredientId": "carrot",
+							"name": "carrot",
+							"qty": "1"
+						}
+					]
+				},
+				{
+					"id": "prep-leeks",
+					"section": "Prep",
+					"goal": "Cut the leeks",
+					"action": "prep",
+					"instructions": [
+						"Trim the {leeks}.",
+						"Wash well.",
+						"Cut into 1cm pieces."
+					],
+					"refs": [
+						{
+							"ingredientId": "leeks",
+							"name": "leeks",
+							"qty": "4 large"
+						}
+					]
+				},
+				{
+					"id": "prep-parsley",
+					"section": "Prep",
+					"goal": "Chop the parsley",
+					"action": "prep",
+					"instructions": [
+						"Wash the {parsley}.",
+						"Chop finely.",
+						"You need 2 rounded tbsp."
+					],
+					"refs": [
+						{
+							"ingredientId": "parsley",
+							"name": "fresh parsley",
+							"qty": ""
+						}
+					]
+				},
+				{
+					"id": "fill-pan",
+					"section": "Cook the chicken",
+					"goal": "Fill the pan",
+					"action": "add",
+					"instructions": [
+						"Put the {chicken} in a large pan.",
+						"Add the {mix-quartered-onion}, {mix-carrot-chunks}, {bouquet-garni}, {salt} and {black-peppercorns}.",
+						"Cover with water."
+					],
+					"refs": [
+						{
+							"ingredientId": "chicken",
+							"name": "chicken",
+							"qty": "1 large (about 2kg)"
+						},
+						{
+							"ingredientId": "mix-quartered-onion",
+							"name": "quartered onion",
+							"qty": "1",
+							"mix": true,
+							"of": "onions"
+						},
+						{
+							"ingredientId": "mix-carrot-chunks",
+							"name": "carrot chunks",
+							"qty": "1",
+							"mix": true,
+							"of": "carrot"
+						},
+						{
+							"ingredientId": "bouquet-garni",
+							"name": "bouquet garni",
+							"qty": "1"
+						},
+						{
+							"ingredientId": "salt",
+							"name": "salt",
+							"qty": "1 tsp"
+						},
+						{
+							"ingredientId": "black-peppercorns",
+							"name": "black peppercorns",
+							"qty": "a few"
+						}
+					]
+				},
+				{
+					"id": "simmer-chicken",
+					"section": "Cook the chicken",
+					"goal": "Simmer the chicken",
+					"timerName": "Chicken",
+					"action": "boil",
+					"instructions": [
+						"Bring to the boil.",
+						"Cover with a lid.",
+						"Simmer for 1 hour, until the juices run clear."
+					],
+					"refs": [],
+					"timer": 3600
+				},
+				{
+					"id": "cool-chicken",
+					"section": "Cook the chicken",
+					"goal": "Cool the chicken",
+					"action": "rest",
+					"instructions": [
+						"Leave the {chicken} in its cooking liquid until cool."
+					],
+					"refs": [
+						{
+							"ingredientId": "chicken",
+							"name": "chicken",
+							"qty": ""
+						}
+					]
+				},
+				{
+					"id": "strip-chicken",
+					"section": "Cook the chicken",
+					"goal": "Strip the meat",
+					"action": "prep",
+					"instructions": [
+						"Remove all the meat from the {chicken} bones.",
+						"Put the meat in a deep 2 litre pie dish."
+					],
+					"refs": [
+						{
+							"ingredientId": "chicken",
+							"name": "chicken",
+							"qty": ""
+						}
+					]
+				},
+				{
+					"id": "cook-leeks",
+					"section": "Make the filling",
+					"goal": "Cook the leeks",
+					"timerName": "Leeks",
+					"action": "cook",
+					"instructions": [
+						"Melt the {butter} in a pan.",
+						"Add the {mix-leek-pieces} and {mix-chopped-onion}.",
+						"Cook gently for 10 minutes, until the onion is soft and clear."
+					],
+					"refs": [
+						{
+							"ingredientId": "butter",
+							"name": "butter",
+							"qty": "75g"
+						},
+						{
+							"ingredientId": "mix-leek-pieces",
+							"name": "leek pieces",
+							"qty": "4 large",
+							"mix": true,
+							"of": "leeks"
+						},
+						{
+							"ingredientId": "mix-chopped-onion",
+							"name": "chopped onion",
+							"qty": "1",
+							"mix": true,
+							"of": "onions"
+						}
+					],
+					"timer": 600
+				},
+				{
+					"id": "add-flour",
+					"section": "Make the filling",
+					"goal": "Add the flour",
+					"timerName": "Flour",
+					"action": "cook",
+					"instructions": [
+						"Stir in the {curry-powder} and {plain-flour}.",
+						"Cook for 1-2 minutes."
+					],
+					"refs": [
+						{
+							"ingredientId": "curry-powder",
+							"name": "curry powder",
+							"qty": "1 rounded tsp"
+						},
+						{
+							"ingredientId": "plain-flour",
+							"name": "plain flour",
+							"qty": "50g"
+						}
+					],
+					"timer": 60
+				},
+				{
+					"id": "make-sauce",
+					"section": "Make the filling",
+					"goal": "Make the sauce",
+					"action": "mix",
+					"instructions": [
+						"Stir in the {milk} and {chicken-stock} gradually.",
+						"Stir until the sauce boils."
+					],
+					"refs": [
+						{
+							"ingredientId": "milk",
+							"name": "milk",
+							"qty": "568ml"
+						},
+						{
+							"ingredientId": "chicken-stock",
+							"name": "chicken stock",
+							"qty": "300ml"
+						}
+					]
+				},
+				{
+					"id": "season-sauce",
+					"section": "Make the filling",
+					"goal": "Season the sauce",
+					"action": "add",
+					"instructions": [
+						"Add the {salt} and {black-pepper}.",
+						"Stir in the {mix-chopped-parsley}."
+					],
+					"refs": [
+						{
+							"ingredientId": "salt",
+							"name": "salt",
+							"qty": "to taste"
+						},
+						{
+							"ingredientId": "black-pepper",
+							"name": "black pepper",
+							"qty": "to taste"
+						},
+						{
+							"ingredientId": "mix-chopped-parsley",
+							"name": "chopped parsley",
+							"qty": "2 rounded tbsp",
+							"mix": true,
+							"of": "parsley"
+						}
+					]
+				},
+				{
+					"id": "fill-dish",
+					"section": "Make the filling",
+					"goal": "Fill the dish",
+					"action": "mix",
+					"instructions": [
+						"Pour the sauce over the {chicken} in the pie dish.",
+						"Mix well."
+					],
+					"refs": [
+						{
+							"ingredientId": "chicken",
+							"name": "chicken",
+							"qty": ""
+						}
+					]
+				},
+				{
+					"id": "heat-oven",
+					"section": "Bake the pie",
+					"goal": "Heat the oven",
+					"action": "prep",
+					"instructions": [
+						"Heat the oven to 220°C (425°F), Gas 7."
+					],
+					"refs": []
+				},
+				{
+					"id": "cover-pie",
+					"section": "Bake the pie",
+					"goal": "Cover the pie",
+					"action": "prep",
+					"instructions": [
+						"Roll out the {puff-pastry}.",
+						"Cover the pie with it.",
+						"Keep the trimmings."
+					],
+					"refs": [
+						{
+							"ingredientId": "puff-pastry",
+							"name": "puff pastry",
+							"qty": "350g"
+						}
+					]
+				},
+				{
+					"id": "decorate-pie",
+					"section": "Bake the pie",
+					"goal": "Add pastry leaves",
+					"action": "prep",
+					"essential": false,
+					"instructions": [
+						"Cut leaf shapes from the {puff-pastry} trimmings.",
+						"Put the leaves on the pie."
+					],
+					"refs": [
+						{
+							"ingredientId": "puff-pastry",
+							"name": "puff pastry",
+							"qty": ""
+						}
+					]
+				},
+				{
+					"id": "glaze-pie",
+					"section": "Bake the pie",
+					"goal": "Glaze the pie",
+					"action": "prep",
+					"instructions": [
+						"Brush {milk} all over the pastry."
+					],
+					"refs": [
+						{
+							"ingredientId": "milk",
+							"name": "milk",
+							"qty": "a little"
+						}
+					]
+				},
+				{
+					"id": "bake-hot",
+					"section": "Bake the pie",
+					"goal": "Bake the pie",
+					"timerName": "Pie",
+					"action": "cook",
+					"instructions": [
+						"Bake the pie for 20 minutes."
+					],
+					"refs": [],
+					"timer": 1200
+				},
+				{
+					"id": "bake-lower",
+					"section": "Bake the pie",
+					"goal": "Lower the heat",
+					"timerName": "Pie",
+					"action": "cook",
+					"instructions": [
+						"Lower the oven to 180°C (350°F), Gas 4.",
+						"Bake for 20 minutes more, until golden brown."
+					],
+					"refs": [],
+					"timer": 1200
+				}
+			]
+		}
+	}
+]

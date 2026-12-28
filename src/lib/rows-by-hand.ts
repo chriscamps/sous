@@ -312,7 +312,7 @@ export const BY_HAND: Record<string, HandRecipe> = {
 			prep(['separate-coriander', 'chop-stalks', 'chop-leaves'], '{coriander}', 'wash', 'pull the leaves off the stalks', 'chop the stalks finely', 'chop the leaves roughly'),
 			{
 				from: ['blitz-puree', 'blitz-again'], section: 'Make the base', use: { blend: 'purée' },
-				as: { 'mix-ginger-halves': '½ the ginger, the whole piece', onions: '# onions, in quarters', garlic: '# peeled garlic' },
+				as: { 'mix-ginger-halves': '½ the ginger, whole', onions: '# onions, in quarters', garlic: '# peeled garlic' },
 				rows: [row('Blitz', ['{mix-ginger-halves}', '{onions}', '{garlic}', '{water}', 'in a food processor', 'scrape down the sides, blitz again'], { until: 'completely smooth' })]
 			},
 			{
@@ -409,7 +409,7 @@ export const BY_HAND: Record<string, HandRecipe> = {
 			{ from: ['heat-oven'], section: 'Roast', use: { oven: '160°C' }, rows: [row('Oven', ['heat to 160°C, Gas 3'])] },
 			{
 				from: ['roast-turkey', 'baste-turkey', 'raise-heat'], section: 'Roast', wait: '2h45', use: { oven: 'turkey, 160°C', tin: 'in the oven' },
-				rows: [row('Roast', ['put the tin in the oven', '4kg: 2 hr 45 min', '6kg: 3½ hr', 'a few times: open the foil, spoon over the juices, close it'], {
+				rows: [row('Roast', ['put the tin in the oven', 'a few times: open the foil, spoon over the juices, close it'], {
 					timer: timer('turkey', 'Turkey', 165, {
 						choices: [{ label: '4kg', seconds: 9900 }, { label: '6kg', seconds: 12600 }],
 						reminders: [{ every: 45 * 60, text: 'Spoon over the juices' }]
