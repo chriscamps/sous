@@ -19,7 +19,7 @@ function getApiKey(): string {
 	} catch { return ''; }
 }
 
-export async function convertRecipe(recipeText: string): Promise<{ recipe: Recipe; usage: unknown; unused: string[] }> {
+export async function convertRecipe(recipeText: string, model = MODEL): Promise<{ recipe: Recipe; usage: unknown; unused: string[] }> {
 	let claudeRes: Response;
 	try {
 		claudeRes = await fetch('https://api.anthropic.com/v1/messages', {
@@ -30,7 +30,7 @@ export async function convertRecipe(recipeText: string): Promise<{ recipe: Recip
 				'content-type': 'application/json'
 			},
 			body: JSON.stringify({
-				model: MODEL,
+				model,
 				max_tokens: MAX_TOKENS,
 				messages: [{ role: 'user', content: importPrompt(recipeText) }]
 			}),
@@ -51,7 +51,7 @@ export async function convertRecipe(recipeText: string): Promise<{ recipe: Recip
 	}
 
 	const claudeData = await claudeRes.json() as { content: { type: string; text?: string }[]; stop_reason: string; usage: unknown };
-	console.log('Converted recipe', MODEL, JSON.stringify(claudeData.usage));
+	console.log('Converted recipe', model, JSON.stringify(claudeData.usage));
 	if (claudeData.stop_reason === 'max_tokens') throw error(422, 'This recipe is too long to import in one go. Try pasting one part of it at a time.');
 
 	// Models that think first return other blocks before the text
