@@ -1,4 +1,5 @@
-import type { Ingredient, Recipe, Step, StepRef } from '../recipes.js';
+import type { Kit, KitItem } from '../kit.js';
+import type { Ingredient, Recipe, RowBody, Step, StepRef, StepRow, StepTimer } from '../recipes.js';
 import { checkDuring } from '../waits.ts';
 
 // Tidies the converted recipe so that a slip by the model never reaches the cook as a
@@ -21,29 +22,260 @@ function earliest(seconds: number, text: string): number {
 	return seconds;
 }
 
-function normaliseStep(step: Step, i: number, ingredients: Ingredient[]): Step {
-	const refs: StepRef[] = (step.refs ?? []).filter(r => r?.ingredientId).map(r => ({ ...r, name: r.name || r.ingredientId!, qty: r.qty ?? '' }));
-	const instructions = (step.instructions ?? (step.text ? [step.text] : [])).filter(t => typeof t === 'string' && t.trim()).map(text =>
-		text.replace(/\{+\s*([^{}]+?)\s*\}+([a-z]+)?/g, (_, id: string, joined?: string) => {
-			// "{salt}ed water" is a word, not an ingredient to add
-			if (joined) return `${(refs.find(r => r.ingredientId === id)?.name ?? id).toLowerCase()}${joined}`;
-			if (refs.some(r => r.ingredientId === id)) return `{${id}}`;
-			// Made-up ids such as {inline-chicken} still name a real ingredient
-			const bare = id.replace(/^(?:inline|repeat|mix)-/, '');
-			const ingredient = ingredients.find(x => x.id === id || x.id === bare);
-			if (ingredient && refs.some(r => r.ingredientId === ingredient.id)) return `{${ingredient.id}}`;
-			if (ingredient) {
-				// The amount for this step is unknown, so show the name alone rather than guess
-				refs.push({ ingredientId: ingredient.id, name: ingredient.name, qty: '', inline: ingredient.name.toLowerCase() });
-				return `{${ingredient.id}}`;
+type Raw = Record<string, unknown>;
+const isObject = (v: unknown): v is Raw => !!v && typeof v === 'object' && !Array.isArray(v);
+const objects = (v: unknown): Raw[] => (Array.isArray(v) ? v.filter(isObject) : []);
+const text = (v: unknown) => (typeof v === 'string' || typeof v === 'number' ? String(v).trim() : '');
+const texts = (v: unknown) => (Array.isArray(v) ? v : [v]).map(text).filter(Boolean);
+const positive = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.round(v) : 0);
+
+const TOKEN = /\{([^{}]+)\}/g;
+const tokensIn = (list: string[]) => list.flatMap(t => [...t.matchAll(TOKEN)].map(m => m[1]));
+
+/** Every text in the rows, changed in place. */
+function mapRows(rows: StepRow[], change: (text: string) => string) {
+	for (const row of rows) {
+		row.left = change(row.left);
+		for (let body: RowBody | undefined = row; body; body = body.then) {
+			body.lines = body.lines.map(change);
+			if (body.until) body.until = change(body.until);
+			if (body.tip) body.tip = change(body.tip);
+		}
+	}
+}
+function rowTexts(rows: StepRow[]): string[] {
+	const out: string[] = [];
+	mapRows(rows, t => { out.push(t); return t; });
+	return out;
+}
+function rowTimers(rows: StepRow[]): StepTimer[] {
+	const out: StepTimer[] = [];
+	for (const row of rows) for (let body: RowBody | undefined = row; body; body = body.then) if (body.timer) out.push(body.timer);
+	return out;
+}
+
+// The timer's id is given later, when all steps are known
+function normaliseTimer(raw: unknown, said: string, fallbackName: string): StepTimer | undefined {
+	if (!isObject(raw)) return undefined;
+	const options = objects(raw.choices).map(c => ({ label: text(c.label), seconds: positive(c.seconds) })).filter(c => c.label && c.seconds);
+	const choices = new Set(options.map(c => c.label)).size > 1 ? options : [];
+	const given = positive(raw.seconds);
+	const seconds = choices.length && !choices.some(c => c.seconds === given) ? Math.min(...choices.map(c => c.seconds)) : given && !choices.length ? earliest(given, said) : given;
+	if (!seconds) return undefined;
+	const longest = Math.max(seconds, ...choices.map(c => c.seconds));
+	// A reminder after the end would never come
+	const reminders = objects(raw.reminders).flatMap(r => {
+		const [every, after, say] = [positive(r.every), positive(r.after), text(r.text)];
+		const when = after ? { after } : { every };
+		return say && (after || every) && (after || every) < longest ? [{ ...when, text: say }] : [];
+	});
+	const more = positive(raw.more);
+	return { id: '', seconds, name: text(raw.name) || fallbackName, ...(choices.length ? { choices } : {}), ...(reminders.length ? { reminders } : {}), ...(more ? { more } : {}) };
+}
+
+function normaliseBody(raw: Raw, timerName: string, depth = 0): RowBody {
+	const lines = (raw.lines === undefined ? [] : texts(raw.lines)).map(t => t.replace(/\.$/, ''));
+	const until = text(raw.until).replace(/^until\s+/i, '').replace(/\.$/, '');
+	const tip = text(raw.tip);
+	const timer = normaliseTimer(raw.timer, [...lines, until].join(' '), timerName);
+	const then = isObject(raw.then) && depth < 3 ? normaliseBody(raw.then, timer?.name ?? timerName, depth + 1) : undefined;
+	const hasThen = then && (then.lines.length || then.until || then.timer || then.then);
+	return { lines, ...(until ? { until } : {}), ...(tip ? { tip } : {}), ...(timer ? { timer } : {}), ...(hasThen ? { then } : {}) };
+}
+
+const isEmpty = (b: RowBody) => !b.lines.length && !b.until && !b.timer && !b.then;
+const MAX_LABEL = 28;
+
+/** The two-column rows, or none if a label cannot be repaired. The timers are kept either way. */
+function normaliseRows(raw: unknown, timerName: string): { rows: StepRow[]; timers: StepTimer[] } {
+	const rows: StepRow[] = [];
+	let usable = true;
+	for (const r of objects(raw)) {
+		const row: StepRow = { left: text(r.left).replace(/[:.]$/, ''), ...normaliseBody(r, timerName) };
+		if (isEmpty(row) && !row.left) continue;
+		// "Add {butter}" is an action and the thing it is done to
+		const mixed = row.left.match(/^([^{}]+?)\s+(?:the\s+)?(\{+[^{}]+\}+)$/);
+		if (mixed) { row.left = mixed[1]; row.lines.unshift(mixed[2]); }
+		// "Salt" beside nothing says nothing to do
+		if (isEmpty(row)) usable = false;
+		const last = rows.at(-1);
+		if (!row.left && last && !last.timer && !last.then && !last.until) {
+			const { left: _, lines, ...rest } = row;
+			Object.assign(last, rest, { lines: [...last.lines, ...lines] });
+			continue;
+		}
+		if (!row.left && /^\{+[^{}]+\}+$/.test(row.lines[0] ?? '') && row.lines.length > 1) row.left = row.lines.shift()!;
+		if (!row.left || row.left.replace(/\{+[^{}]*\}+/g, '').length > MAX_LABEL) usable = false;
+		rows.push(row);
+	}
+	return { rows: usable ? rows : [], timers: rowTimers(rows) };
+}
+
+/** The rows as sentences, for when the model gave no instructions. */
+const sentences = (rows: StepRow[]) => rows.map(row => {
+	const said: string[] = [];
+	for (let b: RowBody | undefined = row; b; b = b.then) said.push([...b.lines, ...(b.until ? [`until ${b.until}`] : [])].join(', '));
+	return `${row.left}: ${said.filter(Boolean).join('. Then ')}.`;
+});
+
+const ACTIONS = ['prep', 'mix', 'cook', 'add', 'boil', 'rest', 'serve'];
+
+function normaliseStep(raw: Raw, i: number, ingredients: Ingredient[]): Step {
+	const refs: StepRef[] = objects(raw.refs).filter(r => text(r.ingredientId)).map(r => {
+		const { ingredientId, name, qty, mix, of, inline } = r;
+		const id = text(ingredientId);
+		const from = ingredients.some(x => x.id === of) ? text(of) : '';
+		// The cook screen shows prepared food in another colour, so the mark must not be missing
+		const prepared = mix === true || (id.startsWith('mix-') && !ingredients.some(x => x.id === id));
+		return { ingredientId: id, name: text(name) || id, qty: text(qty), ...(prepared ? { mix: true } : {}), ...(from ? { of: from } : {}), ...(text(inline) ? { inline: text(inline) } : {}) };
+	});
+	const stepId = text(raw.id) || `step-${i + 1}`;
+	const fixTokens = (line: string) => line.replace(/\{+\s*([^{}]+?)\s*\}+([a-z]+)?/g, (_, id: string, joined?: string) => {
+		// "{salt}ed water" is a word, not an ingredient to add
+		if (joined) return `${(refs.find(r => r.ingredientId === id)?.name ?? id).toLowerCase()}${joined}`;
+		if (refs.some(r => r.ingredientId === id)) return `{${id}}`;
+		// Made-up ids such as {inline-chicken} still name a real ingredient
+		const bare = id.replace(/^(?:inline|repeat|mix)-/, '');
+		const ingredient = ingredients.find(x => x.id === id || x.id === bare);
+		if (ingredient && refs.some(r => r.ingredientId === ingredient.id)) return `{${ingredient.id}}`;
+		if (ingredient) {
+			// The amount for this step is unknown, so show the name alone rather than guess
+			refs.push({ ingredientId: ingredient.id, name: ingredient.name, qty: '', inline: ingredient.name.toLowerCase() });
+			return `{${ingredient.id}}`;
+		}
+		console.warn('Unknown token in step', stepId, id);
+		return bare.replace(/-/g, ' ');
+	}).trim();
+
+	const timerName = text(raw.timerName) || text(raw.goal) || 'Timer';
+	const { rows, timers } = normaliseRows(raw.rows, timerName);
+	if (!rows.length && Array.isArray(raw.rows)) console.warn('Unusable rows in step', stepId);
+	mapRows(rows, fixTokens);
+	const written = raw.instructions === undefined ? texts(raw.text) : texts(raw.instructions);
+	const instructions = (written.length ? written.map(fixTokens) : sentences(rows)).filter(Boolean);
+	const old = positive(raw.timer);
+	if (old && !timers.length) {
+		timers.push({ id: '', seconds: earliest(old, instructions.join(' ')), name: timerName });
+		const last = rows.at(-1);
+		if (last) last.timer = timers[0];
+	}
+	// The plain view has one timer per step: the long one is what other steps wait for
+	const main = timers.reduce<StepTimer | undefined>((a, b) => (a && a.seconds >= b.seconds ? a : b), undefined);
+	const reminder = main?.reminders?.find(r => r.after && r.after < main.seconds);
+	const wait = isObject(raw.waitFor) && text(raw.waitFor.id) ? raw.waitFor : undefined;
+	const has = (key: string, value: unknown) => (value ? { [key]: value } : {});
+	return {
+		id: slug(stepId),
+		...has('section', text(raw.section)),
+		...has('goal', text(raw.goal)),
+		...(ACTIONS.includes(text(raw.action)) ? { action: text(raw.action) as Step['action'] } : {}),
+		...has('note', text(raw.note)),
+		...(rows.length ? { rows } : {}),
+		instructions,
+		refs,
+		...(main ? { timer: main.seconds } : {}),
+		...has('timerName', text(raw.timerName) || (isObject(raw.rows) || Array.isArray(raw.rows) ? main?.name : '')),
+		...(reminder ? { nudge: { after: reminder.after!, text: reminder.text } } : {}),
+		...has('during', raw.during ? slug(text(raw.during)) : ''),
+		...(wait ? { waitFor: { id: slug(text(wait.id)), ...has('left', positive(wait.left)), ...has('ready', text(wait.ready)), ...has('hint', text(wait.hint)) } as Step['waitFor'] } : {}),
+		...(raw.optional === true ? { optional: true } : {}),
+		...(raw.essential === false ? { essential: false } : {})
+	};
+}
+
+// One name for two steps would mix up their pans and timers
+function uniqueIds(steps: Step[]) {
+	const used = new Set<string>();
+	const timerIds = new Set<string>();
+	for (const step of steps) {
+		step.id = freeId(step.id, used);
+		used.add(step.id);
+		for (const timer of rowTimers(step.rows ?? [])) {
+			timer.id = freeId(step.id, timerIds);
+			timerIds.add(timer.id);
+		}
+	}
+}
+
+/** A wait only makes sense for a timer that an earlier step started. */
+function checkWaits(steps: Step[]): Step[] {
+	return steps.map((step, at) => {
+		if (!step.waitFor) return step;
+		const { waitFor, ...rest } = step;
+		const from = steps.findIndex(s => s.id === waitFor.id);
+		const left = waitFor.left ?? 0;
+		// Straight after its own step, that step's timer is still on the screen
+		return from >= 0 && from < (left ? at : at - 1) && left < (steps[from].timer ?? 0) ? step : rest;
+	});
+}
+
+// An onion chopped in the prep is no longer a new ingredient, even if the model names it like one
+function markPrepared(steps: Step[]) {
+	const prepared = new Set<string>();
+	for (const step of steps) {
+		if (step.action === 'prep') {
+			if (step.refs!.length === 1 && !step.refs![0].mix) prepared.add(step.refs![0].ingredientId!);
+		} else for (const ref of step.refs!) if (!ref.mix && !ref.of && ref.qty && prepared.has(ref.ingredientId!)) ref.of = ref.ingredientId;
+	}
+}
+
+// Rows that leave out something the instructions add would spoil the dish
+function dropIncompleteRows(steps: Step[]) {
+	const added = new Set<string>();
+	for (const step of steps) {
+		const amounts = step.refs!.filter(r => r.qty && !r.inline);
+		if (step.rows) {
+			const shown = rowTexts(step.rows);
+			const tokens = new Set(tokensIn(shown));
+			const plain = shown.join(' ').toLowerCase();
+			const lost = tokensIn(step.instructions!).find(id => {
+				const ref = amounts.find(r => r.ingredientId === id);
+				return ref && !tokens.has(id) && !(added.has(ref.of ?? id) && plain.includes(ref.name.toLowerCase().split(' ').pop()!));
+			});
+			if (lost) {
+				console.warn('Rows leave out an ingredient', step.id, lost);
+				delete step.rows;
 			}
-			console.warn('Unknown token in step', step.id, id);
-			return bare.replace(/-/g, ' ');
-		}).trim()
-	);
-	const { timer, ...rest } = step;
-	const seconds = typeof timer === 'number' && timer > 0 ? earliest(Math.round(timer), instructions.join(' ')) : undefined;
-	return { ...rest, id: slug(step.id ?? `step-${i + 1}`), instructions, refs, ...(step.during ? { during: slug(String(step.during)) } : {}), ...(seconds ? { timer: seconds } : {}) };
+		}
+		for (const ref of amounts) added.add(ref.of ?? ref.ingredientId!);
+	}
+}
+
+const KIT_TYPES: Record<string, string> = {
+	pot: 'pot', pan: 'pan', dish: 'dish', tin: 'tin', bowl: 'bowl', board: 'board', blender: 'blender', microwave: 'microwave', oven: 'oven',
+	saucepan: 'pan', 'frying-pan': 'pan', wok: 'pan', casserole: 'pot', 'slow-cooker': 'pot', plate: 'dish', tray: 'tin', 'baking-tray': 'tin', 'food-processor': 'blender'
+};
+const kitType = (v: unknown) => (Object.hasOwn(KIT_TYPES, slug(text(v))) ? KIT_TYPES[slug(text(v))] : '');
+
+/** The pans, from what each step says it uses. uses: step id → the model's note for that step. */
+function normaliseKit(rawItems: unknown, used: Map<string, unknown>): Kit | undefined {
+	const items = new Map<string, KitItem>();
+	const add = (id: string, type: string, name: string) => {
+		const names = [...items.values()].filter(i => i.type === type).map(i => slug(i.name));
+		const free = freeId(slug(name), names);
+		items.set(id, { id, type: type as KitItem['type'], name: free === slug(name) ? name : free.replace(/-/g, ' ') });
+	};
+	for (const item of objects(rawItems)) {
+		const id = text(item.id) ? slug(text(item.id)) : '';
+		const type = kitType(item.type);
+		if (id && type && !items.has(id)) add(id, type, text(item.name) || type);
+	}
+	const uses: Kit['uses'] = {};
+	const holds: NonNullable<Kit['holds']> = {};
+	for (const [step, raw] of used) {
+		const entries = isObject(raw) ? Object.entries(raw) : texts(Array.isArray(raw) ? raw : []).map(id => [id, null] as const);
+		for (const [key, inside] of entries) {
+			const id = slug(key);
+			// Often the oven: used, but forgotten in the list
+			if (!items.has(id) && kitType(id)) add(id, kitType(id), kitType(id));
+			if (!items.has(id) || uses[step]?.includes(id)) continue;
+			(uses[step] ??= []).push(id);
+			if (typeof inside === 'string') (holds[step] ??= {})[id] = inside.trim();
+		}
+	}
+	const seen = new Set(Object.values(uses).flat());
+	const kept = [...items.values()].filter(i => seen.has(i.id));
+	return kept.length ? { items: kept, uses, holds } : undefined;
 }
 
 // An ingredient written as plain words ("mix the flour and yeast") would never show its
@@ -65,6 +297,13 @@ function tokenisePlainMentions(steps: Step[], ingredients: Ingredient[]) {
 			step.instructions![at] = `${text.slice(0, start)}{${ingredient.id}}${text.slice(m.index + m[0].length)}`;
 			// "Crush 2 garlic cloves" already states how much, so only the name is needed
 			step.refs!.push({ ingredientId: ingredient.id, name: ingredient.name, qty: m[1] ? '' : ingredient.qty });
+			let done = false;
+			mapRows(step.rows ?? [], t => {
+				const found = done ? null : pattern.exec(t.replace(/\{[^}]*\}/g, x => ' '.repeat(x.length)));
+				if (!found) return t;
+				done = true;
+				return `${t.slice(0, found.index + (found[1]?.length ?? 0))}{${ingredient.id}}${t.slice(found.index + found[0].length)}`;
+			});
 			break;
 		}
 	}
@@ -94,6 +333,9 @@ function addPeeling(steps: Step[], ingredients: Ingredient[], source: string) {
 		// Whole bulbs are halved and roasted in their skin
 		if (!PEELED.test(ingredient.name.trim()) || /bulb|head/i.test(ingredient.qty)) continue;
 		const token = `{${ingredient.id}}`;
+		const own = steps.flatMap(s => s.rows ?? []).filter(r => r.left === token);
+		const first = own.find(r => r.lines.some(t => new RegExp(`^(?:\\w+ly\\s+)?(?:${CUTS})\\b`, 'i').test(t)));
+		if (first && !own.some(r => r.lines.some(t => /peel/i.test(t)))) first.lines.unshift('peel');
 		if (steps.some(s => s.instructions!.some(t => t.includes(token) && /peel/i.test(t)))) continue;
 		const cut = new RegExp(`^((?:\\w+ly\\s+)?)(${CUTS})(\\s+(?:the\\s+)?(?:\\d+\\s+)?)\\{${ingredient.id}\\}`, 'i');
 		for (const step of steps) {
@@ -120,27 +362,40 @@ function nameHerbs(ingredients: Ingredient[], steps: Step[], source: string) {
 	}
 }
 
-export function normaliseRecipe(raw: Record<string, unknown>, source = ''): Recipe {
-	const given = raw.ingredients as Ingredient[] | { standard: Ingredient[] };
-	const ingredients = (Array.isArray(given) ? given : given?.standard ?? []).map(i => ({ ...i, qty: i.qty ?? '', essential: i.essential !== false }));
-	const steps = ((raw.steps as { standard?: Step[] })?.standard ?? []).map((s, i) => normaliseStep(s, i, ingredients)).filter(s => s.instructions!.length);
+const DIFFICULTIES = ['easy', 'medium', 'involved'];
+
+export function normaliseRecipe(raw: Raw, source = ''): Recipe {
+	const ingredients: Ingredient[] = objects(isObject(raw.ingredients) ? raw.ingredients.standard : raw.ingredients)
+		.filter(i => text(i.name) || text(i.id))
+		.map(i => ({
+			id: text(i.id) || slug(text(i.name)), name: text(i.name) || text(i.id).replace(/-/g, ' '), qty: text(i.qty), essential: i.essential !== false,
+			...(text(i.substitute) ? { substitute: text(i.substitute) } : {}), ...(text(i.note) ? { note: text(i.note) } : {})
+		}));
+	const rawSteps = objects(isObject(raw.steps) ? raw.steps.standard : raw.steps);
+	const converted = rawSteps.map((s, i) => ({ step: normaliseStep(s, i, ingredients), kit: s.kit })).filter(s => s.step.instructions!.length);
+	const steps = converted.map(s => s.step);
+	uniqueIds(steps);
+	const kit = normaliseKit(raw.kit, new Map(converted.map(s => [s.step.id, s.kit])));
 	tokenisePlainMentions(steps, ingredients);
 	addPeeling(steps, ingredients, source);
 	fillPreparedAmounts(steps, ingredients);
+	markPrepared(steps);
+	dropIncompleteRows(steps);
 	nameHerbs(ingredients, steps, source);
-	const title = String(raw.title ?? 'Untitled recipe');
+	const title = text(raw.title) || 'Untitled recipe';
 	return {
-		...(raw as unknown as Recipe),
 		id: slug(title),
 		title,
-		subtitle: String(raw.subtitle ?? ''),
+		subtitle: text(raw.subtitle),
 		tags: Array.isArray(raw.tags) ? raw.tags.map(t => String(t).toLowerCase()) : [],
+		difficulty: (DIFFICULTIES.includes(text(raw.difficulty)) ? raw.difficulty : 'medium') as Recipe['difficulty'],
 		serves: Math.round(toNumber(raw.serves, 4)),
 		totalMins: Math.round(toNumber(raw.totalMins, 0)),
 		// The screens expect ingredients per level; imported recipes have just one
 		ingredients: { simple: ingredients, standard: ingredients, premium: ingredients },
-		steps: { standard: checkDuring(steps) } as Recipe['steps']
-	};
+		steps: { standard: checkWaits(checkDuring(steps)) },
+		...(kit ? { kit } : {})
+	} as unknown as Recipe;
 }
 
 /** Two recipes called "Lasagne" must not overwrite each other. */
