@@ -33,3 +33,15 @@ test('one ingredient cut two ways is one step', () => {
 	// Still one step when a recipe that was already joined is loaded again
 	assert.equal(splitLongSteps({ steps: { standard: [step] } } as unknown as Recipe).steps!.standard.length, 1);
 });
+
+test('a step with rows stays whole, so its rows and amounts show once', () => {
+	const rows = [{ left: '{chicken}', lines: ['put in a pot'] }, { left: 'Add', lines: ['{salt}', '{bay}'] }];
+	const step = { id: 'fill', action: 'add', rows, instructions: ['Put the {chicken} in a pot.', 'Cover with water.', 'Add the {salt}.', 'Add the {bay}.', 'Stir well.'], refs: ['chicken', 'salt', 'bay'].map(i => ref(i)) };
+	assert.deepEqual(run([step]), [step]);
+	assert.equal(run([{ ...step, rows: undefined }]).length, 2);
+	const prep = { id: 'veg', action: 'prep', rows, instructions: ['Peel the {onion}.', 'Peel the {carrot}.'], refs: [ref('onion'), ref('carrot')] };
+	assert.deepEqual(run([prep]), [prep]);
+	const halves = ['a', 'b'].map((id, i) => ({ id, action: 'prep', rows, instructions: ['Peel the {onions}.', ['Quarter.', 'Chop.'][i]], refs: [ref('onions', '1')] }));
+	const totals = { ingredients: { standard: [{ id: 'onions', name: 'onions', qty: '2' }] }, steps: { standard: halves } } as unknown as Recipe;
+	assert.deepEqual(splitLongSteps(totals).steps!.standard, halves);
+});

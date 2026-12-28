@@ -51,7 +51,7 @@ const PREP_START = /^(?:\w+ly\s+)?(?:peel|wash|rinse|cut|chop|slice|dice|grate|z
 
 // "Peel the onions. Peel the carrots. Cut the celery." is three jobs, so three steps
 function prepJobs(step: Step): Step[] {
-	if (step.action !== 'prep' || !step.instructions?.length || step.timer || step.adaptations?.length) return [step];
+	if (step.rows?.length || step.action !== 'prep' || !step.instructions?.length || step.timer || step.adaptations?.length) return [step];
 	const refs = step.refs ?? [];
 	const food = (text: string) => [...text.matchAll(/\{([^}]+)\}/g)].flatMap(m => {
 		const ref = refs.find(r => r.ingredientId === m[1] && !r.mix);
@@ -94,8 +94,9 @@ function timerPart(groups: string[][], seconds: number): number {
 
 export function splitStep(step: Step): Step[] {
 	const refs = step.refs ?? [];
-	// Adaptations point at instructions by index, so those steps are left as written
-	if (!step.instructions?.length || step.adaptations?.length) return [step];
+	// Adaptations point at instructions by index, so those steps are left as written.
+	// Rows belong to the whole step, so splitting it would show them twice.
+	if (step.rows?.length || !step.instructions?.length || step.adaptations?.length) return [step];
 
 	const total = step.instructions.reduce((n, t) => n + shownLength(t, refs), 0);
 	const lines = step.instructions.flatMap(t => splitInstruction(t, refs)).flatMap(t => t.split(SENTENCE));
@@ -143,7 +144,7 @@ function joinSharedPrep(steps: Step[], totals: Map<string, string>): Step[] {
 		const [a, b] = [last?.instructions, step.instructions];
 		const [refA, refB] = [last?.refs?.[0], step.refs?.[0]];
 		const total = totals.get(refA?.ingredientId ?? '') ?? '';
-		const joins = last?.action === 'prep' && step.action === 'prep' && last.section === step.section
+		const joins = !last?.rows?.length && !step.rows?.length && last?.action === 'prep' && step.action === 'prep' && last.section === step.section
 			&& !last.timer && !step.timer && a?.length === 2 && b?.length === 2 && a[0] === b[0]
 			&& last.refs!.length === 1 && step.refs!.length === 1 && refA!.ingredientId === refB!.ingredientId && !refA!.mix
 			&& [refA!.qty, refB!.qty].every(q => /^\d+$/.test(q)) && +refA!.qty + +refB!.qty === parseFloat(total)
