@@ -15,11 +15,35 @@ export interface StepAdaptation {
 	overrideInstructions?: Record<number, string>;  // instruction index → replacement text
 }
 
+/** A timer inside a step. A step can have more than one, so each has its own id. */
+export interface StepTimer {
+	id: string; // unique in the recipe
+	seconds: number;
+	name: string; // the food being timed, e.g. "Chicken"
+	choices?: { label: string; seconds: number }[]; // when the time depends on something, e.g. "4kg", "6kg"
+	reminders?: { every?: number; after?: number; text: string }[]; // jobs during the timer, in seconds: "Spoon over the juices"
+	more?: number; // seconds to add when it is not ready yet
+}
+
+/** What sits beside one label on the cook screen. Lines support {ingredientId} tokens. */
+export interface RowBody {
+	lines: string[]; // a line that is only a token is an ingredient to pick up
+	until?: string; // how the cook knows it is done, without the word "until"
+	tip?: string;
+	timer?: StepTimer;
+	then?: RowBody; // what to do when the timer ends, for the same goal
+}
+
+/** One label on the left (an ingredient, an action or a goal) and everything it covers. Rules: docs/cook-screen/README.md */
+export interface StepRow extends RowBody { left: string }
+
 export interface Step {
 	id: string;
 	text?: string; // fallback for simple steps (supports {ingredientId} tokens)
 	section?: string; // objective this step belongs to, e.g. "Aromatic purée"; consecutive steps share a name
 	goal?: string; // headline: what this step achieves
+	rows?: StepRow[]; // the two-column layout; replaces instructions on the cook screen when present
+	optional?: boolean;
 	instructions?: string[]; // bullet points (each supports {ingredientId} tokens)
 	note?: string; // tip or additional context
 	action?: 'prep' | 'mix' | 'cook' | 'add' | 'boil' | 'rest' | 'serve';

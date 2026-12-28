@@ -1,0 +1,206 @@
+<!doctype html><html lang="en-GB"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Seven recipes, one layout</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Chivo+Mono:wght@500&display=swap');
+*{box-sizing:border-box;margin:0}
+body{font-family:Archivo,system-ui,sans-serif;background:#dfe3e7;color:#0e141c;display:flex;flex-direction:column;align-items:center;gap:10px;padding:10px 0;height:100vh;overflow:hidden;-webkit-font-smoothing:antialiased}
+.ctl{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 16px;padding:0 10px;font-size:12px;font-weight:600}.ctl div{display:flex;align-items:center}.ctl b{margin-right:7px;font-weight:600;color:#59636f}
+.ctl button{font:inherit;padding:5px 8px;border:1px solid #0e141c;margin-right:-1px;background:#fff;color:#0e141c;cursor:pointer}
+.ctl button[aria-pressed=true]{background:#0e141c;color:#fff}
+.phone{flex:none;width:375px;height:812px;background:#fff;display:flex;flex-direction:column;overflow:hidden;outline:1px solid #0e141c}
+.short .phone{height:667px}
+header{padding:22px 24px 12px;border-bottom:2px solid #0e141c}
+.prog{display:flex;gap:4px}.prog i{height:5px;background:#e1e7ef;position:relative}.prog i u{position:absolute;inset:0 auto 0 0;background:#0e141c}
+h1{font-size:21px;font-weight:800;letter-spacing:-.01em;margin-top:14px;line-height:1.2}
+.row.say{grid-template-columns:minmax(0,1fr)}.say .key{font-size:18px}.exp{border-left:2px solid #0e141c;padding-left:12px;margin:3px 0 4px 102px;font-size:18px;line-height:25px;font-weight:500}.exp.tip{color:#59636f;border-color:#b3bcc6}.small .exp{margin-left:4px}.exp+.go{margin-left:102px}.small .exp+.go{margin-left:4px}.go.solo{margin-left:102px}.small .go.solo{margin-left:4px}
+.small .val .exp,.small .val .go,.val .go{margin-left:0}.val .go{margin-top:3px}.val>div>.exp{margin-top:0;margin-bottom:0}
+.step.wide{margin-left:-24px;margin-right:-24px}.step.wide:not(.now){opacity:.4}
+.band{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:84px;padding:14px 24px 18px;background:#2b363e;color:#fff}
+.bt b{display:block;font-size:19px;line-height:25px}.bt span{font-size:15px;color:#c3ccd2}
+.bc{font:500 26px/1 'Chivo Mono',monospace;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar{position:absolute;inset:auto 0 0;height:5px;background:#12161a}.bar i{display:block;height:100%;background:#ffd91a}
+.start{height:44px;padding:0 17px;border:0;background:#fff;color:#0e141c;font:700 16px Archivo,sans-serif;cursor:pointer}
+.band.ready{background:#ffd91a;color:#101418}.ready .bt span{color:#101418}.ready .bar{display:none}
+.h{display:flex;justify-content:space-between;gap:8px}.h span{overflow:hidden;text-overflow:ellipsis}.h b{font-weight:500;color:#fff;font-variant-numeric:tabular-nums}.h b.z{background:#ffd91a;color:#101418;padding:0 5px}.t em{font-style:normal}
+.val mark.il{margin-left:0}
+.view{flex:1;position:relative;min-height:0}
+.steps{height:100%;overflow:hidden auto;scroll-snap-type:y mandatory;scroll-padding-top:var(--rest);padding:var(--rest) 24px 0;--rest:84px;scrollbar-width:none;position:relative}
+.short .steps{--rest:48px}
+.steps::-webkit-scrollbar{display:none}
+.fade{position:absolute;inset:auto 0 0;height:24px;background:linear-gradient(transparent,#fff);pointer-events:none}
+.step{scroll-snap-align:start;margin-top:46px;opacity:.28;transition:opacity .2s;cursor:pointer}
+.step.same{margin-top:16px}.step:first-child{margin-top:0}.step.next{opacity:.38}.step.now{opacity:1;cursor:auto}.step.past{filter:grayscale(1)}
+.step:last-child{margin-bottom:70vh}
+.row{display:grid;grid-template-columns:88px minmax(0,1fr);gap:0 14px;padding:4px 0;font-size:18px;line-height:27px}
+.key{font-weight:700;font-size:18px}
+.val{font-weight:500}.val>div+div{margin-top:5px}
+select{font:inherit;padding:5px 6px;border:1px solid #0e141c;border-radius:0;background:#fff;color:#0e141c}
+.val .exp.tip{font-size:16px;line-height:23px}
+mark{background:#ffd91a;color:#101418;font-weight:700;padding:1px 6px;margin-left:-6px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.val mark:not(:first-child){margin-left:0}
+.key mark{font-weight:700;margin-left:-6px;padding:1px 6px}
+.cmd{font-size:19px;line-height:27px;font-weight:700}.cmd:not(:first-child){margin-top:7px}
+.cmd mark{margin-left:-6px}
+.in{margin:2px 0 0 3px;padding:1px 0 1px 19px;border-left:1px solid #c4ccd5;font-size:18px;line-height:27px;font-weight:500}
+.in>div+div{margin-top:5px}.in mark{margin-left:-6px}
+.note{font:500 14.5px/25px 'Chivo Mono',monospace;color:#59636f}.note.done{color:#0e141c}
+.go{display:inline-flex;align-items:center;gap:10px;height:44px;margin-top:8px;padding:0 17px;border:0;background:#0e141c;color:#fff;font:700 16px Archivo,sans-serif;font-variant-numeric:tabular-nums;cursor:pointer}
+.go.run{background:#fff;color:#0e141c;box-shadow:inset 0 0 0 2px #0e141c}
+.hud{position:relative;background:#12161a;color:#98a5ae;padding:5px 24px 8px}
+.r{display:flex;align-items:center;gap:13px;height:50px;border-top:1px solid #333d44}.short .r{height:42px}
+.r svg{flex:none}.w{flex:1;min-width:0}
+.h{font:500 13px/18px 'Chivo Mono',monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.full .h{color:#fff}.lit,.full.lit .h{color:#ffd91a}
+.c{display:flex;gap:2px;margin-top:4px}.c i{flex:1 1 0;height:8px;background:#262f35}
+.c .hold{background:repeating-linear-gradient(135deg,#7d8b94 0 1.5px,#262f35 1.5px 4px)}
+.c .use{background:#7d8b94}.c .here{box-shadow:0 0 0 1px #98a5ae}
+.c .wait{flex:0 0 32px;background:none;box-shadow:none;}
+.c .wait.hold,.c .wait.use{background:linear-gradient(#7d8b94,#7d8b94) center/100% 2px no-repeat}
+.c .wait.now{background:#ffd91a}.c .now{background:#ffd91a}
+.t{position:absolute;inset:0 24px 0 67px;display:flex;gap:2px;font:500 11px/18px 'Chivo Mono',monospace}.r{position:relative}.r:nth-child(2){margin-top:14px;border-top:0}
+.t span{flex:1 1 0;min-width:0;display:flex;justify-content:center;white-space:nowrap}.t .wait{flex:0 0 32px}.t .wait{background:#2b363e;color:#c3ccd2;padding-top:2px}.t .on{color:#ffd91a}
+.row{grid-template-columns:100px minmax(0,1fr);gap:0 12px}
+</style>
+<body class="small"><div class="ctl">
+<div><b>Recipe</b><select id="rec"></select></div>
+<div><b>Go to</b><select id="sec"></select></div>
+<div><b>Phone</b><button data-size="" aria-pressed="true">Normal</button><button data-size="short" aria-pressed="false">Short</button></div>
+<div id="wt"><b>Wait timers</b><button data-ch="off">Not started</button><button data-ch="on">Running</button><button data-ch="end">Finished</button></div>
+</div>
+<div class="phone"><header><div class="prog"></div><h1></h1></header><div class="view"><div class="steps"></div><div class="fade"></div></div><div class="hud"></div></div>
+<script>
+const m=s=>`<mark>${s}</mark>`,mi=s=>`<mark class="il">${s}</mark>`,A=(...a)=>a.map(m);
+const P=(f,...v)=>({s:'Prep',r:[[m(f),v]]});
+const R={};
+R['Chicken, leek and parsley pie']={kit:[['pot','pot'],['pan','pan'],['dish','dish'],['oven','oven']],S:[
+P('2 onions','peel','cut 1 into quarters','chop 1 finely'),P('1 carrot','peel','cut into 3cm chunks'),P('4 large leeks','trim','wash well','cut into 1cm pieces'),
+{s:'Prep',r:[['Fresh parsley',['wash','chop finely','measure 2 rounded tbsp']]]},
+{s:'Cook the chicken',r:[[m('1 large chicken'),['put in a large pan']],['Add',A('1 quartered onion','1 carrot, in chunks','1 bouquet garni','1 tsp salt','a few black peppercorns')]],u:{pot:'chicken, onion, carrot'}},
+{s:'Cook the chicken',id:'chicken',j:1,r:[['Simmer',['cover with water','bring to the boil','cover with a lid','turn the heat to low'],'!until the juices run clear',60]],u:{pot:0}},
+{s:'While the chicken simmers',r:[[m('75g butter'),['melt in a pan']],['Add',[...A('4 large leeks','1 chopped onion'),'cook gently'],'!until the onion is soft and clear',10,['take the pan off the heat']]],u:{pan:'butter, leeks, onion'}},
+{s:'While the chicken simmers',brk:{of:'chicken',t:'Wait for the chicken',d:'Check the chicken',h:'the juices should run clear'},u:{pot:0}},
+{s:'Cook the chicken',w:'cool',r:[['Cool',['turn off the heat','leave the chicken in its liquid'],'!until cool']],u:{pot:0}},
+{s:'Cook the chicken',r:[['Chicken',['take all the meat off the bones','put the meat in a deep 2 litre pie dish']]],u:{dish:'chicken',pot:'stock'}},
+{s:'Make the sauce',r:[['Reheat',['put the pan back on a low heat']],['Stir in',[...A('1 rounded tsp curry powder','50g plain flour'),'cook for 1–2 min'],'',1]],u:{pan:'leeks, onion, flour'}},
+{s:'Make the sauce',j:1,r:[['Stir in',[...A('568ml milk','300ml chicken stock'),'add gradually, keep stirring'],'!until the sauce boils'],['Add',A('salt, to taste','black pepper, to taste','2 rounded tbsp chopped parsley')]],u:{pan:'leek sauce'}},
+{s:'Build the pie',r:[['Sauce',['pour over the chicken','mix well']]],u:{dish:'chicken, sauce',pan:''}},
+{s:'Build the pie',r:[['Oven',['heat to 220°C, Gas 7']]],u:{oven:'220°C'}},
+{s:'Build the pie',r:[[m('350g puff pastry'),['roll out','cover the pie with it','cut leaf shapes from the trimmings','put the leaves on the pie']],[m('a little milk'),['brush all over the pastry']]],u:{dish:'pie'}},
+{s:'Bake',w:'40m',r:[['Bake',['put the pie in the oven'],'',20,['lower the oven to 180°C, Gas 4','!until golden brown',20]]],u:{oven:'pie, 220°C, then 180°C',dish:'in the oven'}}]};
+R['Courgette pasta bake']={kit:[['pan','pan'],['pot','pot'],['dish','dish'],['oven','oven']],S:[
+P('1 onion','peel','chop finely'),P('2 cloves garlic','peel','crush'),P('2 courgettes','wash','trim off the ends','cut into 2cm chunks'),P('125g mozzarella','drain','cut into 5mm slices'),P('a handful fresh basil','wash','pick off the leaves'),
+{s:'Make the sauce',r:[[m('2 tbsp olive oil'),['heat in a large pan, medium heat']],[m('1 chopped onion'),['fry'],'!until soft',8]],u:{pan:'onion'}},
+{s:'Make the sauce',j:1,r:[['Add',[...A('2 cloves crushed garlic','2 courgettes, in chunks'),'fry'],'',5]],u:{pan:'onion, garlic, courgettes'}},
+{s:'Make the sauce',id:'sauce',j:1,r:[['Add',[...A('800g tinned chopped tomatoes','1 tsp dried oregano','1 tsp dried thyme','150ml vegetable stock'),'bring to the boil','turn the heat to low'],'',20]],u:{pan:'tomato sauce'}},
+{s:'While the sauce simmers',r:[['Oven',['heat to 200°C']]],u:{oven:'200°C'}},
+{s:'While the sauce simmers',r:[['Boil',['fill another large pan with water','add '+mi('1 tsp salt'),'bring to the boil']],[m('300g penne'),['add to the boiling water'],'',10,['drain']]],u:{pot:'penne'}},
+{s:'While the sauce simmers',brk:{of:'sauce',t:'Wait for the sauce',d:'The sauce is ready',h:''},u:{pan:0}},
+{s:'Finish the sauce',r:[['Stir in',A('100ml milk','salt, to taste','pepper, to taste')]],u:{pan:0}},
+{s:'Fill the dish',r:[['Penne',['mix into the sauce','tip into a large baking dish']],[m('125g sliced mozzarella'),['put on top']]],u:{dish:'penne, sauce, cheese',pan:'',pot:''}},
+{s:'Bake',w:'20m',r:[['Bake',['put the dish in the oven'],'!until golden',20]],u:{oven:'pasta bake, 200°C',dish:'in the oven'}},
+{s:'Bake',r:[[m('a handful fresh basil'),['scatter over the top','serve']]],u:{dish:'pasta bake',oven:''}}]};
+R['Roast lamb with potatoes']={kit:[['tin','tin'],['oven','oven'],['bowl','bowl'],['board','board']],S:[
+P('4 cloves garlic','peel','cut into 2mm slices'),P('a few sprigs fresh rosemary','wash','break into 2cm sprigs'),P('1kg potatoes','peel','cut into 4cm chunks'),P('2 carrots','wash','peel','cut into 3cm pieces'),
+{s:'Prepare the lamb',r:[['Oven',['heat to 200°C']]],u:{oven:'200°C'}},
+{s:'Prepare the lamb',r:[[m('1 large leg of lamb, about 2kg'),['cut small slits all over']],['Push in',[...A('4 cloves sliced garlic','all the rosemary sprigs'),'into the slits']]]},
+{s:'Prepare the lamb',j:1,r:[['Lamb',['put in a roasting tin']],['Rub on',A('1 tbsp olive oil','1 tsp salt','½ tsp pepper')]],u:{tin:'lamb'}},
+{s:'Roast the lamb',id:'roast',r:[['Roast',['put the tin in the oven'],'',40]],u:{oven:'lamb, 200°C',tin:'in the oven'}},
+{s:'While the lamb roasts',r:[['Toss',[...A('1kg potato chunks','2 carrots, in pieces','1 tbsp olive oil'),'in a bowl'],'!until coated in oil']],u:{bowl:'potatoes, carrots'}},
+{s:'While the lamb roasts',brk:{of:'roast',t:'Wait for the lamb',d:'Add the vegetables now',h:'the lamb is not cooked yet'},u:{oven:0}},
+{s:'Roast the lamb',w:'50m',r:[['Roast',['add the potatoes and carrots to the tin'],'',50]],u:{oven:'lamb, vegetables',tin:0,bowl:''}},
+{s:'Roast the lamb',id:'rest',r:[['Rest',['move the lamb to a board'],'',20]],u:{board:'lamb',tin:'vegetables, juices',oven:''}},
+{s:'While the lamb rests',r:[['Vegetables',['move to a dish','cover to keep warm']]],u:{tin:'juices'}},
+{s:'While the lamb rests',r:[['Tin',['put on the hob, medium heat']],[m('1 tbsp plain flour'),['stir into the juices']]],u:{tin:'juices, flour'}},
+{s:'While the lamb rests',j:1,r:[['Add',[...A('300ml lamb stock','1 tbsp redcurrant jelly'),'stir, then simmer'],'',5,['taste, add salt and pepper if needed']]],u:{tin:'gravy'}},
+{s:'While the lamb rests',brk:{of:'rest',t:'Wait for the lamb',d:'The lamb is ready to carve',h:''},u:{board:0}},
+{s:'Serve',r:[['Lamb',['cut into 1cm slices','serve with the potatoes, carrots and gravy']]],u:{board:0}}]};
+R['Spaghetti meatballs']={kit:[['bowl','bowl'],['pan','pan','sauce'],['fry','pan','meatballs'],['pot','pot']],S:[
+{s:'Prep',r:[['Stale bread',['tear into chunks','blitz in a food processor, or grate','put 50g in a small bowl']]]},P('1 large onion','peel','chop finely'),P('4 cloves garlic','peel','mince','divide in half: meatballs and sauce'),
+{s:'Make the meatballs',r:[['Mix',[...A('250g pork mince','250g beef mince','50g breadcrumbs','1 egg','2 cloves garlic'),'salt and pepper','in a large bowl, with your hands'],'!until just combined']],u:{bowl:'meatball mix'}},
+{s:'Make the meatballs',j:1,r:[['Roll',['into 12–14 balls, golf-ball size','set aside on a plate']]],u:{bowl:''}},
+{s:'Make the sauce',r:[[m('2 tbsp olive oil'),['heat in a wide pan, medium heat']],[m('1 large onion'),['cook for 8–10 min, stir now and then'],'!until soft and golden',9]],u:{pan:'onion'}},
+{s:'Make the sauce',j:1,r:[[m('2 cloves garlic'),['add and cook'],'!until fragrant',1]],u:{pan:'onion, garlic'}},
+{s:'Make the sauce',j:1,r:[[m('2 tbsp tomato paste'),['stir in and cook'],'',2]],u:{pan:0}},
+{s:'Make the sauce',id:'sauce',j:1,r:[[m('2 × 400g tins tomatoes'),['add, crush with a spoon','season well with salt','bring to a simmer','turn the heat to low, stir now and then'],'',20]],u:{pan:'tomato sauce'}},
+{s:'While the sauce simmers',r:[[m('1 tbsp olive oil'),['heat in a frying pan, medium-high heat']],['Meatballs',['add in one layer, not crowded','leave until they come away from the pan','brown on all sides, 6–8 min in total'],'',7]],u:{fry:'meatballs'}},
+{s:'While the sauce simmers',brk:{of:'sauce',t:'Wait for the sauce',d:'Add the meatballs now',h:''},u:{pan:0}},
+{s:'Cook the meatballs',id:'balls',r:[['Meatballs',['move into the sauce','simmer together for 10–15 min'],'',10]],u:{pan:'sauce, meatballs',fry:''}},
+{s:'While the meatballs simmer',r:[['Boil',['fill a large pot with water','salt it generously','bring to the boil']]],u:{pot:'water'}},
+{s:'While the meatballs simmer',j:1,r:[[m('400g spaghetti'),['cook for 1 min less than the packet says'],'',8,['scoop out a mug of the water','drain']]],u:{pot:'spaghetti'}},
+{s:'While the meatballs simmer',brk:{of:'balls',t:'Wait for the meatballs',d:'The meatballs are ready',h:''},u:{pan:0}},
+{s:'Serve',r:[['Spaghetti',['add to the sauce','toss, add pasta water a splash at a time'],'!until the sauce coats the pasta']],u:{pan:'sauce, meatballs, pasta',pot:''}},
+{s:'Serve',r:[['Top with',[...A('grated parmesan','torn basil leaves'),'serve straight away']]],u:{pan:0}}]};
+R['Home-style lamb curry']={kit:[['blend','blend'],['pan','pan'],['pot','pot']],S:[
+P('1 thumb-sized piece ginger','peel','cut in half','cut one half into matchsticks','keep the other half whole'),P('2 onions','peel','cut into quarters'),P('4 cloves garlic','peel'),P('1 chilli','wash','leave whole'),P('1 small bunch coriander','wash','pull the leaves off the stalks','chop the stalks finely','chop the leaves roughly'),
+{s:'Make the base',r:[['Blitz',[...A('½ ginger, whole piece','2 onions, in quarters','4 cloves garlic','a little water'),'in a food processor','scrape down the sides, blitz again'],'!until completely smooth']],u:{blend:'purée'}},
+{s:'Make the base',w:'wait',r:[['Purée',['put in a deep sauté pan','cover with a lid and simmer','take off the lid, stir now and then'],'!until the liquid has gone']],u:{pan:'purée',blend:''}},
+{s:'Make the curry',r:[['Fry',[...A('2 tbsp rapeseed oil','½ ginger, in matchsticks'),'turn up the heat, keep stirring'],'!until starting to colour']],u:{pan:'purée, ginger'}},
+{s:'Make the curry',j:1,r:[['Add',[...A('1 cinnamon stick','1 tbsp ground coriander','1 tsp ground cumin','1 tsp ground turmeric','½ tsp fennel seeds'),'stir and cook'],'!until fragrant',1]],u:{pan:'purée, spices'}},
+{s:'Make the curry',j:1,r:[[m('750g diced leg of lamb'),['add and stir-fry'],'!until the meat changes colour']],u:{pan:'lamb, spices'}},
+{s:'Make the curry',w:'1 hr',j:1,r:[['Add',[...A('400g chopped tomatoes','300ml water, plus 1 tomato can','1 chilli','plenty of salt and black pepper'),'cover with the lid and simmer'],'',60]],u:{pan:'lamb curry'}},
+{s:'Make the curry',id:'lamb',j:1,r:[[m('coriander stalks'),['stir in','cover again'],'!until the lamb is tender',30]],u:{pan:0}},
+{s:'While the lamb cooks',brk:{of:'lamb',at:20,t:'Wait to start the rice',d:'Start the rice now',h:'the lamb has 20 min left'},u:{pan:0}},
+{s:'While the lamb cooks',r:[[m('basmati rice'),['cook following the packet']]],u:{pot:'rice'}},
+{s:'While the lamb cooks',brk:{of:'lamb',t:'Wait for the lamb',d:'Check the lamb is tender',h:'too thick? add a splash of water'},u:{pan:0}},
+{s:'Serve',r:[[m('coriander leaves'),['stir in']],['Serve',['with the rice',mi('mango chutney')+' on the side']]],u:{pan:0,pot:0}}]};
+R['Roast turkey']={kit:[['bowl','bowl'],['tin','tin'],['oven','oven'],['board','board']],S:[
+{s:'Prep',r:[[m('200g salted butter'),['take out of the fridge'],'!until soft']]},P('2 lemons','wash','grate off the yellow zest','cut into quarters'),
+{s:'Prep',r:[[m('20g thyme')+'<br>'+m('20g rosemary'),['wash and dry','pull off the leaves','chop the leaves finely','keep the stalks']]]},
+P('2 onions','peel','cut into quarters'),P('2 carrots','peel','cut into 5cm chunks'),P('2 sticks celery','wash and trim','cut into 5cm chunks'),P('1 garlic bulb','cut in half crossways'),
+{s:'Prepare the turkey',r:[['Mix',[...A('200g soft butter','all the thyme leaves','all the rosemary leaves','2 lemons, zest only'),'in a bowl']]],u:{bowl:'herb butter'}},
+{s:'Prepare the turkey',r:[[m('4–6kg turkey'),['cut off the fleshy tail bump','keep it in the fridge, for gravy'],'optional: cut off the wingtips and the feather tips on the drumsticks, and keep them too']]},
+{s:'Prepare the turkey',j:1,r:[['Put inside',A('2 lemons, in quarters','all the thyme stalks','all the rosemary stalks','1 onion, in quarters'),'optional: tie the legs together with string']]},
+{s:'Prepare the turkey',j:1,r:[['Turkey',['pat the skin dry with kitchen paper','spread the herb butter all over it']],['Add',[...A('salt and black pepper','10 rashers bacon'),'lay the bacon over the breasts and legs']]],u:{bowl:''}},
+{s:'Fill the tin',r:[['Foil',['lay 2 large sheets across a large roasting tin','leave the ends hanging over']]],u:{tin:'foil'}},
+{s:'Fill the tin',j:1,r:[['Add',[...A('1 onion, in quarters','2 carrots, in chunks','2 sticks celery, in chunks','1 garlic bulb, halved'),'put the turkey on top']]],u:{tin:'turkey, vegetables'}},
+{s:'Fill the tin',j:1,r:[['Foil',['fold over to close everything in','leave a large air gap at the top'],'optional: first push a non-digital thermometer into the thickest part of the thigh']],u:{tin:0}},
+{s:'Fill the tin',j:1,r:[['Tin',['keep in the fridge overnight, cook the next day'],'optional']],u:{tin:0}},
+{s:'Roast',r:[['Oven',['heat to 160°C, Gas 3']]],u:{oven:'160°C'}},
+{s:'Roast',w:'2h45',r:[['Roast',['put the tin in the oven','4kg: 2 hr 45 min<br>6kg: 3½ hr','a few times: open the foil, spoon over the juices, close it'],'',165,['turn the oven up to 220°C, Gas 7']]],u:{oven:'turkey, 160°C',tin:'in the oven'}},
+{s:'Roast',w:'20m',r:[['Brown',['take out the tin, fold back the foil','take off the bacon, save it','spoon over the juices','back in the oven for 20–30 min'],'!until brown and crisp',20]],u:{oven:'turkey, 220°C',tin:0}},
+{s:'Roast',r:[['Check',['the thickest part of the thigh is 75–80°C','the juices run clear','no pink meat'],'!if not, roast for longer. Cover with foil if it is brown enough']],u:{oven:0}},
+{s:'Serve',w:'30m',r:[['Rest',['move the turkey to a board','cover loosely with foil','keep the tin and vegetables, for gravy','rest for at least 30 min'],'',30,['carve']]],u:{board:'turkey',tin:'vegetables, juices',oven:''}}]};
+R['Orange soy salmon parcels']={kit:[['bowl','bowl'],['plate','dish'],['micro','micro'],['pot','pot']],S:[
+{s:'Prep',r:[[m('1 red chilli'),['wash','slice finely'],'optional: remove the seeds first']]},P('15g ginger','peel','cut into matchsticks'),P('2 spring onions','wash','trim the ends','slice finely'),
+{s:'Prep',r:[[m('1 orange'),['cut in half','squeeze the juice into a bowl']]],u:{bowl:'orange juice'}},P('2 pak choi','wash','trim the tough ends','cut into quarters'),
+{s:'Make the sauce',r:[[m('sticky rice'),['cook following the packet'],'optional']],u:{pot:'rice'}},
+{s:'Make the sauce',r:[['Mix',[...A('2 tbsp soy sauce','½ tbsp honey','1 sliced chilli','15g ginger matchsticks','2 sliced spring onions'),'into the orange juice']]],u:{bowl:'sauce'}},
+{s:'Make the parcels',r:[['Parchment',['cut 2 large squares']],['Divide',[...A('2 salmon fillets','2 pak choi, in quarters'),'between the middles of the squares']]]},
+{s:'Make the parcels',j:1,r:[['Parchment',['bring up over the salmon','pinch and fold the corners together','move the parcels to a plate']],['Sauce',['divide between the parcels','fold in the ends to seal']]],u:{plate:'2 parcels',bowl:''}},
+{s:'Cook',w:'4m',r:[['Microwave',['put the plate in','cook on high for 4–5 min'],'!until the salmon is tender',4,['open the parcels','pour the sauce over the salmon']]],u:{micro:'2 parcels',plate:0}},
+{s:'Cook',r:[['Serve',['with the sticky rice'],'optional']],u:{plate:0,micro:'',pot:0}}]};
+const I={pot:'<path d="M4 9.500h16V17a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3zM1.500 12.500H4M20 12.500h2.500M3 6.500h18M12 6.500V4"/>',pan:'<path d="M1.500 10H15v5a3 3 0 0 1-3 3H4.500a3 3 0 0 1-3-3zM15 11.500h8M2.500 7H14M8.250 7V5"/>',dish:'<ellipse cx="12" cy="9" rx="10" ry="2.800"/><path d="M2.300 10l2 5.800A3 3 0 0 0 7.100 18h9.800a3 3 0 0 0 2.800-2.200l2-5.800"/>',oven:'<rect x="3" y="3" width="18" height="18" rx="2.500"/><path d="M3 8.500h18M7 5.800h.01M11 5.800h.01"/><rect x="7" y="12" width="10" height="5.500" rx="1"/>',tin:'<path d="M1.500 9h21M3.500 9v6.500a2.500 2.500 0 0 0 2.500 2.500h12a2.500 2.500 0 0 0 2.500-2.500V9"/>',bowl:'<path d="M2 9.500h20a10 8.500 0 0 1-6.500 8.500h-7A10 8.500 0 0 1 2 9.500zM8 20.500h8"/>',board:'<rect x="2.500" y="5" width="19" height="14" rx="2.500"/><path d="M6 9.500v5"/>',blend:'<path d="M6 3h12l-2 11H8zM7.500 14h9l1 6.500h-11zM11 17.500h2"/>',micro:'<rect x="2" y="5" width="20" height="14" rx="2"/><rect x="5" y="8" width="10" height="8" rx="1"/><path d="M18.500 9v.01M18.500 12v.01M18.500 15v.01"/>'};
+const $=q=>document.querySelector(q),$$=q=>[...document.querySelectorAll(q)],box=$('.steps');
+let S,K,T,secs,run,cur=0,N=0;
+const lab=n=>n<60?n+' min':(n/60|0)+' hr'+(n%60?' '+n%60+' min':'');
+const left=k=>Math.max(0,Math.round((run[k].end-Date.now())/1000)),p2=n=>String(n).padStart(2,'0'),clock=l=>l>=3600?(l/3600|0)+':'+p2((l%3600)/60|0)+':'+p2(l%60):(l/60|0)+':'+p2(l%60);
+const key=(i,q)=>(S[i].id||i)+':'+q+':'+(S[i].u?Object.keys(S[i].u)[0]:'x');
+const ex=n=>`<div class="exp${n[0]=='!'?'':' tip'}">${n.replace('!','')}</div>`,bt=(t,k)=>`<button class="go" data-t="${t}" data-k="${k}"></button>`;
+const line=(k,v,n,t,after=[])=>`<div class="row"><div class="key">${k}</div><div class="val">${[...v,n?ex(n):'',t?bt(t,key(N,0)):'',...after.map(a=>typeof a=='number'?bt(a,key(N,1)):a[0]=='!'?ex(a):a)].filter(Boolean).map(x=>`<div>${x}</div>`).join('')}</div></div>`;
+const src=b=>S.findIndex(s=>s.id==b.of),bk=b=>key(src(b),0),tot=b=>S[src(b)].r.find(r=>r[3])[3],need=b=>(tot(b)-(b.at||0))*60;
+const band=()=>'<div class="band"><div class="bt"><b></b><span></span></div><div class="bc"></div><div class="bar"><i></i></div></div>';
+function tick(){$$('.go').forEach(b=>{const on=run[b.dataset.k];b.classList.toggle('run',!!on);b.innerHTML=on?(left(b.dataset.k)?clock(left(b.dataset.k)):'Done'):'▶&nbsp; '+lab(+b.dataset.t)});
+let any='off';S.forEach((s,i)=>{if(!s.brk)return;const b=s.brk,e=box.children[i].firstElementChild,k=bk(b),on=run[k],l=on?Math.max(0,left(k)-(b.at||0)*60):need(b),z=on&&!l;if(on)any=z?'end':'on';e.className='band'+(z?' ready':'');e.querySelector('b').textContent=z?b.d:b.t;e.querySelector('span').textContent=z?b.h:on?'':'timer not started';const c=e.querySelector('.bc');if(on)c.textContent=clock(l);else if(!c.firstElementChild)c.innerHTML='<button class="start">▶&nbsp; '+lab(tot(b))+'</button>';e.querySelector('.bar i').style.width=(1-l/need(b))*100+'%';const w=$('#wl'+i);if(w)w.textContent=on?Math.ceil(l/60)+'m':'wait'});
+$$('[data-ch]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.ch==any));
+T.forEach(t=>{const k=Object.keys(run).filter(k=>k.endsWith(':'+t.k)).pop(),e=$('#t-'+t.k);if(e){e.textContent=k?clock(left(k)):'';e.classList.toggle('z',!!k&&!left(k))}})}
+function load(n){S=R[n].S;run={};cur=0;T=R[n].kit.map(([k,i,name])=>{let x='';const h=[],c=S.map(s=>{const b=x,u=s.u&&k in s.u;if(u&&s.u[k]!==0)x=s.u[k];h.push(u?x||b:x);return u?'use':x?'hold':''});return{k,i,name,c,h}});
+secs=S.map((s,i)=>i&&S[i-1].s==s.s?null:i).filter(x=>x!==null);
+box.innerHTML=S.map((s,i)=>{N=i;return `<section class="step">${s.brk?band():s.r.map(x=>line(...x)).join('')}</section>`}).join('');
+$('#sec').innerHTML=S.map((s,i)=>secs.includes(i)||s.brk?`<option value="${i}">${s.brk?'— '+s.brk.t:s.s}</option>`:'').join('');
+$('#wt').style.display=S.some(s=>s.brk)?'':'none';box.scrollTop=0;paint();fit()}
+function paint(){const n=S.length;[...box.children].forEach((e,i)=>e.className='step'+(S[i].j?' same':'')+(S[i].brk?' wide':'')+(i==cur?' now':i<cur?' past':i==cur+1?' next':''));
+$('h1').textContent=S[cur].s;
+$('.prog').innerHTML=secs.map((a,j)=>{const b=secs[j+1]??n,p=Math.max(0,Math.min(1,(cur+1-a)/(b-a)));return `<i style="flex:${b-a}"><u style="width:${p*100}%"></u></i>`}).join('');
+const W=s=>s.w||s.brk;
+$('.hud').innerHTML='<div class="t">'+S.map((s,i)=>`<span class="${W(s)?'wait':''}${i==cur?' on':''}">${s.brk?`<em id="wl${i}"></em>`:s.w||''}</span>`).join('')+'</div>'+T.map(t=>{const lit=t.c[cur]=='use';return `<div class="r${lit?' lit':''}${t.h[cur]?' full':''}"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${I[t.i]}</svg><div class="w"><div class="h"><span>${t.name?t.name+': ':''}${t.h[cur]||'empty'}</span><b id="t-${t.k}"></b></div><div class="c">${t.c.map((c,i)=>`<i class="${c}${W(S[i])?' wait':''}${i==cur?(lit?' now':' here'):''}"></i>`).join('')}</div></div></div>`}).join('');
+const o=$$('#sec option').filter(o=>+o.value<=cur).pop();if(o)$('#sec').value=o.value;tick()}
+const rest=()=>parseFloat(getComputedStyle(box).scrollPaddingTop);
+function go(i,b='smooth'){box.scrollTo({top:box.children[i].offsetTop-rest(),behavior:b})}
+box.onscroll=()=>{const y=box.scrollTop+rest()+30;let c=0;[...box.children].forEach((e,i)=>{if(e.offsetTop<=y)c=i});if(c!=cur){cur=c;paint()}};
+box.onclick=e=>{const st=e.target.closest('.step');if(!st)return;const i=[...box.children].indexOf(st);if(i!=cur){go(i);return}const g=e.target.closest('.go');if(e.target.closest('.start')){const b=S[i].brk;run[bk(b)]={end:Date.now()+tot(b)*6e4}}else if(g&&!run[g.dataset.k])run[g.dataset.k]={end:Date.now()+g.dataset.t*6e4};tick()};
+$('#rec').innerHTML=Object.keys(R).map(n=>`<option>${n}</option>`).join('');$('#rec').onchange=e=>load(e.target.value);$('#sec').onchange=e=>go(+e.target.value);
+$('.ctl').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.ch){S.forEach(s=>{if(s.brk){const k=bk(s.brk);delete run[k];if(d.ch!='off')run[k]={end:Date.now()+(d.ch=='on'?Math.round(tot(s.brk)*.8)*6e4:0)}}});$$('.bc').forEach(c=>c.innerHTML='');tick();return}
+$$('[data-size]').forEach(x=>x.setAttribute('aria-pressed',x==b));const k=cur;document.body.classList.toggle('short',!!d.size);fit();go(k,'instant')};
+function fit(){const H=document.body.classList.contains('short')?667:812,a=innerHeight-$('.ctl').offsetHeight-32;$('.phone').style.zoom=Math.max(.5,Math.min(1,a/H,(innerWidth-12)/375))}
+addEventListener('resize',()=>{const k=cur;fit();go(k,'instant')});
+load(Object.keys(R)[1]);$('#rec').selectedIndex=1;setInterval(tick,1000);
+</script></html>
