@@ -128,7 +128,7 @@ export interface Group<T> {
 const VERBS = 'add|allow|arrange|bake|bash|baste|beat|blend|blitz|boil|bring|brush|carve|check|chop|cook|cool|cover|crush|cut|dice|discard|divide|drain|drizzle|dry|dust|fold|fry|grate|halve|heat|keep|knead|lay|leave|lift|lower|make|mash|measure|melt|microwave|mince|mix|move|open|pat|peel|pinch|place|pour|preheat|press|pull|push|put|quarter|reduce|refrigerate|remove|rest|return|rinse|roast|roll|rub|save|scatter|scrape|scrub|season|separate|serve|set|shake|simmer|slice|soak|spoon|spread|sprinkle|squeeze|stir|strain|strip|stuff|take|tear|tie|top|toss|transfer|trim|turn|warm|wash|whisk|wipe|wrap|zest|increase|crumble|close|scoop|unwrap|tip|fill|garnish|glaze|loosen|toast|shred';
 const ACTION = new RegExp(`^(optional:\\s*)?(?:\\w+ly\\s+)?(?:${VERBS})(?:-\\w+)?(?:\\s+(?:in|off|out|up|and\\s+(?:\\w+ly\\s+)?(?:${VERBS})))?\\s*(?:(?:the|a|an)\\s+)?$`, 'i');
 // "the [chicken] bones": the word after belongs to the food
-const PART_OF = /^\s*(?:bones?|thighs?|skin|legs?|wingtips?|cavity|juices|timer|stalks?|leaves|bulb|breasts?|meat|head|ends?|tops?|shells?|seeds)\b/i;
+const PART_OF = /^\s*(?:bones?|thighs?|skin|legs?|wingtips?|cavity|juices|timer|stalks?|leaves|bulb|breasts?|meat|head|ends?|tops?|shells?|seeds|trimmings|scraps|offcuts)\b/i;
 const AND_NOUN = new RegExp(`^\\s*and\\s+(?!(?:\\w+ly\\s+)?(?:then|${VERBS})\\b)`, 'i');
 const STATE = /^\s*(?:is|are|has|have|look|feel|run|runs|reads?|starts?|turns?|changes?)\b/i;
 const NEXT_ACTION = new RegExp(`(?:,?\\s+and\\s+then|,?\\s+then|,?\\s+and)\\s+(?=(?:\\w+ly\\s+)?(?:${VERBS})\\b)`, 'i');

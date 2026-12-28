@@ -83,6 +83,7 @@ test('lines under a heading still read properly', () => {
 	assert.deepEqual(groups([t('Check the '), again('onions'), t(' are soft.')], more), [['onions', 'check they are soft', 'wash well']]);
 	assert.deepEqual(groups([t('Wait until the '), again('chicken'), t(' timer shows 15 min.')], more), [['chicken', 'wait until the timer shows 15 min', 'wash well']]);
 	assert.deepEqual(groups([t('Cook the '), again('rice'), t(' following the packet.')], more), [['rice', 'cook following the packet', 'wash well']]);
+	assert.deepEqual(groups([t('Cut leaves from the '), again('pastry'), t(' trimmings.')], more), [['pastry', 'cut leaves from the trimmings', 'wash well']]);
 	assert.deepEqual(groups([t('Cut leaves from spare '), again('pastry'), t('.')], more), [['pastry', 'cut leaves from spare [pastry]', 'wash well']]);
 	assert.deepEqual(groups([t('If not cooked, roast the '), again('turkey'), t(' a little longer.')], more), [['turkey', 'if not cooked, roast it a little longer', 'wash well']]);
 	assert.deepEqual(groups([t('While the sauce simmers, heat '), ref('oil'), t(' in a pan.')], more), [['oil', 'while the sauce simmers, heat it in a pan', 'wash well']]);

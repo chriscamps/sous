@@ -641,20 +641,17 @@
 			<button class="box raised" onclick={() => scrollToCard(shownSteps.indexOf(wait.from))}>Go to its timer</button>
 			{/if}
 			{/if}
-			{#if isLesson}
-			{#each content.instructions as line}<p>{@render sentence(withoutThe(tokenize(line.text, line.refs, line.removedIds)))}</p>{/each}
-			{:else}
 			{#each groups as group}
 			{#if group.kind === 'plain' || (group.kind === 'thing' && namesTool(group.title, run))}
-			{#each group.sentences.length ? group.sentences : group.lines as line}<p>{@render sentence(line)}</p>{/each}
+			{#each group.sentences.length ? group.sentences : group.lines as line}<p>{@render sentence(isLesson ? withoutThe(line) : line)}</p>{/each}
 			{:else}
 			{#if group.food}
 			{@const [head] = rowsOf([{ type: 'ref', ref: group.food, status: refStatus(group.food), removed: false }])}
-			<p class="head-line" class:skip={head.skip}>{#if head.on}<span class="pill lead" style={head.style}>{rowText(head)}</span>{:else}{rowText(head)}{/if}</p>
+			<p class="head-line" class:skip={head.skip}>{#if head.on}<span class="pill lead" style={head.style}>{rowText(head)}</span>{:else}{rowText(head)}{/if}{#if isLesson}:{/if}</p>
 			{:else if group.kind === 'action'}
 			<p class="head-line">{@render sentence(group.heading)}</p>
 			{:else if group.title}
-			<p class="head-line">{group.title}</p>
+			<p class="head-line">{group.title}{#if isLesson}:{/if}</p>
 			{/if}
 			{#if group.rows.length}
 			<ul class="list">
@@ -672,7 +669,6 @@
 			{/if}
 			{/if}
 			{/each}
-			{/if}
 
 			<!-- What to do about ingredients the cook doesn't have -->
 			{#each content.missing as text}
@@ -960,6 +956,13 @@
 	.lesson .step { font-weight: 600; line-height: 1.5; }
 	.lesson .step .note { font-weight: 500; }
 	.lesson .step p { margin-bottom: 7px; }
+	.lesson .step .head-line { margin-bottom: 5px; font-weight: 700; }
+	.lesson .lead { margin-left: 0; }
+	.lesson .list { margin-bottom: 9px; padding-left: 0; }
+	.lesson .list li { margin-bottom: 5px; }
+	.lesson .actions { margin-bottom: 9px; padding-left: 19px; list-style: square; }
+	.lesson .actions li { margin-bottom: 3px; }
+	.lesson .actions li::marker { color: var(--color-ink); }
 	.lesson .step .missing, .lesson .step .nudge.now { border-radius: 0; }
 	.lesson .pill {
 		--color-pill-soft: #ffd91a;
