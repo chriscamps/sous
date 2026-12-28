@@ -135,9 +135,12 @@ function normaliseStep(raw: Raw, i: number, ingredients: Ingredient[]): Step {
 		// "{salt}ed water" is a word, not an ingredient to add
 		if (joined) return `${(refs.find(r => r.ingredientId === id)?.name ?? id).toLowerCase()}${joined}`;
 		if (refs.some(r => r.ingredientId === id)) return `{${id}}`;
+		// "{soy sauce}" for soy-sauce
+		const same = refs.find(r => slug(r.ingredientId!) === slug(id));
+		if (same) return `{${same.ingredientId}}`;
 		// Made-up ids such as {inline-chicken} still name a real ingredient
 		const bare = id.replace(/^(?:inline|repeat|mix)-/, '');
-		const ingredient = ingredients.find(x => x.id === id || x.id === bare);
+		const ingredient = ingredients.find(x => x.id === id || x.id === bare || slug(x.id) === slug(bare));
 		if (ingredient && refs.some(r => r.ingredientId === ingredient.id)) return `{${ingredient.id}}`;
 		if (ingredient) {
 			// The amount for this step is unknown, so show the name alone rather than guess

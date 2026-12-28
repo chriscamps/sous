@@ -178,6 +178,15 @@ test('unknown tokens become words, and broken brackets are mended', () => {
 	assert.deepEqual(step.rows![0].lines, ['melt with the garlic paste', 'add to salted water']);
 });
 
+test('a token written with the name instead of the id keeps its amount', () => {
+	const r = normaliseRecipe({ title: 'T', ingredients: [{ id: 'soy-sauce', name: 'soy sauce', qty: '2 tbsp' }], steps: { standard: [
+		{ id: 'a', instructions: ['Add the {soy sauce}.'], refs: [{ ingredientId: 'soy-sauce', name: 'soy sauce', qty: '2 tbsp' }], rows: [{ left: 'Add', lines: ['{Soy sauce}'] }] }
+	] } });
+	assertSafe(r);
+	assert.deepEqual(r.steps!.standard[0].rows![0].lines, ['{soy-sauce}']);
+	assert.deepEqual(r.steps!.standard[0].instructions, ['Add the {soy-sauce}.']);
+});
+
 test('an empty label is mended or joined to the one above', () => {
 	assert.deepEqual(one({ rows: [{ left: '', lines: ['{butter}', 'melt'] }] }).step.rows, [{ left: '{butter}', lines: ['melt'] }]);
 	assert.deepEqual(one({ rows: [{ left: 'Add', lines: ['{butter}'] }, { left: ' ', lines: ['stir'], timer: { seconds: 60 } }] }).step.rows!.map(r => [r.left, r.lines, r.timer?.seconds]), [['Add', ['{butter}', 'stir'], 60]]);
