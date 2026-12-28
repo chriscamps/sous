@@ -12,7 +12,7 @@ Goal: the cook understands the next action as fast as possible. Look: "robot coo
 5. **When a timer ends**, what to do next stays in the same step, under the timer.
 6. **Coming back to an earlier timer** is a full-width band with that timer live, not a step. It is the only thing that crosses the columns. It turns yellow and says what to do or check.
 7. **Time ranges** are written in the line ("cook for 8-10 min"). The button alone hides them.
-8. **Yellow** means an ingredient to pick up, or something needing attention now. A black line marks how you know it is done; a grey line marks a tip.
+8. **Yellow** means a new ingredient to pick up, or something needing attention now. **Blue** means something already prepared in an earlier step: "4 cloves crushed garlic", "chopped onion", "herb butter". This holds in both columns. The mock-up shows everything in yellow, which is a mistake. In the data, a prepared ingredient is a `StepRef` with `mix` or `of`. A black line marks how you know it is done; a grey line marks a tip.
 9. Simple technical English. Say things once.
 
 ## Timers
