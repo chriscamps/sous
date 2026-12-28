@@ -29,7 +29,10 @@
 </script>
 
 <div class="timer" {@attach onScreen(v => (visible = v))}>
-	{#if live && over}
+	<!-- Steps the cook is not on keep the same height, or the page would jump under them -->
+	{#if live && over && !current}
+	<button class="line now" onclick={tap(() => onopen?.(live))}>Time's up</button>
+	{:else if live && over}
 	<div class="over" role="alert">
 		<b>{endText(live) ?? `${live.label}: time's up`}</b>
 		<div class="pair">
@@ -38,11 +41,11 @@
 		</div>
 	</div>
 	{:else if live}
-	<button class="line run" aria-label="{live.label}: {fmtCountdown(live, timers.now)} left. Add time or stop" onclick={tap(() => timerMenu.open(live, current ? null : () => onopen?.(live)))}>
+	<button class="line run" class:now={reminder} aria-label="{live.label}: {fmtCountdown(live, timers.now)} left. Add time or stop" onclick={tap(() => timerMenu.open(live, current ? null : () => onopen?.(live)))}>
 		<span class="clock">{fmtCountdown(live, timers.now)}</span><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
 		<span class="fill" style="width: {Math.min(100, 100 - (live.endsAt - timers.now) / live.total / 10)}%"></span>
 	</button>
-	{#if reminder}
+	{#if reminder && current}
 	<div class="over" role="alert">
 		<b>{reminder}</b>
 		<div class="pair"><button class="solid" onclick={tap(() => timers.remindedOf(live.id))}>Done</button></div>
@@ -91,6 +94,7 @@
 
 	.play { border: solid transparent; border-width: 6px 0 6px 10px; border-left-color: currentColor; }
 
+	.now { color: #101418; background: #ffd91a; box-shadow: none; }
 	.run { min-width: 148px; justify-content: space-between; overflow: hidden; }
 	.clock { font: 500 20px/1 'Chivo Mono', ui-monospace, monospace; }
 	.dots { display: flex; gap: 3px; }

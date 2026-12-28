@@ -40,13 +40,13 @@
 		{#if over ? hint : !live}<span>{over ? hint : 'timer not started'}</span>{/if}
 	</div>
 	{#if over}
-	<div class="acts">
-		{#if !left}<button class="line" onclick={tap(() => timers.more(timer, from))}>+{more}</button>{/if}
+	<div class="acts" class:two={!left && current}>
+		{#if !left && current}<button class="line" onclick={tap(() => timers.more(timer, from))}>+{more}</button>{/if}
 		<button class="dark" onclick={tap(next)}>Next</button>
 	</div>
 	{:else if live}
-	<div class="acts">
-		{#if reminder}<button class="yellow" onclick={tap(() => timers.remindedOf(live.id))}>Done</button>{/if}
+	<div class="acts" class:two={reminder && current}>
+		{#if reminder && current}<button class="yellow" onclick={tap(() => timers.remindedOf(live.id))}>Done</button>{/if}
 		<button class="clock" aria-label="{live.label}: {fmtClock(wait)} to go. Add time or stop" onclick={tap(() => timerMenu.open(live, null))}>{fmtClock(wait)}</button>
 	</div>
 	<div class="bar"><i style="width: {Math.max(0, Math.min(100, 100 - (wait / Math.max(1, live.total - left)) * 100))}%"></i></div>
@@ -77,6 +77,10 @@
 	.text b { display: block; font-size: 19px; line-height: 25px; font-weight: 700; }
 	.text span { font-size: 15px; line-height: 20px; color: #c3ccd2; }
 	.acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+	/* Room for two: a row of their own, big enough for messy hands */
+	.two { flex: 1 0 100%; justify-content: space-between; }
+	.over .two button { flex: 1; }
 
 	button {
 		display: inline-flex;

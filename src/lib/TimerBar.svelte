@@ -4,20 +4,13 @@
 	let { onopen, list = timers.list }: { onopen: (timer: Timer) => void; list?: Timer[] } = $props();
 
 	const sorted = $derived([...list].sort((a, b) => a.endsAt - b.endsAt));
-
-	// Going to a finished timer's step also clears it. A running one asks first.
-	function open(timer: Timer) {
-		if (timers.now < timer.endsAt) { timerMenu.open(timer, () => onopen(timer)); return; }
-		onopen(timer);
-		timers.stop(timer.id);
-	}
 </script>
 
 <div class="flex max-w-full gap-2 overflow-x-auto" style="scrollbar-width: none">
 	{#each sorted as timer (timer.id)}
 	{@const ready = timers.now >= timer.endsAt}
 	{@const left = Math.max(0, Math.min(100, (timer.endsAt - timers.now) / timer.total / 10))}
-	<button class="chip" class:ready class:nudge={isNudging(timer)} onclick={() => open(timer)} aria-label={ready ? `${timer.label} ready. Go to step` : `${timer.label} timer running. Go to step or stop`}>
+	<button class="chip" class:ready class:nudge={isNudging(timer)} onclick={() => timerMenu.open(timer, () => onopen(timer))} aria-label={ready ? `${timer.label} ready. Go to step` : `${timer.label} timer running. Go to step, add time or stop`}>
 		<span class="ring" style="--left: {left}%"></span>
 		<span class="max-w-[150px] truncate">{timer.label}</span>
 		<span role={ready ? 'alert' : undefined}>{ready ? 'ready' : fmtCountdown(timer, timers.now)}</span>

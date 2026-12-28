@@ -40,7 +40,7 @@ export const keyOf = (t: { recipeId: string; stepId: string; timerId?: string })
 export const startOf = (t: Timer) => t.endsAt - t.total * 1000;
 export const isOver = (t: Timer, now: number) => now >= t.endsAt;
 /** Just tapped, so stopping it means it was a mistake. */
-export const isFresh = (t: Timer, now: number) => !isOver(t, now) && now - startOf(t) < Math.min(UNDO_SECS, t.total / 3) * 1000;
+export const isFresh = (t: Timer, now: number) => !isOver(t, now) && !t.seen && now - startOf(t) < Math.min(UNDO_SECS, t.total / 3) * 1000;
 
 export function readSaved(json: string | null, now: number, keepMs: number): Timer[] {
 	try {
@@ -120,7 +120,8 @@ export const moreFor = (t: { more?: number; total: number }) =>
 	t.more || (t.total <= 120 ? 30 : t.total <= 600 ? 120 : t.total <= 3600 ? 300 : 600);
 
 export const endText = (t: Timer) => t.cues?.find(c => c.left === 0)?.text;
-const titled = (label: string, text: string) => (text.toLowerCase().includes(label.toLowerCase()) ? text : `${label}: ${text}`);
+/** Always says which food. */
+export const titled = (label: string, text: string) => (text.toLowerCase().includes(label.toLowerCase()) ? text : `${label}: ${text}`);
 
 /** Everything a locked phone should still be told about, the end first. */
 export function alertsFor(t: Timer, now: number): { title: string; at: number }[] {

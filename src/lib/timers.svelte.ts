@@ -5,7 +5,7 @@ import { untrack } from 'svelte';
 import { SvelteMap } from 'svelte/reactivity';
 import { askForAlerts, syncAlerts } from './alerts';
 import type { StepTimer } from './recipes';
-import { begin, dealtWith, due, extend, findTimer, fmtClock, isFresh, isOver, keyOf, moreFor, readSaved, withCue, type Cue, type NewTimer, type Timer } from './times';
+import { begin, dealtWith, due, endText, extend, findTimer, fmtClock, isFresh, isOver, keyOf, moreFor, readSaved, titled, withCue, type Cue, type NewTimer, type Timer } from './times';
 
 export { fmtDuration, type Timer } from './times';
 
@@ -14,6 +14,7 @@ const DONE_KEY = 'sous-timers-done';
 const KEEP_FINISHED_MS = 6 * 60 * 60 * 1000;
 const RING_FOR_MS = 3 * 60 * 1000;
 const RING_EVERY_MS = 2000;
+const SEEN_AFTER_MS = 1500;
 
 let list = $state<Timer[]>([]);
 let now = $state(Date.now());
@@ -115,6 +116,8 @@ function load() {
 	} catch { done = {}; }
 }
 
+export interface Call { timer: Timer; over: boolean; at: number; text: string }
+
 const byId = (id: string) => list.find(t => t.id === id);
 
 function change(id: string, to: (t: Timer) => Timer, tellPhone = true) {
@@ -181,7 +184,16 @@ export const timers = {
 	},
 	/** What to do when the timer shows `left` seconds. */
 	cue(id: string, cue: Cue) { untrack(() => change(id, t => withCue(t, cue))); },
-	isShowing: (t: Timer) => showing.has(keyOf(t)),
+	/** What the cook has to be told now, because it is not in front of them. A finished timer comes before a job. */
+	get calls(): Call[] {
+		return list.flatMap((timer): Call[] => {
+			const over = isOver(timer, now);
+			const job = due(timer, now);
+			const at = over ? timer.endsAt : job?.at;
+			if (!at || at <= (timer.quiet ?? 0) || showing.has(keyOf(timer))) return [];
+			return [{ timer, over, at, text: titled(timer.label, over ? endText(timer) ?? "time's up" : job!.text) }];
+		}).sort((a, b) => +b.over - +a.over || a.at - b.at);
+	},
 	mount(key: string) {
 		mounted.set(key, (mounted.get(key) ?? 0) + 1);
 		return () => { const n = mounted.get(key)! - 1; if (n) mounted.set(key, n); else mounted.delete(key); };
@@ -189,12 +201,15 @@ export const timers = {
 	/** Call while the timer is in front of the cook. Moving on clears what they have seen. */
 	show(key: string) {
 		untrack(() => showing.set(key, (showing.get(key) ?? 0) + 1));
+		const since = Date.now();
 		return () => {
 			const n = showing.get(key)! - 1;
 			if (n) { showing.set(key, n); return; }
 			showing.delete(key);
 			const timer = list.find(t => keyOf(t) === key);
-			if (!timer) return;
+			const at = timer && (isOver(timer, now) ? timer.endsAt : due(timer, now)?.at);
+			// Scrolling past is not seeing it
+			if (!timer || !at || (at > (timer.quiet ?? 0) && Date.now() - Math.max(since, at) < SEEN_AFTER_MS)) return;
 			if (isOver(timer, now)) timers.stop(timer.id);
 			else timers.remindedOf(timer.id);
 		};
@@ -249,6 +264,7 @@ let asking = $state<{ id: string; go: (() => void) | null } | null>(null);
 
 export const timerMenu = {
 	get timer() { return asking && list.find(t => t.id === asking!.id); },
+	get fresh() { const t = timerMenu.timer; return !!t && isFresh(t, now); },
 	get canGo() { return !!asking?.go; },
 	/** A finished timer has nothing to ask, so it goes straight there. Pass null for `go` when the cook is already at the step. */
 	open(timer: Timer, go: (() => void) | null = () => goTo(timer)) {
