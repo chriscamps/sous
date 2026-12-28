@@ -39,7 +39,7 @@
 	let currentIndex = $state(0);  // scroll-driven, for progress bar
 	let pendingTarget = $state(-1); // tap-driven target; -1 = follow scroll
 	let done = $state(false);
-	let lesson = $state(false);
+	let lesson = $state(true);
 
 	// Keep the screen on while cooking. The phone drops the lock whenever the page is hidden.
 	$effect(() => {
@@ -72,7 +72,7 @@
 	const itemId = (item: DisplayItem) => (item.type === 'single' ? item.step.id : item.steps[0].id);
 
 	onMount(async () => {
-		try { lesson = localStorage.getItem(LOOK) === 'lesson'; } catch { /* blocked */ }
+		try { lesson = localStorage.getItem(LOOK) !== 'now'; } catch { /* blocked */ }
 		await tick();
 		const saved = place.get(page.params.id!);
 		const index = saved ? displayItems.findIndex(item => itemHas(item, saved)) : -1;
@@ -182,7 +182,7 @@
 	});
 	let barHeight = $state(0);
 
-	// Trial of a second look, "lesson". Only recipes that say what is in each pan can use it.
+	// Trial of a second look, "lesson", shown unless the cook goes back to the old one. Only recipes that say what is in each pan can use it.
 	const LOOK = 'sous-look';
 	const canSwitch = $derived(!!kit?.holds);
 	const isLesson = $derived(lesson && canSwitch);

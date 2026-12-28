@@ -16,15 +16,17 @@ export interface Kit {
 	holds?: Record<string, Record<string, string>>;
 }
 
-// Trial: written by hand for one recipe. Later the importer can write this for every recipe.
+const PIE: KitItem[] = [
+	{ id: 'stock-pan', type: 'pot', name: 'chicken' },
+	{ id: 'filling-pan', type: 'pan', name: 'filling' },
+	{ id: 'pie-dish', type: 'dish', name: 'pie' },
+	{ id: 'oven', type: 'oven', name: 'oven' }
+];
+
+// Trial: written by hand for three imports of one pie. Later the importer can write this for every recipe.
 const BY_HAND: Record<string, Kit> = {
 	'chicken-leek-and-parsley-pie': {
-		items: [
-			{ id: 'stock-pan', type: 'pot', name: 'chicken' },
-			{ id: 'filling-pan', type: 'pan', name: 'filling' },
-			{ id: 'pie-dish', type: 'dish', name: 'pie' },
-			{ id: 'oven', type: 'oven', name: 'oven' }
-		],
+		items: PIE,
 		uses: {
 			'fill-pan': ['stock-pan'],
 			'add-flavourings': ['stock-pan'],
@@ -53,6 +55,75 @@ const BY_HAND: Record<string, Kit> = {
 			'add-flour': { 'filling-pan': 'leeks, onion, flour' },
 			'make-sauce': { 'filling-pan': 'leek sauce' },
 			'fill-dish': { 'filling-pan': '', 'pie-dish': 'chicken, sauce' },
+			'cover-pie': { 'pie-dish': 'pie' },
+			'bake-hot': { 'pie-dish': 'in the oven', oven: 'pie, 220°C' },
+			'bake-lower': { oven: 'pie, 180°C' }
+		}
+	},
+	'chicken-leek-and-parsley-pie-2': {
+		items: PIE,
+		uses: {
+			'pan-chicken': ['stock-pan'],
+			'add-flavourings': ['stock-pan'],
+			'boil-chicken': ['stock-pan'],
+			'simmer-chicken': ['stock-pan'],
+			'cool-chicken': ['stock-pan'],
+			'strip-chicken': ['pie-dish', 'stock-pan'],
+			'melt-butter': ['filling-pan'],
+			'cook-leeks': ['filling-pan'],
+			'add-flour': ['filling-pan'],
+			'add-liquid': ['filling-pan'],
+			'season-sauce': ['filling-pan'],
+			'combine-filling': ['pie-dish', 'filling-pan'],
+			'heat-oven': ['oven'],
+			'cover-pie': ['pie-dish'],
+			'decorate-pie': ['pie-dish'],
+			'glaze-pie': ['pie-dish'],
+			'bake-hot': ['oven', 'pie-dish'],
+			'bake-lower': ['oven']
+		},
+		holds: {
+			'pan-chicken': { 'stock-pan': 'chicken, water' },
+			'add-flavourings': { 'stock-pan': 'chicken, onion, carrot' },
+			'strip-chicken': { 'stock-pan': 'stock', 'pie-dish': 'chicken' },
+			'melt-butter': { 'filling-pan': 'butter' },
+			'cook-leeks': { 'filling-pan': 'butter, leeks, onion' },
+			'add-flour': { 'filling-pan': 'leeks, onion, flour' },
+			'add-liquid': { 'filling-pan': 'leek sauce' },
+			'combine-filling': { 'filling-pan': '', 'pie-dish': 'chicken, sauce' },
+			'heat-oven': { oven: '220°C' },
+			'cover-pie': { 'pie-dish': 'pie' },
+			'bake-hot': { 'pie-dish': 'in the oven', oven: 'pie, 220°C' },
+			'bake-lower': { oven: 'pie, 180°C' }
+		}
+	},
+	'chicken-leek-and-parsley-pie-3': {
+		items: PIE,
+		uses: {
+			'fill-pan': ['stock-pan'],
+			'simmer-chicken': ['stock-pan'],
+			'cool-chicken': ['stock-pan'],
+			'strip-chicken': ['pie-dish', 'stock-pan'],
+			'cook-leeks': ['filling-pan'],
+			'add-flour': ['filling-pan'],
+			'make-sauce': ['filling-pan'],
+			'season-sauce': ['filling-pan'],
+			'fill-dish': ['pie-dish', 'filling-pan'],
+			'heat-oven': ['oven'],
+			'cover-pie': ['pie-dish'],
+			'decorate-pie': ['pie-dish'],
+			'glaze-pie': ['pie-dish'],
+			'bake-hot': ['oven', 'pie-dish'],
+			'bake-lower': ['oven']
+		},
+		holds: {
+			'fill-pan': { 'stock-pan': 'chicken, onion, carrot' },
+			'strip-chicken': { 'stock-pan': 'stock', 'pie-dish': 'chicken' },
+			'cook-leeks': { 'filling-pan': 'butter, leeks, onion' },
+			'add-flour': { 'filling-pan': 'leeks, onion, flour' },
+			'make-sauce': { 'filling-pan': 'leek sauce' },
+			'fill-dish': { 'filling-pan': '', 'pie-dish': 'chicken, sauce' },
+			'heat-oven': { oven: '220°C' },
 			'cover-pie': { 'pie-dish': 'pie' },
 			'bake-hot': { 'pie-dish': 'in the oven', oven: 'pie, 220°C' },
 			'bake-lower': { oven: 'pie, 180°C' }
