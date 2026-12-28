@@ -1,3 +1,5 @@
+import type { Kit } from './kit.js';
+
 export interface StepRef {
 	name: string;
 	qty: string;
@@ -51,7 +53,9 @@ export interface Step {
 	nudge?: { after: number; text: string; sign?: string }; // a reminder partway through the timer, in seconds: "Check the chicken"
 	timerName?: string; // the food being timed, e.g. "Potatoes"
 	during?: string; // id of the long timed step that this one is done during
-	waitFor?: { id: string; left?: number }; // a timer to wait for before this step: until it ends, or shows this many seconds
+	// A timer to wait for before this step: until it ends, or shows this many seconds. Of several timers in that step, the longest (step.timer).
+	// ready: what the band says when the wait is over, "Check the chicken". hint: "the juices should run clear"
+	waitFor?: { id: string; left?: number; ready?: string; hint?: string };
 	dirtyHands?: boolean;
 	essential?: boolean; // false = skip in essentials-only mode (default: true)
 	refs?: StepRef[];
@@ -105,6 +109,7 @@ export interface Recipe {
 	levels?: Level[];
 	ingredients?: LevelIngredients;
 	steps?: LevelSteps;
+	kit?: Kit; // the pans, dishes and oven, written by the import
 	source?: { url?: string; text: string }; // original recipe text, kept so the recipe can be regenerated
 }
 
