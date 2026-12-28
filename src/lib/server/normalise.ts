@@ -86,6 +86,7 @@ function normaliseBody(raw: Raw, timerName: string, depth = 0): RowBody {
 
 const isEmpty = (b: RowBody) => !b.lines.length && !b.until && !b.timer && !b.then;
 const MAX_LABEL = 28;
+const ONLY_TOKEN = /^\{+[^{}]+\}+$/;
 
 /** The two-column rows, or none if a label cannot be repaired. The timers are kept either way. */
 function normaliseRows(raw: unknown, timerName: string): { rows: StepRow[]; timers: StepTimer[] } {
@@ -94,7 +95,7 @@ function normaliseRows(raw: unknown, timerName: string): { rows: StepRow[]; time
 	for (const r of objects(raw)) {
 		const row: StepRow = { left: text(r.left).replace(/[:.]$/, ''), ...normaliseBody(r, timerName) };
 		if (isEmpty(row) && !row.left) continue;
-		// "Add {butter}" is an action and the thing it is done to
+		// "Add {butter}" is an action and the thing it is done to. focusLabels puts the pan on the left later
 		const mixed = row.left.match(/^([^{}]+?)\s+(?:the\s+)?(\{+[^{}]+\}+)$/);
 		if (mixed) { row.left = mixed[1]; row.lines.unshift(mixed[2]); }
 		// "Salt" beside nothing says nothing to do
@@ -105,7 +106,10 @@ function normaliseRows(raw: unknown, timerName: string): { rows: StepRow[]; time
 			Object.assign(last, rest, { lines: [...last.lines, ...lines] });
 			continue;
 		}
-		if (!row.left && /^\{+[^{}]+\}+$/.test(row.lines[0] ?? '') && row.lines.length > 1) row.left = row.lines.shift()!;
+		if (!row.left && ONLY_TOKEN.test(row.lines[0] ?? '')) {
+			if (row.lines.filter(t => ONLY_TOKEN.test(t)).length > 1) row.left = 'Add';
+			else if (row.lines.length > 1) row.left = row.lines.shift()!;
+		}
 		if (!row.left || row.left.replace(/\{+[^{}]*\}+/g, '').length > MAX_LABEL) usable = false;
 		rows.push(row);
 	}
@@ -378,6 +382,61 @@ function nameHerbs(ingredients: Ingredient[], steps: Step[], source: string) {
 	}
 }
 
+const PUTTING = /^(?:add|mix|stir|put|pour|rub|toss|combine|whisk|mash|blitz|blend|season|fold|fry|melt|heat)(?:\s+(?:in|on|together))?$/i;
+const WAITING = /^(?:simmer|boil|bake|roast|rest|cool|cook|chill|reheat|microwave)$/i;
+// "Roll" beside "into 12 balls": the line only makes sense after its label
+const CONTINUES = /^(?:in|into|on|onto|with|between|over|to|for|at|until|from|the|a|an|and)\b/i;
+
+/**
+ * The left is what the cook is focused on, never an action (rules 1 to 3 in docs/cook-screen/README.md).
+ * An action there moves to the right, and the pan takes its place. One pan keeps one name.
+ */
+function focusLabels(steps: Step[], kit: Kit | undefined) {
+	const names = new Map<string, string>();
+	const panOf = (step: Step, row?: StepRow) => {
+		const used = (kit?.uses[step.id] ?? []).map(id => kit!.items.find(i => i.id === id)!);
+		// A label such as "Large pan" can only mean the one pan in this step
+		if (row) {
+			const same = used.filter(i => new RegExp(`\\b${i.type}$`, 'i').test(row.left));
+			return same.length === 1 ? same[0] : undefined;
+		}
+		return used[0];
+	};
+	for (const step of steps) for (const row of step.rows ?? []) {
+		const pan = panOf(step, row);
+		if (!pan) continue;
+		if (names.has(pan.id)) row.left = names.get(pan.id)!;
+		else names.set(pan.id, row.left);
+	}
+	for (const step of steps) {
+		if (!step.rows) continue;
+		for (const row of step.rows) {
+			const action = row.left.toLowerCase();
+			const adding = PUTTING.test(action) && ONLY_TOKEN.test(row.lines[0] ?? '');
+			if (!adding && !(WAITING.test(action) && row.lines.length && !row.lines.some(t => CONTINUES.test(t)))) continue;
+			const pan = panOf(step);
+			const inOven = pan?.type === 'oven' || pan?.type === 'microwave';
+			// A bowl that ends up empty is where the food came from. When in doubt the label stays: that is only a slip of style
+			const emptied = !!pan && kit!.holds?.[step.id]?.[pan.id] === '';
+			const food = row.timer && row.timer.name !== step.goal && row.timer.name !== 'Timer' ? row.timer.name : undefined;
+			const focus = !pan || emptied || (inOven && adding) ? undefined : inOven ? food : names.get(pan.id) ?? pan.type;
+			if (!focus) continue;
+			row.left = focus[0].toUpperCase() + focus.slice(1);
+			if (adding) {
+				if (row.lines.filter(t => ONLY_TOKEN.test(t)).length === 1) row.lines[0] = `${action} ${row.lines[0]}`;
+				else row.lines.unshift(action);
+			} else if (!new RegExp(`\\b${action}`, 'i').test([...row.lines, row.until ?? ''].join(' ')) && /^(?:simmer|bake|roast|rest|cool|chill)$/.test(action)) row.lines.push(action);
+		}
+		// Two labels that turn out to be the same pan are one
+		step.rows = step.rows.reduce<StepRow[]>((out, row) => {
+			const last = out.at(-1);
+			if (last && last.left === row.left && !ONLY_TOKEN.test(row.left) && !last.timer && !last.until && !last.tip && !last.then) out[out.length - 1] = { ...row, lines: [...last.lines, ...row.lines] };
+			else out.push(row);
+			return out;
+		}, []);
+	}
+}
+
 const DIFFICULTIES = ['easy', 'medium', 'involved'];
 
 export function normaliseRecipe(raw: Raw, source = ''): Recipe {
@@ -398,6 +457,7 @@ export function normaliseRecipe(raw: Raw, source = ''): Recipe {
 	fillFirstAmounts(steps, ingredients);
 	markPrepared(steps);
 	dropIncompleteRows(steps);
+	focusLabels(steps, kit);
 	nameHerbs(ingredients, steps, source);
 	const title = text(raw.title) || 'Untitled recipe';
 	return {

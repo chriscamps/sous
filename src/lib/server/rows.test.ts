@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import type { Recipe, RowBody, Step, StepTimer } from '../recipes.ts';
+import { RECIPES } from '../recipes.ts';
+import { BY_HAND } from '../rows-by-hand.ts';
 import { cookingOrder } from '../waits.ts';
 import { normaliseRecipe, slug, unusedIngredients } from './normalise.ts';
 import { importPrompt } from './prompt.ts';
@@ -54,7 +56,42 @@ function warnings<T>(run: () => T): { result: T; warned: string[] } {
 	try { return { result: run(), warned }; } finally { console.warn = real; }
 }
 
-// ── The seven hand-written recipes, turned into what the model should answer ──
+const ACTION = /^(?:add|mix|stir|simmer|boil|bake|roast|rest|cool|brown|check|serve|roll|toss|top|put|rub|push|fry|blitz|divide|microwave|reheat)\b/i;
+
+// ── The seven recipes in rows-by-hand.ts, turned into what the model should answer ──
+
+const STORED = [...JSON.parse(readFileSync('src/lib/rows.fixture.json', 'utf8')), ...RECIPES] as Recipe[];
+
+function handAnswer(id: string): Raw {
+	const hand = BY_HAND[id];
+	const recipe = STORED.find(r => r.id === id)!;
+	const steps = recipe.steps!.standard;
+	const plain = (t: string) => t.replace(/^~/, '').replace(/\{#([^}]+)\}/g, 'some').replace(/\{=([^}]+)\}/g, '$1');
+	const body = (b: RowBody): Raw => ({ ...b, lines: b.lines.map(plain), ...(b.then ? { then: body(b.then) } : {}) });
+	return {
+		title: recipe.title, ingredients: recipe.ingredients!.standard, kit: hand.kit,
+		steps: { standard: hand.steps.map(s => {
+			const refs = s.from.flatMap(f => steps.find(x => x.id === f)!.refs ?? []);
+			return {
+				id: s.from.at(-1), section: s.section, goal: s.section, action: s.section === 'Prep' ? 'prep' : 'cook', kit: Object.fromEntries(Object.entries(s.use ?? {}).map(([k, v]) => [k, v === 0 ? null : v])),
+				instructions: ['Follow the rows.'], refs, waitFor: s.waitFor, rows: s.rows.map(r => ({ left: r.left, ...body(r) }))
+			};
+		}) }
+	};
+}
+
+for (const id of Object.keys(BY_HAND)) test(`model answer comes through unchanged: ${id}`, () => {
+	const raw = handAnswer(id);
+	const { result: r, warned } = warnings(() => normaliseRecipe(structuredClone(raw)));
+	assert.deepEqual(warned, []);
+	assertSafe(r);
+	r.steps!.standard.forEach((step, i) => {
+		assert.deepEqual(flat(step).map(x => x.map(b => b.slice(0, 3))), flat(raw.steps.standard[i]).map(x => x.map(b => b.slice(0, 3))), step.id);
+		assert.doesNotMatch(step.rows![0].left, ACTION);
+	});
+});
+
+// ── The first mock-up, which still has actions on the left: they are repaired ──
 
 const page = readFileSync('docs/cook-screen/mockup-seven-recipes.html', 'utf8');
 const MOCKUP: Record<string, { kit: string[][]; S: Raw[] }> = JSON.parse(runInNewContext(`${page.slice(page.indexOf('const m=s=>'), page.indexOf('const I={'))};JSON.stringify(R)`));
@@ -108,7 +145,7 @@ function answerFor(title: string): Raw {
 
 const flat = (r: { rows?: Raw[] }) => (r.rows ?? []).map(x => { const out: Raw[] = []; for (let b: Raw | undefined = x; b; b = b.then) out.push([b.left, b.lines, b.until?.replace(/^until /, ''), b.timer?.seconds]); return out; });
 
-for (const title of Object.keys(MOCKUP)) test(`model answer comes through whole: ${title}`, () => {
+for (const title of Object.keys(MOCKUP)) test(`an old-style answer is put right: ${title}`, () => {
 	const raw = answerFor(title);
 	const { result: r, warned } = warnings(() => normaliseRecipe(structuredClone(raw)));
 	assert.deepEqual(warned, []);
@@ -117,7 +154,13 @@ for (const title of Object.keys(MOCKUP)) test(`model answer comes through whole:
 	assert.equal(steps.length, raw.steps.standard.length);
 	steps.forEach((step, i) => {
 		const given = raw.steps.standard[i];
-		assert.deepEqual(flat(step), flat(given), step.id);
+		assert.ok(step.rows, step.id);
+		const tokens = (rows: unknown) => [...JSON.stringify(rows).matchAll(/\{([^{}"]+)\}/g)].map(m => m[1]).sort();
+		assert.deepEqual(tokens(step.rows), tokens(given.rows), 'every ingredient kept');
+		const times = (x: { rows?: Raw[] }) => flat(x).flat().map(b => b[3]).filter(Boolean);
+		assert.deepEqual(times(step), times(given), 'every timer kept');
+		const said = JSON.stringify(step.rows).toLowerCase();
+		for (const row of given.rows) if (/^(?:add|mix|stir in|toss|rub on|fry|roll|divide|serve|check)$/i.test(row.left)) assert.ok(said.includes(row.left.toLowerCase()), `${step.id} keeps "${row.left}"`);
 		assert.equal(step.waitFor?.id, given.waitFor?.id);
 		assert.equal(step.waitFor?.ready, given.waitFor?.ready);
 		for (const ref of given.refs.filter((x: Raw) => x.mix)) assert.ok(step.refs!.find(x => x.ingredientId === ref.ingredientId)!.mix, 'prepared food stays blue');
@@ -185,6 +228,23 @@ test('a token written with the name instead of the id keeps its amount', () => {
 	assertSafe(r);
 	assert.deepEqual(r.steps!.standard[0].rows![0].lines, ['{soy-sauce}']);
 	assert.deepEqual(r.steps!.standard[0].instructions, ['Add the {soy-sauce}.']);
+});
+
+test('an action on the left moves right only when the pan is certain', () => {
+	const refs = [{ ingredientId: 'butter', name: 'butter', qty: '50g' }, { ingredientId: 'onion', name: 'onion', qty: '1' }];
+	const fix = (row: Raw, kit: Raw, before: Raw[] = []) => many([...before, { id: 'z', instructions: ['Go.'], refs, kit, rows: [row] }], [{ id: 'pan', type: 'pan', name: 'x' }, { id: 'bowl', type: 'bowl', name: 'x' }, { id: 'oven', type: 'oven', name: 'x' }]).steps!.standard.at(-1)!.rows!.map(r => [r.left, ...r.lines]);
+	const both = ['{butter}', '{onion}'];
+	const named = { id: 'y', kit: { pan: 'x' }, rows: [{ left: 'Large pan', lines: ['heat'] }] };
+	assert.deepEqual(fix({ left: 'Add', lines: both }, { pan: 'x' }, [named]), [['Large pan', 'add', ...both]]);
+	assert.deepEqual(fix({ left: 'Stir in', lines: [...both, 'keep stirring'] }, { pan: 'x' }), [['Pan', 'stir in', ...both, 'keep stirring']]);
+	assert.deepEqual(fix({ left: 'Add', lines: ['{butter}', 'stir'] }, { pan: 'x' }), [['Pan', 'add {butter}', 'stir']]);
+	assert.deepEqual(fix({ left: 'Frying pan', lines: ['stir'] }, { pan: 'x' }, [named]), [['Large pan', 'stir']], 'one pan, one name');
+	assert.deepEqual(fix({ left: 'Bake', lines: ['put in the oven'], timer: { seconds: 60, name: 'Pie' } }, { oven: 'pie' }), [['Pie', 'put in the oven', 'bake']]);
+	// The bowl was emptied, so the food does not go in it
+	assert.deepEqual(fix({ left: 'Add', lines: both }, { bowl: '' }), [['Add', ...both]]);
+	assert.deepEqual(fix({ left: 'Add', lines: both }, {}), [['Add', ...both]]);
+	assert.deepEqual(fix({ left: 'Roll', lines: ['into 12 balls'] }, { bowl: 'x' }), [['Roll', 'into 12 balls']]);
+	assert.deepEqual(fix({ left: 'Rest', lines: ['with foil on top'] }, { bowl: 'x' }), [['Rest', 'with foil on top']]);
 });
 
 test('an empty label is mended or joined to the one above', () => {
