@@ -124,6 +124,7 @@ ORDER
 
 TIMES
 - Always write the time in the instruction as the source gives it, with the sign that it is done: "Simmer for 4-5 minutes, until thick." Write "minutes", not "mins". The timer is that time in seconds. For a range use the shorter time. No timer without a time in the source.
+- Say the sign that meat is cooked ONCE, in the timed sentence: "Simmer for 1 hour, until the juices run clear." No extra sentence or note about piercing it, or about pink juices. Keep a temperature if the source gives one.
 - If a dish is served with rice, pasta or similar and no method is given, add a step to cook it following the packet. Rice and pasta take about 20 minutes, so this step goes BEFORE the last long wait ends, straight after the step that starts that wait, and never in the serving section: "Wait until the lamb timer shows 20 minutes." "Cook the {rice} following the packet."
 
 OVERLAPS: a novice does not know whether to wait or carry on, so the steps say it

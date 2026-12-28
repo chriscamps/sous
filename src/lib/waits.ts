@@ -5,13 +5,21 @@ import type { Step } from './recipes.js';
 
 const LONG_WAIT = 600;
 
-type Change = { during: string; add: string };
+type Change = { during: string; add?: string };
 
-// By hand, like the equipment bar, for a pie imported before the importer worked this out
+// By hand, like the equipment bar, for the pies imported before the importer worked this out
 const BY_HAND: Record<string, { move: Record<string, Change>; before: Record<string, string> }> = {
 	'chicken-leek-and-parsley-pie': {
 		move: { 'cook-leeks': { during: 'simmer-chicken', add: 'After 10 minutes, take the pan off the heat.' } },
 		before: { 'add-flour': 'Put the pan back on a low heat.' }
+	},
+	'chicken-leek-and-parsley-pie-2': {
+		move: { 'melt-butter': { during: 'simmer-chicken' }, 'cook-leeks': { during: 'simmer-chicken', add: 'After 10 minutes, take the pan off the heat.' } },
+		before: { 'cool-chicken': 'Turn off the heat.', 'add-flour': 'Put the pan back on a low heat.' }
+	},
+	'chicken-leek-and-parsley-pie-3': {
+		move: { 'cook-leeks': { during: 'simmer-chicken', add: 'After 10 minutes, take the pan off the heat.' } },
+		before: { 'cool-chicken': 'Turn off the heat.', 'add-flour': 'Put the pan back on a low heat.' }
 	}
 };
 
@@ -31,7 +39,7 @@ function moveByHand(recipeId: string, steps: Step[]): Step[] {
 		const kept = line ? { ...step, instructions: [line, ...(step.instructions ?? [])] } : step;
 		const moved = moves.filter(([, m]) => m.during === step.id).map(([id, m]) => {
 			const own = steps.find(s => s.id === id)!;
-			return { ...own, during: m.during, instructions: [...(own.instructions ?? []), m.add] };
+			return { ...own, during: m.during, instructions: [...(own.instructions ?? []), ...(m.add ? [m.add] : [])] };
 		});
 		return [kept, ...moved];
 	});
