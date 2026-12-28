@@ -11,9 +11,6 @@ const PASTE_INSTEAD = 'Try copying the recipe from the page and using "Paste tex
 // Enough for any recipe plus the clutter of a copied page, without paying to read a whole site
 const MAX_TEXT = 40_000;
 
-// Temporary, to compare quality and cost side by side on the test site
-const TRIAL_MODEL = 'claude-haiku-5-5';
-
 async function fetchPage(url: string): Promise<string> {
 	let parsed: URL;
 	try {
@@ -41,15 +38,14 @@ async function fetchPage(url: string): Promise<string> {
 
 export const POST: RequestHandler = async ({ request }) => {
 	const body = await request.json();
-	const { url, text: pastedText, trial } = body as { url?: string; text?: string; trial?: boolean };
+	const { url, text: pastedText } = body as { url?: string; text?: string };
 
 	if (!url && !pastedText) throw error(400, 'Add a web address or some recipe text first.');
 
 	const recipeText = pastedText ? pastedText.trim() : extractRecipeText(await fetchPage(url!.trim()));
 	if (!recipeText) throw error(422, `No recipe was found on that page. ${PASTE_INSTEAD}`);
 
-	const { recipe, usage, unused } = await convertRecipe(recipeText.slice(0, MAX_TEXT), trial === true ? TRIAL_MODEL : undefined);
-	if (trial === true) recipe.title += ' (cheaper model)';
+	const { recipe, usage, unused } = await convertRecipe(recipeText.slice(0, MAX_TEXT));
 	recipe.id = freeId(recipe.id, [...RECIPES, ...readImported()].map(r => r.id));
 	recipe.source = { ...(url ? { url } : {}), text: recipeText };
 
