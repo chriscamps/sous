@@ -79,7 +79,7 @@ Each {token} is shown to the cook as a coloured label containing the amount and 
 ROWS: two columns on the screen, the label on the left and its lines beside it
 - The label is what its lines have in common: an ingredient ("{onion}"), an action ("Add", "Mix") or a goal ("Simmer"). One token, or 1-2 plain words.
 - As few labels as possible. Only a new ingredient or a new action needs one. A follow-on ("cook gently", "keep stirring") is a line under the ingredients.
-- Never split a phrase between label and line: not "Bring" with "to the boil", but "Boil" with "bring to the boil".
+- Never split a phrase between label and line: not "Bring" with "to the boil", but "Boil" with "bring to the boil". Never say the label again in its line: "Oven" with "heat to 220°C", not "Heat" with "heat the oven".
 - Work on one ingredient: its token is the label, the work is the lines. Things that go in together: one label ("Add"), then each token alone on its own line.
 - Lines start with the verb, in lower case, 2-8 words, no full stop. One action per line.
 - Tokens are only for what the cook picks up in this step. Food that is already in the pan, oven or dish is plain words, also as a label: "Chicken".
@@ -100,11 +100,11 @@ Example. Source: "3 garlic cloves, 1 onion, chopped, 2 tbsp oil, 800g tinned tom
 {"id": "add-feta", "section": "Make the sauce", "goal": "Add the feta", "action": "add", "waitFor": {"id": "simmer-sauce", "ready": "Add the feta now"}, "kit": {"pan": "sauce, feta", "bowl": ""}, "rows": [{"left": "{mix-garlic-feta}", "lines": ["stir into the sauce"]}], "instructions": ["Stir the {mix-garlic-feta} into the sauce."], "refs": [{"ingredientId": "mix-garlic-feta", "name": "garlic feta", "qty": "", "mix": true}]}
 
 STEPS
-- One step lasts while the cook stays on the same pan or the same ingredient. A new step starts when they move to something else, when they have to wait, or after 3 rows or 7 lines.
+- One step lasts while the cook stays on the same pan or the same ingredient. A new step starts when they move to something else, when they have to wait, or after 3 rows or 7 lines. Covering, decorating and glazing one pie is one step.
 - Preparation: one ingredient per step, even for small jobs, with its token as the only label.
 - If one ingredient is cut in two different ways, use ONE prep step that says what each part is for: "peel", "cut 1 into quarters, for the stock", "chop the other finely, for the filling". Never write two prep steps that look like they contradict each other.
 - A timer comes last in its row. What to do next in the same pan is "then", under the timer: "drain", or the next stage with its own timer.
-- Only what the source says, plus the implied work below and the four GAPS. Never invent ingredients, times, temperatures or extra uses for something. Keep every ingredient in the source's list, even one that an earlier step also produces (such as stock). Where the source says something is optional, use "optional" for a whole step, or a tip that starts with "Optional:" for a part of one.
+- Only what the source says, plus the implied work below and the four GAPS. Never invent ingredients, times, temperatures or extra uses for something. Keep every ingredient in the source's list, even one that an earlier step also produces (such as stock). Where the source says something is optional, use "optional" for a whole step, or a tip that starts with "Optional:" for a part of one. Say it once: if cooking the rice is optional, serving it needs no tip.
 
 GAPS: a novice cannot fill these in, so you do, with the usual choice for this dish. If the source says anything about it, the source wins.
 - Cutting: every "chunks", "pieces", "slices", "cubes" or "strips" has a size: "Cut into 3cm chunks." Only halves, quarters, "finely chop" and "roughly chop" need none.
@@ -137,7 +137,7 @@ ORDER
 
 TIMES
 - Always write the time in the instruction as the source gives it, with the sign that it is done: "Simmer for 4-5 minutes, until thick." Write "minutes" there, and "min" in rows. The row's timer is that time in seconds. For a range use the shorter time. No timer without a time in the source.
-- Say the sign that meat is cooked ONCE, in "until" and in the timed sentence: "Simmer for 1 hour, until the juices run clear." No extra sentence or note about piercing it, or about pink juices. Keep a temperature if the source gives one.
+- Say the sign that meat is cooked ONCE, in "until" ("the juices run clear") and in the timed sentence: "Simmer for 1 hour, until the juices run clear." No extra sentence or note about piercing it, or about pink juices. Keep a temperature if the source gives one.
 - If a dish is served with rice, pasta or similar and no method is given, add a step to cook it following the packet. Rice and pasta take about 20 minutes, so this step goes BEFORE the last long wait ends, straight after the step that starts that wait, and never in the serving section. If the wait is longer than that, the step has "waitFor" with "left": 1200 and "ready": "Start the rice now".
 
 OVERLAPS: a novice does not know whether to wait or carry on, so the steps say it

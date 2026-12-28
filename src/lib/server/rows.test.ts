@@ -249,6 +249,12 @@ test('prepared food is marked, even when it is named like the shopping', () => {
 	assert.equal(r.steps!.standard[3].refs![0].of, undefined);
 });
 
+test('food picked up for the first time has its amount, but not when it is mentioned again', () => {
+	const cook = (id: string) => ({ id, action: 'cook', instructions: ['Cook the {rice}.'], refs: [{ ingredientId: 'rice', name: 'rice', qty: '' }] });
+	const r = normaliseRecipe({ title: 'T', ingredients: [{ id: 'rice', name: 'rice', qty: 'to serve' }], steps: { standard: [cook('a'), cook('b')] } });
+	assert.deepEqual(r.steps!.standard.map(s => s.refs![0].qty), ['to serve', '']);
+});
+
 test('garlic is peeled and plain words get their amount in the rows too', () => {
 	const r = normaliseRecipe({ title: 'T', ingredients: [{ id: 'garlic', name: 'garlic', qty: '2 cloves' }, { id: 'flour', name: 'flour', qty: '50g' }], steps: { standard: [
 		{ id: 'a', instructions: ['Crush the {garlic}.'], refs: [{ ingredientId: 'garlic', name: 'garlic', qty: '2 cloves' }], rows: [{ left: '{garlic}', lines: ['crush'] }] },

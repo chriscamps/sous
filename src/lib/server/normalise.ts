@@ -209,6 +209,18 @@ function checkWaits(steps: Step[]): Step[] {
 	});
 }
 
+// The screen reads "no amount" as "already in the pan", so rice cooked "to serve" would not look like something to pick up
+function fillFirstAmounts(steps: Step[], ingredients: Ingredient[]) {
+	const seen = new Set<string>();
+	for (const step of steps) for (const ref of step.refs!) {
+		const id = ref.of ?? ref.ingredientId!;
+		// "Crush 2 {garlic}" and "half of the {butter}" already say how much
+		const said = new RegExp(`(?:\\d\\S*|\\b(?:half|some|rest))(?:\\s+of)?(?:\\s+the)?\\s+\\{${id}\\}`, 'i');
+		if (!seen.has(id) && !ref.qty && !ref.mix && !ref.inline && step.action !== 'prep' && !said.test(step.instructions!.join(' '))) ref.qty = ingredients.find(i => i.id === id)?.qty ?? '';
+		seen.add(id);
+	}
+}
+
 // An onion chopped in the prep is no longer a new ingredient, even if the model names it like one
 function markPrepared(steps: Step[]) {
 	const prepared = new Set<string>();
@@ -379,6 +391,7 @@ export function normaliseRecipe(raw: Raw, source = ''): Recipe {
 	tokenisePlainMentions(steps, ingredients);
 	addPeeling(steps, ingredients, source);
 	fillPreparedAmounts(steps, ingredients);
+	fillFirstAmounts(steps, ingredients);
 	markPrepared(steps);
 	dropIncompleteRows(steps);
 	nameHerbs(ingredients, steps, source);
