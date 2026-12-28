@@ -132,6 +132,17 @@
 
 	const restingScroll = (i: number) => cardTop(i) - restLine();
 
+	// A band or timer above the current step can change height. The step the cook is reading stays put.
+	// A finished band shrinks as the cook leaves it, so a scroll already on its way is sent to the new place.
+	let resting = -1;
+	let aim = -1;
+	const letGo = () => { aim = -1; };
+	function onResize() {
+		if (aim >= 0) scrollToCard(aim);
+		else if (resting >= 0 && Math.abs(containerEl!.scrollTop - restingScroll(resting)) >= 3) scrollToCard(resting, 'instant');
+		syncScroll();
+	}
+
 	function syncScroll() {
 		if (!containerEl || !containerEl.clientHeight) return;
 		// Current step: the last one to have come up to the line. The slack is less than the
@@ -141,6 +152,8 @@
 		for (let i = 1; i < shown.length; i++) if (cardEls[i] && cardTop(i) <= line) idx = i;
 		currentIndex = idx;
 		if (idx === pendingTarget) pendingTarget = -1;
+		resting = Math.abs(containerEl.scrollTop - restingScroll(idx)) < 3 ? idx : -1;
+		if (resting === aim) aim = -1;
 		moreBelow = cardTop(idx) + cardHeight(idx) - containerEl.scrollTop > containerEl.clientHeight - barHeight - (barHeight ? 12 : 40);
 	}
 
@@ -148,17 +161,20 @@
 		if (!containerEl) return;
 		const el = containerEl;
 		el.addEventListener('scroll', syncScroll, { passive: true });
+		for (const by of ['pointerdown', 'touchstart', 'wheel']) el.addEventListener(by, letGo, { passive: true });
 		// Step heights change on rotation, font load and when a timer starts
-		const observer = new ResizeObserver(syncScroll);
+		const observer = new ResizeObserver(onResize);
 		observer.observe(el);
 		cardEls.forEach(card => card && observer.observe(card));
 		return () => {
 			el.removeEventListener('scroll', syncScroll);
+			for (const by of ['pointerdown', 'touchstart', 'wheel']) el.removeEventListener(by, letGo);
 			observer.disconnect();
 		};
 	});
 
 	function scrollToCard(index: number, behavior: ScrollBehavior = 'smooth') {
+		if (behavior === 'smooth') aim = index;
 		containerEl?.scrollTo({ top: restingScroll(index), behavior });
 	}
 
@@ -949,7 +965,7 @@
 	.lesson .kit { padding: 5px 24px max(8px, env(safe-area-inset-bottom, 0px)); background: #12161a; border-top: 0; }
 
 	@media (max-height: 700px) {
-		.lesson .steps { --rest: calc(max(12px, env(safe-area-inset-top, 0px)) + 126px); }
+		.lesson .steps { --rest: calc(max(12px, env(safe-area-inset-top, 0px)) + 114px); }
 	}
 
 	/* Short phones: closer steps, so the one before still shows */

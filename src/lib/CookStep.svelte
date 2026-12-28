@@ -88,5 +88,15 @@
 		color: var(--color-ink);
 	}
 
+	/* Short phones: a little tighter, so a step still fits when its timer has something to say */
+	@media (max-height: 700px) {
+		.row { padding: 3px 0; line-height: 25px; }
+		.val > div + div { margin-top: 3px; }
+		.until { line-height: 24px; }
+		.tip { line-height: 22px; }
+		.val > .timer { margin-top: 6px; }
+		.val > .timer + div { margin-top: 7px; }
+	}
+
 	.missing { padding: 7px 10px; font-size: 16px; line-height: 22px; font-weight: 500; background: color-mix(in srgb, var(--color-gap) 25%, transparent); }
 </style>
