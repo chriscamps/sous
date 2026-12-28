@@ -11,7 +11,7 @@
 	const timerBefore = (parts: Part[], i: number) => parts.slice(0, i).findLast(p => p.kind === 'timer')?.timer;
 </script>
 
-{#snippet words(bits: Bit[])}{#each bits as bit}{#if !bit.tone || bit.tone === 'plain'}{bit.text}{:else}<mark class={bit.tone}>{bit.text}</mark>{/if}{/each}{/snippet}
+{#snippet words(bits: Bit[])}{#each bits as bit, i}{#if !bit.tone || bit.tone === 'plain'}{bit.text}{:else}<mark class={bit.tone} class:lead={i === 0}>{bit.text}</mark>{/if}{/each}{/snippet}
 
 {#each step.rows as row, r}
 <div class="row">
@@ -52,13 +52,12 @@
 
 	.key { font-weight: 700; }
 	.key > div + div { margin-top: 5px; }
-	.val { font-weight: 500; }
+	.val { font-weight: 500; text-wrap: balance; }
 	.val > div + div { margin-top: 5px; }
 	.val > .timer { margin-top: 8px; }
 	.val > .timer + div { margin-top: 10px; }
 
 	mark {
-		margin-left: -6px;
 		padding: 1px 6px;
 		font-weight: 700;
 		color: #101418;
@@ -67,8 +66,8 @@
 		box-decoration-break: clone;
 	}
 
-	/* Mid-sentence it keeps the space before it */
-	.val div:not(:has(> mark:first-child)) mark, mark ~ mark { margin-left: 0; }
+	/* Lines its words up with the plain lines. Mid-sentence it keeps the space before it. */
+	.lead { margin-left: -6px; }
 	.prepared { background: #c9e2fa; }
 	/* Something else instead, or nothing: neither is the usual thing to pick up */
 	.swap { color: var(--color-ink); background: none; box-shadow: inset 0 0 0 2px var(--color-gap); }

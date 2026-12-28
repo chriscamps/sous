@@ -111,7 +111,7 @@ test('missing ingredients are marked, and nothing is prepared that is not there'
 
 test('essentials only leaves out the extras', () => {
 	const pie = screen(PIE, { essentialsOnly: true }).steps.find(s => s.id === 'cover-pie')!;
-	assert.deepEqual(linesOf(pie)[0], ['350g puff pastry', 'roll out', 'cover the pie with it']);
+	assert.deepEqual(linesOf(pie)[0], ['350g puff pastry', 'roll out', 'cover the pie with it', 'brush with a little milk']);
 	const turkey = screen(TURKEY, { essentialsOnly: true }).steps;
 	assert.ok(!turkey.some(s => s.id === 'chill-overnight') && turkey.some(s => s.id === 'trim-turkey'));
 	assert.ok(!turkey.some(s => s.rows.some(r => r.parts.some(p => p.kind === 'tip' && p.optional))));
@@ -158,4 +158,12 @@ test('imported rows: a wait on the longest timer, scaled cuts, and a check for a
 	const band = steps.find(s => s.band)!.band!;
 	assert.deepEqual([band.timer.id, band.title, band.doneTitle, band.hint], ['t2', 'Wait for the stew', 'Taste the stew', 'it should be thick']);
 	assert.deepEqual(linesOf(steps.at(-1)!), [['', 'serve']]);
+});
+
+test('the pie keeps one focus on the left in every step', () => {
+	const { steps } = screen(PIE);
+	assert.ok(steps.every(s => s.band || s.rows.length === 1));
+	assert.deepEqual(steps.filter(s => !s.band && s.section !== 'Prep').map(s => say(s.rows[0].left)),
+		['Large pot', 'Large pot', 'Second pan', 'Large pot', 'Chicken', 'Second pan', 'Second pan', 'Second pan', 'Leek sauce', 'Oven', '350g puff pastry', 'Pie']);
+	assert.deepEqual(linesOf(steps[4])[0].slice(0, 4), ['Large pot', 'put in', '1 large chicken (about 2kg)', 'cover with water']);
 });

@@ -2,6 +2,7 @@ import type { KitItem } from './kit.js';
 import type { RowBody, StepRow, StepTimer } from './recipes.js';
 
 // Seven recipes in the two-column format, written by hand from docs/cook-screen/mockup-seven-recipes.html.
+// The left is what stays the same through the lines on the right, so what the cook is focused on. The pie follows this; the others are still to do.
 // Only the wording is here. Amounts always come from the stored recipe, so they scale:
 //   {id}    the ingredient, with its amount
 //   {#id}   only its amount, wherever in the recipe it is used
@@ -44,61 +45,50 @@ export const BY_HAND: Record<string, HandRecipe> = {
 			{ ...prep('prep-parsley', '{parsley}', 'wash', 'chop finely', 'measure {#mix-chopped-parsley}'), as: { parsley: 'fresh parsley' } },
 			{
 				from: ['fill-pan'], section: 'Cook the chicken', use: { pot: 'chicken, onion, carrot' },
-				rows: [
-					row('{chicken}', ['put in a large pan']),
-					row('Add', ['{mix-quartered-onion}', '{mix-carrot-chunks}', '{bouquet-garni}', '{salt}', '{black-peppercorns}'])
-				]
+				rows: [row('Large pot', ['put in', '{chicken}', 'cover with water', 'add', '{mix-quartered-onion}', '{mix-carrot-chunks}', '{bouquet-garni}', '{salt}', '{black-peppercorns}'])]
 			},
 			{
 				from: ['simmer-chicken'], section: 'Cook the chicken', joined: true, use: { pot: 0 },
-				rows: [row('Simmer', ['cover with water', 'bring to the boil', 'cover with a lid', 'turn the heat to low'], { until: 'the juices run clear', timer: timer('chicken', 'Chicken', 60) })]
+				rows: [row('Large pot', ['bring to the boil', 'cover with a lid', 'turn the heat to low'], { until: 'the juices run clear', timer: timer('chicken', 'Chicken', 60) })]
 			},
 			{
 				from: ['cook-leeks'], section: 'While the chicken simmers', use: { pan: 'butter, leeks, onion' },
 				as: { 'mix-leek-pieces': '# leeks, in pieces' },
-				rows: [
-					row('{butter}', ['melt in a pan']),
-					row('Add', ['{mix-leek-pieces}', '{mix-chopped-onion}', 'cook gently'], { until: 'the onion is soft and clear', timer: timer('leeks', 'Leeks', 10), then: { lines: ['take the pan off the heat'] } })
-				]
+				rows: [row('Second pan', ['melt {butter}', 'add', '{mix-leek-pieces}', '{mix-chopped-onion}', 'cook gently'], { until: 'the onion is soft and clear', timer: timer('leeks', 'Leeks', 10), then: { lines: ['take off the heat'] } })]
 			},
 			{
 				from: ['cool-chicken'], section: 'Cook the chicken', wait: 'cool', use: { pot: 0 },
 				waitFor: { id: 'simmer-chicken', ready: 'Check the chicken', hint: 'the juices should run clear' },
-				rows: [row('Cool', ['turn off the heat', 'leave the chicken in its liquid'], { until: 'cool' })]
+				rows: [row('Large pot', ['turn off the heat', 'leave the chicken in its liquid'], { until: 'cool' })]
 			},
 			{
 				from: ['strip-chicken'], section: 'Cook the chicken', use: { dish: 'chicken', pot: 'stock' },
-				rows: [row('Chicken', ['take all the meat off the bones', 'put the meat in a deep 2 litre pie dish'])]
+				rows: [row('Chicken', ['lift out of the pot', 'take all the meat off the bones', 'put the meat in a deep 2 litre pie dish'])]
 			},
 			{
 				from: ['add-flour'], section: 'Make the sauce', use: { pan: 'leeks, onion, flour' },
-				rows: [
-					row('Reheat', ['put the pan back on a low heat']),
-					row('Stir in', ['{curry-powder}', '{plain-flour}', 'cook for 1–2 min'], { timer: timer('flour', 'Flour', 1) })
-				]
+				rows: [row('Second pan', ['put back on a low heat', 'stir in', '{curry-powder}', '{plain-flour}', 'cook for 1–2 min'], { timer: timer('flour', 'Flour', 1) })]
 			},
 			{
-				from: ['make-sauce', 'season-sauce'], section: 'Make the sauce', joined: true, use: { pan: 'leek sauce' },
-				rows: [
-					row('Stir in', ['{milk}', '{chicken-stock}', 'add gradually, keep stirring'], { until: 'the sauce boils' }),
-					row('Add', ['{salt}', '{black-pepper}', '{mix-chopped-parsley}'])
-				]
+				from: ['make-sauce'], section: 'Make the sauce', joined: true, use: { pan: 'leek sauce' },
+				rows: [row('Second pan', ['stir in, a little at a time', '{milk}', '{chicken-stock}', 'keep stirring'], { until: 'the sauce boils' })]
+			},
+			{
+				from: ['season-sauce'], section: 'Make the sauce', joined: true, use: { pan: 0 },
+				rows: [row('Second pan', ['stir in', '{salt}', '{black-pepper}', '{mix-chopped-parsley}'])]
 			},
 			{
 				from: ['fill-dish'], section: 'Build the pie', use: { dish: 'chicken, sauce', pan: '' },
-				rows: [row('Sauce', ['pour over the chicken', 'mix well'])]
+				rows: [row('Leek sauce', ['pour over the chicken in the dish', 'mix well'])]
 			},
 			{ from: ['heat-oven'], section: 'Build the pie', use: { oven: '220°C' }, rows: [row('Oven', ['heat to 220°C, Gas 7'])] },
 			{
 				from: ['cover-pie', 'decorate-pie', 'glaze-pie'], section: 'Build the pie', use: { dish: 'pie' },
-				rows: [
-					row('{puff-pastry}', ['roll out', 'cover the pie with it', '~cut leaf shapes from the trimmings', '~put the leaves on the pie']),
-					row('{milk}', ['brush all over the pastry'])
-				]
+				rows: [row('{puff-pastry}', ['roll out', 'cover the pie with it', '~cut leaf shapes from the trimmings', '~put the leaves on the pie', 'brush with {milk}'])]
 			},
 			{
 				from: ['bake-hot', 'bake-lower'], section: 'Bake', wait: '40m', use: { oven: 'pie, 220°C, then 180°C', dish: 'in the oven' },
-				rows: [row('Bake', ['put the pie in the oven'], {
+				rows: [row('Pie', ['put in the oven'], {
 					timer: timer('pie-hot', 'Pie', 20),
 					then: { lines: ['lower the oven to 180°C, Gas 4'], until: 'golden brown', timer: timer('pie-lower', 'Pie', 20) }
 				})]
