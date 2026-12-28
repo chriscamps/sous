@@ -9,7 +9,12 @@ export type KitType = 'pot' | 'pan' | 'dish' | 'oven';
 /** The name is what the pan is for ("filling"), so it stays true from the first step to the last. */
 export interface KitItem { id: string; type: KitType; name: string }
 /** uses: step id → the kit in that step. The first is where the food ends up: it marks the step and holds its timer. A second is where the food comes from. */
-export interface Kit { items: KitItem[]; uses: Record<string, string[]> }
+export interface Kit {
+	items: KitItem[];
+	uses: Record<string, string[]>;
+	/** holds: step id → what is in an item once that step is done. It stays true until a later step changes it. '' is empty. */
+	holds?: Record<string, Record<string, string>>;
+}
 
 // Trial: written by hand for one recipe. Later the importer can write this for every recipe.
 const BY_HAND: Record<string, Kit> = {
@@ -38,6 +43,19 @@ const BY_HAND: Record<string, Kit> = {
 			'glaze-pie': ['pie-dish'],
 			'bake-hot': ['oven', 'pie-dish'],
 			'bake-lower': ['oven']
+		},
+		holds: {
+			'fill-pan': { 'stock-pan': 'chicken, water' },
+			'add-flavourings': { 'stock-pan': 'chicken, onion, carrot' },
+			'strip-chicken': { 'stock-pan': 'stock', 'pie-dish': 'chicken' },
+			'cook-leeks': { 'filling-pan': 'butter, leeks, onion' },
+			'heat-oven': { oven: '220°C' },
+			'add-flour': { 'filling-pan': 'leeks, onion, flour' },
+			'make-sauce': { 'filling-pan': 'leek sauce' },
+			'fill-dish': { 'filling-pan': '', 'pie-dish': 'chicken, sauce' },
+			'cover-pie': { 'pie-dish': 'pie' },
+			'bake-hot': { 'pie-dish': 'in the oven', oven: 'pie, 220°C' },
+			'bake-lower': { oven: 'pie, 180°C' }
 		}
 	}
 };
@@ -62,6 +80,25 @@ export function equipment(kit: Kit, steps: Pick<Step, 'id' | 'action'>[]): { typ
 		...(board ? [{ type: 'board' as const, label: 'Board' }] : []),
 		...kit.items.map(i => ({ type: i.type, label: capital(`${labelOf(kit, i)} ${i.type}`.trim()) }))
 	];
+}
+
+export interface Track { item: KitItem; cells: ('use' | 'hold' | 'free')[]; holds: string[] }
+
+/** Each item's row in the lesson view: for every step shown, whether it is used, only holding something, or free, and what is in it. */
+export function tracksOf(kit: Kit, shown: { id: string; waitingFor?: string }[]): Track[] {
+	return kit.items.map(item => {
+		let inside = '';
+		const holds: string[] = [];
+		const cells = shown.map(step => {
+			const before = inside;
+			const used = !!kit.uses[step.waitingFor ?? step.id]?.includes(item.id);
+			inside = kit.holds?.[step.id]?.[item.id] ?? inside;
+			// The sauce is still in the pan on the step that pours it out
+			holds.push(used ? inside || before : inside);
+			return used ? 'use' as const : inside ? 'hold' as const : 'free' as const;
+		});
+		return { item, cells, holds };
+	});
 }
 
 /** Which running timer sits under each item: the one that ends first. */

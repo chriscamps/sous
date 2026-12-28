@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { scaleQty as scaleQtyShared, scaleQtyDetail } from '../../../../lib/scale';
 	import { forServings } from '../../../../lib/servings';
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import KitIcon from '../../../../lib/KitIcon.svelte';
 	import { equipment, kitFor } from '../../../../lib/kit';
 	import { needsHomeScreen } from '../../../../lib/alerts';
@@ -19,8 +19,7 @@
 	// Choices are kept in the address, so coming back from the cook view does not lose them
 	const params = page.url.searchParams;
 	const listParam = (key: string) => (params.get(key) ?? '').split(',').filter(Boolean);
-	let serves = $state(parseInt(params.get('serves') ?? '0', 10) || 0); // 0 = as the recipe says
-	$effect(() => { if (recipe && serves === 0) serves = recipe.serves; });
+	let serves = $state(parseInt(params.get('serves') ?? '0', 10) || untrack(() => recipe?.serves ?? 0));
 	const multiplier = $derived(recipe && serves > 0 ? serves / recipe.serves : 1);
 
 	// Optional/essential flags are only trusted for hand-checked recipes (those with levels)

@@ -13,7 +13,8 @@
 	import TimerBar from '../../../../lib/TimerBar.svelte';
 	import KitIcon from '../../../../lib/KitIcon.svelte';
 	import KitBar from '../../../../lib/KitBar.svelte';
-	import { kitFor, labelOf, timersByItem, type KitType } from '../../../../lib/kit';
+	import KitTracks from '../../../../lib/KitTracks.svelte';
+	import { kitFor, labelOf, timersByItem, tracksOf, type KitType } from '../../../../lib/kit';
 	import { page } from '$app/state';
 	import { RECIPES, type Recipe } from '../../../../lib/recipes.js';
 	import type { StepRef, Step } from '../../../../lib/recipes.js';
@@ -38,6 +39,7 @@
 	let currentIndex = $state(0);  // scroll-driven, for progress bar
 	let pendingTarget = $state(-1); // tap-driven target; -1 = follow scroll
 	let done = $state(false);
+	let lesson = $state(false);
 
 	// Keep the screen on while cooking. The phone drops the lock whenever the page is hidden.
 	$effect(() => {
@@ -70,6 +72,7 @@
 	const itemId = (item: DisplayItem) => (item.type === 'single' ? item.step.id : item.steps[0].id);
 
 	onMount(async () => {
+		try { lesson = localStorage.getItem(LOOK) === 'lesson'; } catch { /* blocked */ }
 		await tick();
 		const saved = place.get(page.params.id!);
 		const index = saved ? displayItems.findIndex(item => itemHas(item, saved)) : -1;
@@ -179,6 +182,30 @@
 	});
 	let barHeight = $state(0);
 
+	// Trial of a second look, "lesson". Only recipes that say what is in each pan can use it.
+	const LOOK = 'sous-look';
+	const canSwitch = $derived(!!kit?.holds);
+	const isLesson = $derived(lesson && canSwitch);
+
+	async function switchLook() {
+		const at = currentIndex;
+		lesson = !lesson;
+		try { localStorage.setItem(LOOK, lesson ? 'lesson' : 'now'); } catch { /* blocked */ }
+		const settle = () => scrollToCard(at, 'instant');
+		await tick();
+		settle();
+		requestAnimationFrame(() => { settle(); document.fonts?.ready.then(settle); });
+	}
+
+	// In the lesson look, a heat to set is boxed: "low heat", "220°C"
+	const HEAT = /(\d+\s?°C|\b(?:medium-low|medium-high|low|medium|high) heat\b)/i;
+	// "Peel the [1 carrot]" is "Peel [1 carrot]"
+	const withoutThe = (tokens: Token[]): Token[] => tokens.map((t, i) => {
+		const next = tokens[i + 1];
+		return t.type === 'text' && next?.type === 'ref' && highlighted(next.ref, next.status) && /^[\d½¼¾⅓⅔]/.test(pillText(next.ref)) ? { ...t, value: t.value.replace(/\bthe\s+$/i, '') } : t;
+	});
+	const heatParts = (text: string) => text.split(HEAT);
+
 	// Neighbouring steps in the same pan form a run, with the pan's icon and name beside them
 	type Run = { key: string; type: KitType | 'board'; label: string; items: number[] };
 	const runs = $derived.by(() => {
@@ -248,6 +275,7 @@
 	})());
 
 	const shownSteps = $derived(displayItems.map(item => (item.type === 'single' ? item.step : item.steps[0])));
+	const tracks = $derived(kit && isLesson ? tracksOf(kit, shownSteps.map(s => ({ id: s.id, waitingFor: isWait(s) ? s.waitFor!.id : undefined }))) : []);
 	const heading = $derived(whileHeading(shownSteps[currentIndex], shownSteps));
 
 	// Once a timer has rung and been cleared, there is nothing left to wait for
@@ -501,10 +529,11 @@
 
 <svelte:head>
 	<title>{recipe?.title ?? 'Cook'} — Sous</title>
+	{#if isLesson}<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Chivo+Mono:wght@500;700&display=swap" />{/if}
 </svelte:head>
 
 {#snippet sentence(tokens: Token[])}
-	{#each tokens as token}{#if token.type === 'text'}{token.value}{:else if !token.removed}{#if highlighted(token.ref, token.status)}<span class="pill" style={pillStyle(token.status, token.ref)}>{pillText(token.ref)}</span>{:else}{pillText(token.ref)}{/if}{/if}{/each}
+	{#each tokens as token}{#if token.type === 'text'}{#if isLesson}{#each heatParts(token.value) as part, n}{#if n % 2}<span class="heat">{part}</span>{:else}{part}{/if}{/each}{:else}{token.value}{/if}{:else if !token.removed}{#if highlighted(token.ref, token.status)}<span class="pill" style={pillStyle(token.status, token.ref)}>{pillText(token.ref)}</span>{:else}{pillText(token.ref)}{/if}{/if}{/each}
 {/snippet}
 
 {#if !recipe || displayItems.length === 0}
@@ -529,7 +558,7 @@
 </div>
 
 {:else}
-<div class="cook" style="--bar: {kit ? barHeight : 0}px">
+<div class="cook" class:lesson={isLesson} style="--bar: {kit ? barHeight : 0}px">
 
 	<!-- Header: where you are in the recipe, then any running timers -->
 	<div class="head">
@@ -550,8 +579,9 @@
 					</button>
 					{/each}
 				</div>
+				{#if canSwitch}<button class="look" onclick={switchLook}>{isLesson ? 'Old look' : 'New look'}</button>{/if}
 			</div>
-			<p class="truncate text-[22px] font-bold leading-tight tracking-[-0.02em]" style="color: var(--color-ink)">
+			<p class="title truncate text-[22px] font-bold leading-tight tracking-[-0.02em]" style="color: var(--color-ink)">
 				{heading ?? (sections ? sections[sectionOf[currentIndex]]?.name : `Step ${currentIndex + 1} of ${displayItems.length}`)}
 			</p>
 			<!-- The steps have their own fixed position, so this row coming and going never moves them -->
@@ -562,10 +592,10 @@
 	</div>
 
 	<!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
-	<div bind:this={containerEl} onclick={handleTap} class="steps" class:with-tools={kit}>
+	<div bind:this={containerEl} onclick={handleTap} class="steps" class:with-tools={kit && !isLesson}>
 		{#each runs as run (run.items[0])}
 		<div class="run mx-auto w-full max-w-[412px]" class:waiting={run.key === 'wait'}>
-		{#if kit && run.key !== 'wait'}
+		{#if kit && !isLesson && run.key !== 'wait'}
 		{@const source = sourceFor(run)}
 		<div class="rail" class:past={runAhead(run) < 0} style="opacity: {fadeOf(runAhead(run))}">
 			<div class="tool" role="img" aria-label={source ? `from ${source.type} into ${run.type}` : run.type}>
@@ -611,6 +641,9 @@
 			<button class="box raised" onclick={() => scrollToCard(shownSteps.indexOf(wait.from))}>Go to its timer</button>
 			{/if}
 			{/if}
+			{#if isLesson}
+			{#each content.instructions as line}<p>{@render sentence(withoutThe(tokenize(line.text, line.refs, line.removedIds)))}</p>{/each}
+			{:else}
 			{#each groups as group}
 			{#if group.kind === 'plain' || (group.kind === 'thing' && namesTool(group.title, run))}
 			{#each group.sentences.length ? group.sentences : group.lines as line}<p>{@render sentence(line)}</p>{/each}
@@ -639,6 +672,7 @@
 			{/if}
 			{/if}
 			{/each}
+			{/if}
 
 			<!-- What to do about ingredients the cook doesn't have -->
 			{#each content.missing as text}
@@ -698,7 +732,7 @@
 	{/if}
 
 	{#if kit}
-	<div class="kit" bind:offsetHeight={barHeight}><KitBar {kit} {inUse} timerFor={kitTimers} onopen={openTimer} /></div>
+	<div class="kit" bind:offsetHeight={barHeight}>{#if isLesson}<KitTracks {kit} {tracks} current={currentIndex} timerFor={kitTimers} onopen={openTimer} />{:else}<KitBar {kit} {inUse} timerFor={kitTimers} onopen={openTimer} />{/if}</div>
 	{/if}
 
 </div>
@@ -902,6 +936,48 @@
 	}
 
 	.float .box { margin: 0; font-size: 15px; height: 44px; }
+
+	.look {
+		flex: none;
+		height: 36px;
+		margin: 0 -6px 0 8px;
+		padding: 0 6px;
+		font-size: 14px;
+		font-weight: 600;
+		text-decoration: underline;
+		text-underline-offset: 3px;
+		color: var(--color-muted);
+	}
+
+	/* The lesson look: square, plain sentences, and a dark panel showing the kitchen. Only colours,
+	   corners and type change here; how steps scroll and timers work is shared. */
+	.lesson { font-family: Archivo, ui-sans-serif, system-ui, sans-serif; }
+	.lesson .head { border-bottom: 2px solid var(--color-ink); }
+	.lesson .head span { border-radius: 0; }
+	.lesson .title { font-weight: 800; letter-spacing: -0.01em; }
+	.lesson .steps { --gap: 30px; --rest: max(150px, 21svh); }
+	.lesson .fade { height: 24px; }
+	.lesson .step { font-weight: 600; line-height: 1.5; }
+	.lesson .step .note { font-weight: 500; }
+	.lesson .step p { margin-bottom: 7px; }
+	.lesson .step .missing, .lesson .step .nudge.now { border-radius: 0; }
+	.lesson .pill {
+		--color-pill-soft: #ffd91a;
+		--color-pill: #101418;
+		--color-mix-soft: #c9e2fa;
+		--color-mix: #101418;
+		border-radius: 0;
+		font-weight: 700;
+	}
+
+	.heat { padding: 0 5px; font-weight: 700; white-space: nowrap; box-shadow: inset 0 0 0 2px currentColor; }
+	.lesson .box { border-radius: 0; }
+	.lesson .raised { color: var(--color-bg); background: var(--color-ink); border-color: var(--color-ink); box-shadow: none; font-weight: 700; }
+	.lesson .raised[style*='--color-red'] { background: var(--color-bg); border-color: currentColor; }
+	.lesson .float .raised button { color: inherit !important; text-decoration: underline; text-underline-offset: 3px; }
+	.lesson button.raised:active { transform: none; opacity: 0.8; }
+	.lesson .countdown { color: var(--color-ink); }
+	.lesson .kit { padding: 3px 24px max(5px, env(safe-area-inset-bottom, 0px)); background: #12161a; border-top: 0; }
 
 	/* Short phones: closer steps, so the one before still shows */
 	@media (max-height: 640px) {
