@@ -179,6 +179,12 @@ function withoutFood<T extends Tok>(tokens: T[], food: StepRef, name: string): T
 	return [[...head, text(`${word}${/^[\s.,;:]/.test(tail) || !tail ? '' : ' '}${tail}`) as T, ...rest]];
 }
 
+/** The same for one sentence on its own. Null when the food cannot leave it: "Mix the [flour] into the sauce" can, "Spare [pastry]" cannot. */
+export function foodLines<T extends Tok>(tokens: T[], food: StepRef, name: string): T[][] | null {
+	const lines = withoutFood(tokens, food, name);
+	return lines.length === 1 && lines[0] === tokens || lines.some(l => !l.some(t => t.type === 'ref' || /\p{L}/u.test(t.value))) ? null : lines.map(bullet);
+}
+
 function thingHeading<T extends Tok>(tokens: T[]): { title: string; line: T[] } | null {
 	const only = tokens.length === 1 && tokens[0].type === 'text' ? tokens[0].value : null;
 	const all = tokens.map(t => (t.type === 'text' ? t.value : ' ')).join('');

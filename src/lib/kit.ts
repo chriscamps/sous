@@ -5,7 +5,7 @@ import type { Recipe, Step } from './recipes.js';
 // cook is back at the same pan.
 
 /** A pot is tall, for boiling; a pan is the everyday one. Different shapes tell two apart without words. */
-export type KitType = 'pot' | 'pan' | 'dish' | 'oven';
+export type KitType = 'pot' | 'pan' | 'dish' | 'oven' | 'tin' | 'bowl' | 'board' | 'blender' | 'microwave';
 /** The name is what the pan is for ("filling"), so it stays true from the first step to the last. */
 export interface KitItem { id: string; type: KitType; name: string }
 /** uses: step id → the kit in that step. The first is where the food ends up: it marks the step and holds its timer. A second is where the food comes from. */
@@ -132,9 +132,9 @@ const BY_HAND: Record<string, Kit> = {
 };
 
 /** Null when there is none, or when the recipe was imported again and its steps have changed. */
-export function kitFor(recipe: Pick<Recipe, 'id'> | undefined, steps: Pick<Step, 'id'>[]): Kit | null {
-	const kit = recipe && Object.hasOwn(BY_HAND, recipe.id) ? BY_HAND[recipe.id] : null;
-	if (!kit) return null;
+export function kitFor(recipe: Pick<Recipe, 'id' | 'kit'> | undefined, steps: Pick<Step, 'id'>[]): Kit | null {
+	const kit = recipe?.kit ?? (recipe && Object.hasOwn(BY_HAND, recipe.id) ? BY_HAND[recipe.id] : null);
+	if (!kit?.items?.length || !kit.uses) return null;
 	const ids = new Set(steps.map(s => s.id));
 	return Object.keys(kit.uses).every(id => ids.has(id)) ? kit : null;
 }
@@ -145,8 +145,8 @@ export const labelOf = (kit: Kit, item: KitItem) => (kit.items.filter(i => i.typ
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** What to get out before starting, with the same icons as the cook view. The board is for the steps that use nothing else. */
-export function equipment(kit: Kit, steps: Pick<Step, 'id' | 'action'>[]): { type: KitType | 'board'; label: string }[] {
-	const board = steps.some(s => s.action === 'prep' && !kit.uses[s.id]);
+export function equipment(kit: Kit, steps: Pick<Step, 'id' | 'action'>[]): { type: KitType; label: string }[] {
+	const board = !kit.items.some(i => i.type === 'board') && steps.some(s => s.action === 'prep' && !kit.uses[s.id]);
 	return [
 		...(board ? [{ type: 'board' as const, label: 'Board' }] : []),
 		...kit.items.map(i => ({ type: i.type, label: capital(`${labelOf(kit, i)} ${i.type}`.trim()) }))
@@ -162,7 +162,8 @@ export function tracksOf(kit: Kit, shown: { id: string; waitingFor?: string }[])
 		const holds: string[] = [];
 		const cells = shown.map(step => {
 			const before = inside;
-			const used = !!kit.uses[step.waitingFor ?? step.id]?.includes(item.id);
+			// Waiting is only about where the food is, not what it came from
+			const used = step.waitingFor ? kit.uses[step.waitingFor]?.[0] === item.id : !!kit.uses[step.id]?.includes(item.id);
 			inside = kit.holds?.[step.id]?.[item.id] ?? inside;
 			// The sauce is still in the pan on the step that pours it out
 			holds.push(used ? inside || before : inside);

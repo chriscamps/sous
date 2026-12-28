@@ -58,7 +58,7 @@ function pluralisePack(rest: string, count: number): string {
 	return rest.replace(PACK, (_m, w: string) => (count === 1 ? w : `${w}s`));
 }
 
-const COUNTABLE = /^(egg|onion|leek|parsnip|shallot|pepper|clove|slice|carrot|tomato|potato|lemon|lime|thigh|breast|fillet|sausage|stick|sprig|chilli|courgette|apple|banana|leaf|rasher|steak|chop|bulb|bunch|aubergine|block)(e?s)?$/i;
+const COUNTABLE = /^(egg|onion|leek|parsnip|shallot|pepper|clove|slice|carrot|tomato|potato|lemon|lime|thigh|breast|fillet|sausage|stick|sprig|chilli|courgette|apple|banana|leaf|rasher|steak|chop|bulb|bunch|aubergine|block|piece)(e?s)?$/i;
 
 export const PART = /^(quarters?|halves|half|wedges?|slices?|juice|zest|leaves|stalks?|matchsticks|cloves?|rings?|chunks?|batons?|pieces?|cubes?|strips?|florets?|pur[eé]e|skins?)\b/i;
 

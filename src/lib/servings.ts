@@ -1,5 +1,5 @@
 import { scaleQty } from './scale.ts';
-import type { Ingredient, Recipe, Step } from './recipes.js';
+import type { Ingredient, Recipe, RowBody, Step, StepRow } from './recipes.js';
 
 const AMOUNT = '(?:\\d+(?:\\.\\d+)?\\s?[¼½¾⅓⅔]|\\d+\\/\\d+|[¼½¾⅓⅔]|\\d+(?:\\.\\d+)?)';
 const MEASURE = `${AMOUNT}\\s?(?:(?:heaped|level|rounded)\\s+)?(?:kg|g|ml|l|tbsp|tsp|tablespoons?|teaspoons?)\\b`;
@@ -15,15 +15,29 @@ function scaleSwap(text: string, m: number): string {
 	return `${count && scaleQty(count, m)}${text.slice(count.length).replace(ANY_AMOUNT, a => scaleQty(a, m))}`.replace(/\ba pinch (?!of\b)/g, 'a pinch of ');
 }
 
+/** The same changes for a step written in rows. */
+function scaleRows(rows: StepRow[], step: Step, m: number, checks: JointCheck[]): StepRow[] {
+	const scaled = <T extends RowBody>(body: T): T => ({
+		...body,
+		lines: (scaleSharedCuts({ ...step, instructions: body.lines }, m) ?? body.lines).map(t => scaleNeeds(t, m)),
+		...(body.then ? { then: scaled(body.then) } : {})
+	});
+	const out = rows.map(scaled);
+	const at = Math.max(0, out.findIndex(r => r.timer || r.then?.timer));
+	return checks.length ? out.map((r, i) => (i === at ? { ...r, tip: [r.tip, ...checks.map(c => c.text)].filter(Boolean).join(' ') } : r)) : out;
+}
+
+const scaleNeeds = (text: string, m: number) => text.replace(YOU_NEED, (_, lead: string, amount: string) => lead + scaleQty(amount, m));
+
 const CUT_SOME = /^((?:\w+ly\s+)?(?:cut|chop|slice|dice|grate|crush|halve|quarter|mince)\s+)(\d+)(?=\s+(?:into|in|for|finely|roughly|thinly)\b|,)/i;
 
 // "Cut 1 into quarters. Finely chop the other." has to match the number of onions peeled
 function scaleSharedCuts(step: Step, m: number): string[] | undefined {
 	const [ref, ...others] = (step.refs ?? []).filter(r => !r.mix && COUNT.test(r.qty.trim()));
 	const lines = step.instructions;
-	if (!ref || others.length || !lines?.some(t => /\bthe (?:others?|rest)\b/i.test(t))) return lines;
+	if (!ref || others.length || !(lines?.some(t => /\bthe (?:others?|rest)\b/i.test(t)) || (lines?.filter(t => CUT_SOME.test(t)).length ?? 0) > 1)) return lines;
 	let shown = 0;
-	return lines.map(text => {
+	return lines!.map(text => {
 		const cut = text.replace(CUT_SOME, (_, verb: string, n: string) => {
 			shown = shownCount(n, m, ref.name);
 			return `${verb}${shown === 0.5 ? 'half' : scaleQty(n, m, ref.name)}`;
@@ -82,7 +96,7 @@ export function jointChecks(ingredients: Ingredient[], steps: Step[], m: number)
 		}
 		const total = timed.reduce((n, t) => n + t.seconds, 0) / 60;
 		const pieces = /pieces$/.test(scaleQty(joint.qty, m, joint.name));
-		const name = joint.name.trim().toLowerCase().replace(/^whole\s+/, '');
+		const name = joint.name.trim().toLowerCase().replace(/^(?:(?:whole|free-range|organic|bronze)\s+)+/, '');
 		// By weight alone, which is on the early side: checking too soon does no harm
 		let minutes = Math.max(pieces ? 20 : 10, Math.floor((total * m) / 5) * 5);
 		if (minutes >= total) return [];
@@ -130,7 +144,8 @@ export function forServings(recipe: Recipe, m: number): Recipe {
 			return {
 				...step,
 				...nudge,
-				instructions: addChecks(step, scaleSharedCuts(step, m)?.map(t => t.replace(YOU_NEED, (_, lead: string, amount: string) => lead + scaleQty(amount, m))), nudge.nudge ? [] : checks.filter(c => c.step === n)),
+				instructions: addChecks(step, scaleSharedCuts(step, m)?.map(t => scaleNeeds(t, m)), nudge.nudge ? [] : checks.filter(c => c.step === n)),
+				...(step.rows ? { rows: scaleRows(step.rows, step, m, nudge.nudge ? [] : checks.filter(c => c.step === n)) } : {}),
 				refs: step.refs?.map(ref => {
 					const whole = list.find(i => i.id === ref.ingredientId);
 					const qty = ref.qty?.trim();
