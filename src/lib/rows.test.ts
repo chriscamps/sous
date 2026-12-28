@@ -72,7 +72,7 @@ test('every amount follows the servings', () => {
 	assert.ok(foods(pie).some(b => b.text === '40g butter'));
 	assert.ok(linesOf(pie.find(s => s.id === 'prep-parsley')!)[0].includes('measure 1 rounded tbsp'));
 	const balls = screen('spaghetti-meatballs', { servings: 2 }).steps;
-	assert.match(linesOf(balls.find(s => s.id === 'p-6')!)[0][1], /^into 24–28 balls/);
+	assert.match(linesOf(balls.find(s => s.id === 'p-6')!)[0][1], /^roll into 24–28 balls/);
 	assert.ok(foods(balls).some(b => b.text === '2 eggs'));
 	assert.ok(linesOf(balls[0])[0].includes('put 100g in a small bowl'));
 	assert.ok(foods(screen('microwave-orange-soy-salmon-parcels', { servings: 2 }).steps).some(b => b.text === '4 salmon fillets'));
@@ -166,4 +166,11 @@ test('the pie keeps one focus on the left in every step', () => {
 	assert.deepEqual(steps.filter(s => !s.band && s.section !== 'Prep').map(s => say(s.rows[0].left)),
 		['Large pot', 'Large pot', 'Second pan', 'Large pot', 'Chicken', 'Second pan', 'Second pan', 'Second pan', 'Leek sauce', 'Oven', '350g puff pastry', 'Pie']);
 	assert.deepEqual(linesOf(steps[4])[0].slice(0, 4), ['Large pot', 'put in', '1 large chicken (about 2kg)', 'cover with water']);
+});
+
+test('every hand-written step has one focus on the left, never an action', () => {
+	for (const id of Object.keys(BY_HAND)) for (const s of screen(id).steps.filter(s => !s.band)) {
+		assert.equal(s.rows.length, 1, `${id} ${s.id}`);
+		assert.doesNotMatch(say(s.rows[0].left), /^(?:add|mix|stir|simmer|boil|bake|roast|rest|cool|brown|check|serve|roll|toss|top|put|rub|push|fry|blitz|divide|microwave|reheat)\b/i, `${id} ${s.id}`);
+	}
 });

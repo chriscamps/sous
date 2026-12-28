@@ -11,7 +11,7 @@
 	const timerBefore = (parts: Part[], i: number) => parts.slice(0, i).findLast(p => p.kind === 'timer')?.timer;
 </script>
 
-{#snippet words(bits: Bit[])}{#each bits as bit, i}{#if !bit.tone || bit.tone === 'plain'}{bit.text}{:else}<mark class={bit.tone} class:lead={i === 0}>{bit.text}</mark>{/if}{/each}{/snippet}
+{#snippet words(bits: Bit[])}{#each bits as bit, i}{#if !bit.tone || bit.tone === 'plain'}{bit.text}{:else}<mark class={bit.tone} class:lead={i === 0} class:whole={i > 0 && bit.text.length < 24}>{bit.text}</mark>{/if}{/each}{/snippet}
 
 {#each step.rows as row, r}
 <div class="row">
@@ -68,6 +68,8 @@
 
 	/* Lines its words up with the plain lines. Mid-sentence it keeps the space before it. */
 	.lead { margin-left: -6px; }
+	/* Short enough to move to the next line in one piece */
+	.whole { white-space: nowrap; }
 	.prepared { background: #c9e2fa; }
 	/* Something else instead, or nothing: neither is the usual thing to pick up */
 	.swap { color: var(--color-ink); background: none; box-shadow: inset 0 0 0 2px var(--color-gap); }

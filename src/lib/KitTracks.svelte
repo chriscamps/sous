@@ -29,7 +29,7 @@
 	<div class="row" class:lit class:full={holds[current]}>
 		<KitIcon type={item.type} size={30} />
 		<div class="what" role="img" aria-label="{name} {item.type}: {holds[current] || 'empty'}{lit ? ', used in this step' : ''}">
-			<div class="holds" class:timed={timer}>{#if name}{name}: {/if}{holds[current] || 'empty'}</div>
+			<div class="holds" class:timed={timer}>{name && name !== holds[current] ? `${name}: ` : ''}{holds[current] || 'empty'}</div>
 			<div class="cells">{#each cells as cell, i}<i class={cell} class:wait={waits[i]} class:now={lit && i === current} class:here={!lit && i === current}></i>{/each}</div>
 		</div>
 		{#if timer}

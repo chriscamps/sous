@@ -2,7 +2,7 @@ import type { KitItem } from './kit.js';
 import type { RowBody, StepRow, StepTimer } from './recipes.js';
 
 // Seven recipes in the two-column format, written by hand from docs/cook-screen/mockup-seven-recipes.html.
-// The left is what stays the same through the lines on the right, so what the cook is focused on. The pie follows this; the others are still to do.
+// The left is what stays the same through the lines on the right, so what the cook is focused on.
 // Only the wording is here. Amounts always come from the stored recipe, so they scale:
 //   {id}    the ingredient, with its amount
 //   {#id}   only its amount, wherever in the recipe it is used
@@ -112,44 +112,38 @@ export const BY_HAND: Record<string, HandRecipe> = {
 			prep('wash-basil', '{basil}', 'wash', 'pick off the leaves'),
 			{
 				from: ['fry-onion'], section: 'Make the sauce', use: { pan: 'onion' },
-				rows: [
-					row('{olive-oil}', ['heat in a large pan, medium heat']),
-					row('{mix-chopped-onion}', ['fry'], { until: 'soft', timer: timer('onion', 'Onion', 8) })
-				]
+				rows: [row('Large pan', ['heat {olive-oil} on medium heat', 'add {mix-chopped-onion}', 'fry'], { until: 'soft', timer: timer('onion', 'Onion', 8) })]
 			},
 			{
 				from: ['fry-courgettes'], section: 'Make the sauce', joined: true, use: { pan: 'onion, garlic, courgettes' },
-				rows: [row('Add', ['{mix-crushed-garlic}', '{mix-courgette-chunks}', 'fry'], { timer: timer('courgettes', 'Courgettes', 5) })]
+				rows: [row('Large pan', ['add', '{mix-crushed-garlic}', '{mix-courgette-chunks}', 'fry'], { timer: timer('courgettes', 'Courgettes', 5) })]
 			},
 			{
 				from: ['simmer-sauce'], section: 'Make the sauce', joined: true, use: { pan: 'tomato sauce' },
-				rows: [row('Add', ['{tomatoes}', '{oregano}', '{thyme}', '{vegetable-stock}', 'bring to the boil', 'turn the heat to low'], { timer: timer('sauce', 'Sauce', 20) })]
+				rows: [row('Large pan', ['add', '{tomatoes}', '{oregano}', '{thyme}', '{vegetable-stock}', 'bring to the boil', 'turn the heat to low'], { timer: timer('sauce', 'Sauce', 20) })]
 			},
 			{ from: ['heat-oven'], section: 'While the sauce simmers', use: { oven: '200°C' }, rows: [row('Oven', ['heat to 200°C'])] },
 			{
 				from: ['boil-water', 'cook-penne', 'drain-penne'], section: 'While the sauce simmers', use: { pot: 'penne' },
-				rows: [
-					row('Boil', ['fill another large pan with water', 'add {salt}', 'bring to the boil']),
-					row('{penne}', ['add to the boiling water'], { timer: timer('penne', 'Penne', 10), then: { lines: ['drain'] } })
-				]
+				rows: [row('Second pan', ['use a large one, fill with water', 'add {salt}', 'bring to the boil', 'add {penne}'], { timer: timer('penne', 'Penne', 10), then: { lines: ['drain'] } })]
 			},
 			{
 				from: ['finish-sauce'], section: 'Finish the sauce', use: { pan: 0 },
 				waitFor: { id: 'simmer-sauce', ready: 'The sauce is ready' },
-				rows: [row('Stir in', ['{milk}', '{salt}', '{pepper}'])]
+				rows: [row('Large pan', ['stir in', '{milk}', '{salt}', '{pepper}'])]
 			},
 			{
 				from: ['mix-pasta', 'add-mozzarella'], section: 'Fill the dish', use: { dish: 'penne, sauce, cheese', pan: '', pot: '' },
 				as: { 'mix-mozzarella-slices': '# sliced mozzarella' },
-				rows: [row('Penne', ['mix into the sauce', 'tip into a large baking dish']), row('{mix-mozzarella-slices}', ['put on top'])]
+				rows: [row('Penne', ['mix into the sauce', 'tip into a large baking dish', 'put on top', '{mix-mozzarella-slices}'])]
 			},
 			{
 				from: ['bake-pasta'], section: 'Bake', wait: '20m', use: { oven: 'pasta bake, 200°C', dish: 'in the oven' },
-				rows: [row('Bake', ['put the dish in the oven'], { until: 'golden', timer: timer('bake', 'Pasta bake', 20) })]
+				rows: [row('Pasta bake', ['put in the oven'], { until: 'golden', timer: timer('bake', 'Pasta bake', 20) })]
 			},
 			{
 				from: ['serve'], section: 'Bake', use: { dish: 'pasta bake', oven: '' }, as: { basil: 'a handful of basil leaves' },
-				rows: [row('{basil}', ['scatter over the top', 'serve'])]
+				rows: [row('Pasta bake', ['scatter over the top', '{basil}', 'serve'])]
 			}
 		]
 	},
@@ -170,29 +164,29 @@ export const BY_HAND: Record<string, HandRecipe> = {
 			{ from: ['heat-oven'], section: 'Prepare the lamb', use: { oven: '200°C' }, rows: [row('Oven', ['heat to 200°C'])] },
 			{
 				from: ['cut-slits'], section: 'Prepare the lamb',
-				rows: [row('{leg-of-lamb}', ['cut small slits all over']), row('Push in', ['{mix-sliced-garlic}', '{mix-rosemary-sprigs}', 'into the slits'])]
+				rows: [row('{leg-of-lamb}', ['cut small slits all over', 'push into the slits', '{mix-sliced-garlic}', '{mix-rosemary-sprigs}'])]
 			},
 			{
 				from: ['season-lamb'], section: 'Prepare the lamb', joined: true, use: { tin: 'lamb' },
-				rows: [row('Lamb', ['put in a roasting tin']), row('Rub on', ['{olive-oil}', '{salt}', '{pepper}'])]
+				rows: [row('Lamb', ['put in a roasting tin', 'rub on', '{olive-oil}', '{salt}', '{pepper}'])]
 			},
 			{
 				from: ['roast-lamb'], section: 'Roast the lamb', use: { oven: 'lamb, 200°C', tin: 'in the oven' },
-				rows: [row('Roast', ['put the tin in the oven'], { timer: timer('roast', 'Lamb', 40) })]
+				rows: [row('Lamb', ['put in the oven'], { timer: timer('roast', 'Lamb', 40) })]
 			},
 			{
 				from: ['oil-vegetables'], section: 'While the lamb roasts', use: { bowl: 'potatoes, carrots' },
-				rows: [row('Toss', ['{mix-potato-chunks}', '{mix-carrot-pieces}', '{olive-oil}', 'in a bowl'], { until: 'coated in oil' })],
+				rows: [row('Bowl', ['put in', '{mix-potato-chunks}', '{mix-carrot-pieces}', '{olive-oil}', 'toss'], { until: 'coated in oil' })],
 				as: { 'mix-carrot-pieces': '# carrots, in pieces' }
 			},
 			{
 				from: ['add-vegetables'], section: 'Roast the lamb', wait: '50m', use: { oven: 'lamb, vegetables', tin: 0, bowl: '' },
 				waitFor: { id: 'roast-lamb', ready: 'Add the vegetables now', hint: 'the lamb is not cooked yet' },
-				rows: [row('Roast', ['add the potatoes and carrots to the tin'], { timer: timer('vegetables', 'Lamb and vegetables', 50) })]
+				rows: [row('Roasting tin', ['add the potatoes and carrots', 'roast'], { timer: timer('vegetables', 'Lamb and vegetables', 50) })]
 			},
 			{
 				from: ['rest-lamb'], section: 'Roast the lamb', use: { board: 'lamb', tin: 'vegetables, juices', oven: '' },
-				rows: [row('Rest', ['move the lamb to a board'], { timer: timer('rest', 'Lamb', 20) })]
+				rows: [row('Lamb', ['move to a board', 'leave to rest'], { timer: timer('rest', 'Lamb', 20) })]
 			},
 			{
 				from: ['move-vegetables'], section: 'While the lamb rests', use: { tin: 'juices' },
@@ -200,11 +194,11 @@ export const BY_HAND: Record<string, HandRecipe> = {
 			},
 			{
 				from: ['stir-flour'], section: 'While the lamb rests', use: { tin: 'juices, flour' },
-				rows: [row('Tin', ['put on the hob, medium heat']), row('{plain-flour}', ['stir into the juices'])]
+				rows: [row('Roasting tin', ['put on the hob, medium heat', 'stir {plain-flour} into the juices'])]
 			},
 			{
 				from: ['simmer-gravy', 'season-gravy'], section: 'While the lamb rests', joined: true, use: { tin: 'gravy' },
-				rows: [row('Add', ['{lamb-stock}', '{redcurrant-jelly}', 'stir, then simmer'], { timer: timer('gravy', 'Gravy', 5), then: { lines: ['taste, add salt and pepper if needed'] } })]
+				rows: [row('Roasting tin', ['add', '{lamb-stock}', '{redcurrant-jelly}', 'stir, then simmer'], { timer: timer('gravy', 'Gravy', 5), then: { lines: ['taste, add salt and pepper if needed'] } })]
 			},
 			{
 				from: ['carve-lamb', 'serve-lamb'], section: 'Serve', use: { board: 0 },
@@ -229,38 +223,32 @@ export const BY_HAND: Record<string, HandRecipe> = {
 			{
 				from: ['p-4', 'p-5'], section: 'Make the meatballs', use: { bowl: 'meatball mix' },
 				as: { breadcrumbs: '# breadcrumbs', garlic: '# minced garlic', egg: '# egg' },
-				rows: [row('Mix', ['{pork-mince}', '{beef-mince}', '{breadcrumbs}', '{egg}', '{garlic}', 'salt and pepper', 'in a large bowl, with your hands'], { until: 'just combined' })]
+				rows: [row('Large bowl', ['put in', '{pork-mince}', '{beef-mince}', '{breadcrumbs}', '{egg}', '{garlic}', 'salt and pepper', 'mix with your hands'], { until: 'just combined' })]
 			},
 			{
 				from: ['p-6'], section: 'Make the meatballs', joined: true, use: { bowl: '' },
-				rows: [row('Roll', ['into {=12–14} balls, golf-ball size', 'set aside on a plate'])]
+				rows: [row('Meatball mix', ['roll into {=12–14} balls, golf-ball size', 'set aside on a plate'])]
 			},
 			{
 				from: ['p-7', 'p-8'], section: 'Make the sauce', use: { pan: 'onion' },
 				as: { 'olive-oil': '# olive oil', onion: '# onion, chopped' },
-				rows: [
-					row('{olive-oil}', ['heat in a wide pan, medium heat']),
-					row('{onion}', ['cook for 8–10 min, stir now and then'], { until: 'soft and golden', timer: timer('onion', 'Onion', 9) })
-				]
+				rows: [row('Wide pan', ['heat {olive-oil} on medium heat', 'add {onion}', 'cook for 8–10 min, stir now and then'], { until: 'soft and golden', timer: timer('onion', 'Onion', 9) })]
 			},
 			{
 				from: ['p-9'], section: 'Make the sauce', joined: true, use: { pan: 'onion, garlic' }, as: { garlic: '# minced garlic' },
-				rows: [row('{garlic}', ['add and cook'], { until: 'fragrant', timer: timer('garlic', 'Garlic', 1) })]
+				rows: [row('Wide pan', ['add {garlic}', 'cook'], { until: 'fragrant', timer: timer('garlic', 'Garlic', 1) })]
 			},
 			{
 				from: ['p-10'], section: 'Make the sauce', joined: true, use: { pan: 0 }, as: { 'tomato-paste': '# tomato paste' },
-				rows: [row('{tomato-paste}', ['stir in and cook'], { timer: timer('paste', 'Tomato paste', 2) })]
+				rows: [row('Wide pan', ['stir in {tomato-paste}', 'cook'], { timer: timer('paste', 'Tomato paste', 2) })]
 			},
 			{
 				from: ['p-11', 'p-12'], section: 'Make the sauce', joined: true, use: { pan: 'tomato sauce' }, as: { 'canned-tomatoes': '# tomatoes' },
-				rows: [row('{canned-tomatoes}', ['add, crush with a spoon', 'season well with salt', 'bring to a simmer', 'turn the heat to low, stir now and then'], { timer: timer('sauce', 'Sauce', 20) })]
+				rows: [row('Wide pan', ['add {canned-tomatoes}', 'crush with a spoon', 'season well with salt', 'bring to a simmer', 'turn the heat to low, stir now and then'], { timer: timer('sauce', 'Sauce', 20) })]
 			},
 			{
 				from: ['p-13', 'p-14'], section: 'While the sauce simmers', use: { fry: 'meatballs' }, as: { 'olive-oil': '# olive oil' },
-				rows: [
-					row('{olive-oil}', ['heat in a frying pan, medium-high heat']),
-					row('Meatballs', ['add in one layer, not crowded', 'leave until they come away from the pan', 'brown on all sides, 6–8 min in total'], { timer: timer('brown', 'Meatballs', 7) })
-				]
+				rows: [row('Frying pan', ['heat {olive-oil} on medium-high heat', 'add the meatballs in one layer, not crowded', 'leave until they come away from the pan', 'brown on all sides, 6–8 min in total'], { timer: timer('brown', 'Meatballs', 7) })]
 			},
 			{
 				from: ['p-15'], section: 'Cook the meatballs', use: { pan: 'sauce, meatballs', fry: '' },
@@ -269,11 +257,11 @@ export const BY_HAND: Record<string, HandRecipe> = {
 			},
 			{
 				from: ['p-16'], section: 'While the meatballs simmer', use: { pot: 'water' },
-				rows: [row('Boil', ['fill a large pot with water', 'salt it generously', 'bring to the boil'])]
+				rows: [row('Large pot', ['fill with water', 'salt it generously', 'bring to the boil'])]
 			},
 			{
 				from: ['p-17', 'p-18'], section: 'While the meatballs simmer', joined: true, use: { pot: 'spaghetti' }, as: { spaghetti: '# spaghetti' },
-				rows: [row('{spaghetti}', ['cook for 1 min less than the packet says'], { timer: timer('spaghetti', 'Spaghetti', 8), then: { lines: ['scoop out a mug of the water', 'drain'] } })]
+				rows: [row('Large pot', ['add {spaghetti}', 'cook for 1 min less than the packet says'], { timer: timer('spaghetti', 'Spaghetti', 8), then: { lines: ['scoop out a mug of the water', 'drain'] } })]
 			},
 			{
 				from: ['p-19'], section: 'Serve', use: { pan: 'sauce, meatballs, pasta', pot: '' },
@@ -282,7 +270,7 @@ export const BY_HAND: Record<string, HandRecipe> = {
 			},
 			{
 				from: ['p-20'], section: 'Serve', use: { pan: 0 }, as: { 'fresh-basil': 'torn basil leaves' },
-				rows: [row('Top with', ['{parmesan}', '{fresh-basil}', 'serve straight away'])]
+				rows: [row('Spaghetti', ['top with', '{parmesan}', '{fresh-basil}', 'serve straight away'])]
 			}
 		]
 	},
@@ -303,7 +291,7 @@ export const BY_HAND: Record<string, HandRecipe> = {
 			{
 				from: ['blitz-puree', 'blitz-again'], section: 'Make the base', use: { blend: 'purée' },
 				as: { 'mix-ginger-halves': '½ the ginger, whole', onions: '# onions, in quarters', garlic: '# peeled garlic' },
-				rows: [row('Blitz', ['{mix-ginger-halves}', '{onions}', '{garlic}', '{water}', 'in a food processor', 'scrape down the sides, blitz again'], { until: 'completely smooth' })]
+				rows: [row('Food processor', ['put in', '{mix-ginger-halves}', '{onions}', '{garlic}', '{water}', 'blitz, scrape down the sides, blitz again'], { until: 'completely smooth' })]
 			},
 			{
 				from: ['simmer-puree', 'reduce-puree'], section: 'Make the base', wait: 'wait', use: { pan: 'purée', blend: '' },
@@ -311,24 +299,24 @@ export const BY_HAND: Record<string, HandRecipe> = {
 			},
 			{
 				from: ['fry-ginger'], section: 'Make the curry', use: { pan: 'purée, ginger' }, as: { 'mix-ginger-sticks': '½ the ginger, in matchsticks' },
-				rows: [row('Fry', ['{rapeseed-oil}', '{mix-ginger-sticks}', 'turn up the heat, keep stirring'], { until: 'starting to colour' })]
+				rows: [row('Sauté pan', ['add', '{rapeseed-oil}', '{mix-ginger-sticks}', 'turn up the heat', 'fry, keep stirring'], { until: 'starting to colour' })]
 			},
 			{
 				from: ['fry-spices'], section: 'Make the curry', joined: true, use: { pan: 'purée, spices' },
-				rows: [row('Add', ['{cinnamon-stick}', '{ground-coriander}', '{ground-cumin}', '{ground-turmeric}', '{fennel-seeds}', 'stir and cook'], { until: 'fragrant', timer: timer('spices', 'Spices', 1) })]
+				rows: [row('Sauté pan', ['add', '{cinnamon-stick}', '{ground-coriander}', '{ground-cumin}', '{ground-turmeric}', '{fennel-seeds}', 'stir and cook'], { until: 'fragrant', timer: timer('spices', 'Spices', 1) })]
 			},
 			{
 				from: ['fry-lamb'], section: 'Make the curry', joined: true, use: { pan: 'lamb, spices' },
-				rows: [row('{lamb}', ['add and stir-fry'], { until: 'the meat changes colour' })]
+				rows: [row('Sauté pan', ['add', '{lamb}', 'stir-fry'], { until: 'the meat changes colour' })]
 			},
 			{
 				from: ['add-liquids', 'simmer-curry'], section: 'Make the curry', joined: true, wait: '1 hr', use: { pan: 'lamb curry' },
 				as: { salt: 'salt', 'black-pepper': 'black pepper', chilli: '# washed chilli', water: '# water' },
-				rows: [row('Add', ['{tomatoes}', '{water}', '{chilli}', 'plenty of {salt} and {black-pepper}', 'cover with the lid and simmer'], { timer: timer('curry', 'Curry', 60) })]
+				rows: [row('Sauté pan', ['add', '{tomatoes}', '{water}', '{chilli}', 'plenty of {salt} and {black-pepper}', 'cover with the lid and simmer'], { timer: timer('curry', 'Curry', 60) })]
 			},
 			{
 				from: ['add-stalks'], section: 'Make the curry', joined: true, use: { pan: 0 }, as: { 'mix-coriander-stalks': 'coriander stalks' },
-				rows: [row('{mix-coriander-stalks}', ['stir in', 'cover again'], { until: 'the lamb is tender', timer: timer('lamb', 'Lamb', 30) })]
+				rows: [row('Sauté pan', ['stir in', '{mix-coriander-stalks}', 'cover again'], { until: 'the lamb is tender', timer: timer('lamb', 'Lamb', 30) })]
 			},
 			{
 				from: ['cook-rice'], section: 'While the lamb cooks', use: { pot: 'rice' },
@@ -339,7 +327,7 @@ export const BY_HAND: Record<string, HandRecipe> = {
 				from: ['check-curry', 'add-leaves', 'serve-curry', 'serve-chutney'], section: 'Serve', use: { pan: 0, pot: 0 },
 				waitFor: { id: 'add-stalks', ready: 'Check the lamb is tender', hint: 'too thick? add a splash of water' },
 				as: { 'mix-coriander-leaves': 'coriander leaves' },
-				rows: [row('{mix-coriander-leaves}', ['stir in']), row('Serve', ['with the rice', '~{mango-chutney} on the side'])]
+				rows: [row('Curry', ['stir in', '{mix-coriander-leaves}', 'serve with the rice', '~{mango-chutney} on the side'])]
 			}
 		]
 	},
@@ -362,7 +350,7 @@ export const BY_HAND: Record<string, HandRecipe> = {
 			{ ...prep('halve-garlic', '{garlic}', 'cut in half crossways'), as: { garlic: '# garlic bulb' } },
 			{
 				from: ['make-butter'], section: 'Prepare the turkey', use: { bowl: 'herb butter' }, as: { butter: '# soft butter' },
-				rows: [row('Mix', ['{butter}', '{mix-thyme-leaves}', '{mix-rosemary-leaves}', '{mix-lemon-zest}', 'in a bowl'])]
+				rows: [row('Bowl', ['put in', '{butter}', '{mix-thyme-leaves}', '{mix-rosemary-leaves}', '{mix-lemon-zest}', 'mix'])]
 			},
 			{
 				from: ['trim-turkey'], section: 'Prepare the turkey', essential: true, as: { turkey: '@ turkey' },
@@ -370,23 +358,20 @@ export const BY_HAND: Record<string, HandRecipe> = {
 			},
 			{
 				from: ['stuff-turkey', 'tie-legs'], section: 'Prepare the turkey', joined: true,
-				rows: [row('Put inside', ['{mix-lemon-quarters}', '{mix-thyme-stalks}', '{mix-rosemary-stalks}', '{mix-stuffing-onions}'], { tip: 'Optional: tie the legs together with string' })]
+				rows: [row('Turkey', ['put inside', '{mix-lemon-quarters}', '{mix-thyme-stalks}', '{mix-rosemary-stalks}', '{mix-stuffing-onions}'], { tip: 'Optional: tie the legs together with string' })]
 			},
 			{
 				from: ['butter-turkey', 'add-bacon'], section: 'Prepare the turkey', joined: true, use: { bowl: '' },
 				as: { salt: 'salt', pepper: 'black pepper' },
-				rows: [
-					row('Turkey', ['pat the skin dry with kitchen paper', 'spread the {mix-herb-butter} all over it']),
-					row('Add', ['{salt} and {pepper}', '{bacon}', 'lay the bacon over the breasts and legs'])
-				]
+				rows: [row('Turkey', ['pat the skin dry with kitchen paper', 'spread {mix-herb-butter} all over', 'add {salt} and {pepper}', 'lay over the breasts and legs', '{bacon}'])]
 			},
 			{
 				from: ['line-tin'], section: 'Fill the tin', use: { tin: 'foil' },
-				rows: [row('Foil', ['lay 2 large sheets across a large roasting tin', 'leave the ends hanging over'])]
+				rows: [row('Roasting tin', ['use a large one', 'lay 2 large sheets of foil across it', 'leave the ends hanging over'])]
 			},
 			{
 				from: ['fill-tin'], section: 'Fill the tin', joined: true, use: { tin: 'turkey, vegetables' }, as: { 'mix-halved-garlic': '# garlic, halved' },
-				rows: [row('Add', ['{mix-tin-onions}', '{mix-carrot-chunks}', '{mix-celery-chunks}', '{mix-halved-garlic}', 'put the turkey on top'])]
+				rows: [row('Roasting tin', ['add', '{mix-tin-onions}', '{mix-carrot-chunks}', '{mix-celery-chunks}', '{mix-halved-garlic}', 'put the turkey on top'])]
 			},
 			{
 				from: ['wrap-turkey', 'add-thermometer'], section: 'Fill the tin', joined: true, use: { tin: 0 },
@@ -394,12 +379,12 @@ export const BY_HAND: Record<string, HandRecipe> = {
 			},
 			{
 				from: ['chill-overnight'], section: 'Fill the tin', joined: true, optional: true, use: { tin: 0 },
-				rows: [row('Tin', ['keep in the fridge overnight, cook the next day'])]
+				rows: [row('Roasting tin', ['keep in the fridge overnight, cook the next day'])]
 			},
 			{ from: ['heat-oven'], section: 'Roast', use: { oven: '160°C' }, rows: [row('Oven', ['heat to 160°C, Gas 3'])] },
 			{
 				from: ['roast-turkey', 'baste-turkey', 'raise-heat'], section: 'Roast', wait: '2h45', use: { oven: 'turkey, 160°C', tin: 'in the oven' },
-				rows: [row('Roast', ['put the tin in the oven', 'a few times: open the foil, spoon over the juices, close it'], {
+				rows: [row('Turkey', ['put in the oven', 'a few times: open the foil, spoon over the juices, close it'], {
 					timer: timer('turkey', 'Turkey', 165, {
 						choices: [{ label: '4kg', seconds: 9900 }, { label: '6kg', seconds: 12600 }],
 						reminders: [{ every: 45 * 60, text: 'Spoon over the juices' }]
@@ -409,15 +394,15 @@ export const BY_HAND: Record<string, HandRecipe> = {
 			},
 			{
 				from: ['remove-bacon', 'brown-turkey'], section: 'Roast', wait: '20m', use: { oven: 'turkey, 220°C', tin: 0 },
-				rows: [row('Brown', ['take out the tin, fold back the foil', 'take off the bacon, save it', 'spoon over the juices', 'back in the oven for 20–30 min'], { until: 'brown and crisp', timer: timer('brown', 'Turkey', 20) })]
+				rows: [row('Turkey', ['take out of the oven, fold back the foil', 'take off the bacon, save it', 'spoon over the juices', 'back in the oven for 20–30 min'], { until: 'brown and crisp', timer: timer('brown', 'Turkey', 20) })]
 			},
 			{
 				from: ['check-temperature', 'check-juices', 'cook-longer'], section: 'Roast', use: { oven: 0 },
-				rows: [row('Check', ['the thickest part of the thigh is 75–80°C', 'the juices run clear', 'no pink meat'], { until: 'if not, roast for longer. Cover with foil if it is brown enough' })]
+				rows: [row('Turkey', ['check the thickest part of the thigh is 75–80°C', 'the juices run clear', 'no pink meat'], { until: 'if not, roast for longer. Cover with foil if it is brown enough' })]
 			},
 			{
 				from: ['rest-turkey', 'keep-tin', 'carve-turkey'], section: 'Serve', wait: '30m', use: { board: 'turkey', tin: 'vegetables, juices', oven: '' },
-				rows: [row('Rest', ['move the turkey to a board', 'cover loosely with foil', 'keep the tin and vegetables, for gravy', 'rest for at least 30 min'], { timer: timer('rest', 'Turkey', 30), then: { lines: ['carve'] } })]
+				rows: [row('Turkey', ['move to a board', 'cover loosely with foil', 'keep the tin and vegetables, for gravy', 'rest for at least 30 min'], { timer: timer('rest', 'Turkey', 30), then: { lines: ['carve'] } })]
 			}
 		]
 	},
@@ -440,24 +425,21 @@ export const BY_HAND: Record<string, HandRecipe> = {
 			{
 				from: ['mix-sauce'], section: 'Make the sauce', use: { bowl: 'sauce' },
 				as: { 'mix-ginger': '# ginger matchsticks', 'mix-orange-juice': 'orange juice' },
-				rows: [row('Mix', ['{soy-sauce}', '{honey}', '{mix-sliced-chilli}', '{mix-ginger}', '{mix-spring-onions}', 'into the {mix-orange-juice}'])]
+				rows: [row('Bowl', ['add to the {mix-orange-juice}', '{soy-sauce}', '{honey}', '{mix-sliced-chilli}', '{mix-ginger}', '{mix-spring-onions}', 'mix'])]
 			},
 			{
 				from: ['cut-parchment', 'fill-parchment'], section: 'Make the parcels',
-				rows: [row('Parchment', ['cut a large square for each fillet']), row('Divide', ['{salmon}', '{mix-pak-choi}', 'between the middles of the squares'])]
+				rows: [row('Parchment', ['cut a large square for each fillet', 'divide between the middles', '{salmon}', '{mix-pak-choi}'])]
 			},
 			{
 				from: ['fold-corners', 'seal-parcels'], section: 'Make the parcels', joined: true, use: { plate: 'parcels', bowl: '' },
-				rows: [
-					row('Parchment', ['bring up over the salmon', 'pinch and fold the corners together', 'move the parcels to a plate']),
-					row('{mix-sauce}', ['divide between the parcels', 'fold in the ends to seal'])
-				]
+				rows: [row('Parchment', ['bring up over the salmon', 'pinch and fold the corners together', 'move the parcels to a plate', 'divide {mix-sauce} between them', 'fold in the ends to seal'])]
 			},
 			{
 				from: ['microwave-parcels', 'pour-sauce'], section: 'Cook', wait: '4m', use: { micro: 'parcels', plate: 0 },
-				rows: [row('Microwave', ['put the plate in', 'cook on high for 4–5 min'], { until: 'the salmon is tender', timer: timer('salmon', 'Salmon', 4), then: { lines: ['open the parcels', 'pour the sauce over the salmon'] } })]
+				rows: [row('Parcels', ['put the plate in the microwave', 'cook on high for 4–5 min'], { until: 'the salmon is tender', timer: timer('salmon', 'Salmon', 4), then: { lines: ['open the parcels', 'pour the sauce over the salmon'] } })]
 			},
-			{ from: ['serve-rice'], section: 'Cook', optional: true, use: { plate: 0, micro: '', pot: 0 }, rows: [row('Serve', ['with the sticky rice'])] }
+			{ from: ['serve-rice'], section: 'Cook', optional: true, use: { plate: 0, micro: '', pot: 0 }, rows: [row('Parcels', ['serve with the sticky rice'])] }
 		]
 	}
 };
