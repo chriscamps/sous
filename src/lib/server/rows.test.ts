@@ -266,6 +266,7 @@ test('garlic is peeled and plain words get their amount in the rows too', () => 
 });
 
 test('nonsense anywhere never throws', () => {
+	warnings(() => normaliseRecipe({ title: 'T', ingredients: [{ id: 'garlic (2', name: 'garlic', qty: '2' }], steps: [{ id: 'a', action: 'cook', instructions: ['Crush the {garlic (2}.'], refs: [{ ingredientId: 'garlic (2', name: 'garlic', qty: '' }] }] }));
 	const junk = [undefined, null, 0, 7, '', 'x', [], [null], ['x'], {}, { id: 3 }, [{ id: 3, name: 4, qty: 5 }], [[1]]];
 	for (const x of junk) {
 		for (const key of ['title', 'subtitle', 'ingredients', 'steps', 'kit', 'tags', 'serves', 'difficulty']) {

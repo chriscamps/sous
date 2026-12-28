@@ -29,6 +29,7 @@ const text = (v: unknown) => (typeof v === 'string' || typeof v === 'number' ? S
 const texts = (v: unknown) => (Array.isArray(v) ? v : [v]).map(text).filter(Boolean);
 const positive = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.round(v) : 0);
 
+const escaped = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const TOKEN = /\{([^{}]+)\}/g;
 const tokensIn = (list: string[]) => list.flatMap(t => [...t.matchAll(TOKEN)].map(m => m[1]));
 
@@ -215,7 +216,7 @@ function fillFirstAmounts(steps: Step[], ingredients: Ingredient[]) {
 	for (const step of steps) for (const ref of step.refs!) {
 		const id = ref.of ?? ref.ingredientId!;
 		// "Crush 2 {garlic}" and "half of the {butter}" already say how much
-		const said = new RegExp(`(?:\\d\\S*|\\b(?:half|some|rest))(?:\\s+of)?(?:\\s+the)?\\s+\\{${id}\\}`, 'i');
+		const said = new RegExp(`(?:\\d\\S*|\\b(?:half|some|rest))(?:\\s+of)?(?:\\s+the)?\\s+\\{${escaped(id)}\\}`, 'i');
 		if (!seen.has(id) && !ref.qty && !ref.mix && !ref.inline && step.action !== 'prep' && !said.test(step.instructions!.join(' '))) ref.qty = ingredients.find(i => i.id === id)?.qty ?? '';
 		seen.add(id);
 	}
@@ -349,7 +350,7 @@ function addPeeling(steps: Step[], ingredients: Ingredient[], source: string) {
 		const first = own.find(r => r.lines.some(t => new RegExp(`^(?:\\w+ly\\s+)?(?:${CUTS})\\b`, 'i').test(t)));
 		if (first && !own.some(r => r.lines.some(t => /peel/i.test(t)))) first.lines.unshift('peel');
 		if (steps.some(s => s.instructions!.some(t => t.includes(token) && /peel/i.test(t)))) continue;
-		const cut = new RegExp(`^((?:\\w+ly\\s+)?)(${CUTS})(\\s+(?:the\\s+)?(?:\\d+\\s+)?)\\{${ingredient.id}\\}`, 'i');
+		const cut = new RegExp(`^((?:\\w+ly\\s+)?)(${CUTS})(\\s+(?:the\\s+)?(?:\\d+\\s+)?)\\{${escaped(ingredient.id)}\\}`, 'i');
 		for (const step of steps) {
 			const at = step.instructions!.findIndex(t => cut.test(t));
 			if (at < 0) continue;
