@@ -9,9 +9,10 @@ sw.addEventListener('activate', e => e.waitUntil(sw.clients.claim()));
 
 sw.addEventListener('push', event => {
 	const { id, title, url } = event.data?.json() ?? {};
-	event.waitUntil(sw.registration.showNotification(title ?? 'Timer finished', {
-		body: 'Tap to open the step.', tag: id, icon: '/icon-192.png', requireInteraction: true, data: { id, url }
-	}));
+	// One notice per timer: a later one replaces it, and still buzzes
+	const timer = String(id ?? 'timer').replace(/#.*$/, '');
+	const options: NotificationOptions & { renotify: boolean } = { body: 'Tap to open the step.', tag: timer, renotify: true, icon: '/icon-192.png', requireInteraction: true, data: { id: timer, url } };
+	event.waitUntil(sw.registration.showNotification(title ?? 'Timer finished', options));
 });
 
 sw.addEventListener('notificationclick', event => {
@@ -19,7 +20,7 @@ sw.addEventListener('notificationclick', event => {
 	const { id, url } = event.notification.data ?? {};
 	event.waitUntil((async () => {
 		const [open] = await sw.clients.matchAll({ type: 'window', includeUncontrolled: true });
-		if (!open) return void (await sw.clients.openWindow(url ?? '/'));
+		if (!open) return void (await sw.clients.openWindow(`${url ?? '/'}#timer=${encodeURIComponent(id)}`));
 		await open.focus();
 		open.postMessage({ openTimer: id });
 	})());

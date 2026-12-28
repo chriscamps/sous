@@ -1,26 +1,27 @@
 // Kitchen timers. They live outside any one page and are saved on the phone, so they
 // survive a refresh, a trip back to the ingredients, or opening another recipe.
 
-import { alertWhenDone, cancelAlert } from './alerts';
+import { untrack } from 'svelte';
+import { SvelteMap } from 'svelte/reactivity';
+import { askForAlerts, syncAlerts } from './alerts';
+import type { StepTimer } from './recipes';
+import { begin, dealtWith, due, extend, findTimer, fmtClock, isFresh, isOver, keyOf, moreFor, readSaved, withCue, type Cue, type NewTimer, type Timer } from './times';
 
-export interface Timer {
-	id: string; // recipe id + step id
-	recipeId: string;
-	stepId: string;
-	label: string;
-	endsAt: number;
-	total: number; // seconds
-	nudge?: { after: number; text: string; sign?: string }; // seconds after the start
-	href: string; // cook view this timer was started from
-}
+export { fmtDuration, type Timer } from './times';
 
 const KEY = 'sous-timers';
+const DONE_KEY = 'sous-timers-done';
 const KEEP_FINISHED_MS = 6 * 60 * 60 * 1000;
 const RING_FOR_MS = 3 * 60 * 1000;
 const RING_EVERY_MS = 2000;
 
 let list = $state<Timer[]>([]);
 let now = $state(Date.now());
+// Timers that have run and been cleared, so a step does not offer them as if they were new
+let done = $state<Record<string, number>>({});
+// Timers whose button or band is in front of the cook now
+const showing = new SvelteMap<string, number>();
+const mounted = new Map<string, number>();
 
 let audio: AudioContext | null = null;
 let lastRing = 0;
@@ -59,28 +60,36 @@ function beep() {
 	}
 }
 
-export const nudgeAt = (t: Timer) => (t.nudge ? t.endsAt - (t.total - t.nudge.after) * 1000 : Infinity);
+/** A reminder has come up, or the timer has reached a moment to do something. */
+export const isNudging = (t: Timer) => !!due(t, now);
+/** What that reminder says. */
+export const nudgeText = (t: Timer) => due(t, now)?.text;
 
-/** The reminder has come and the timer is still going. */
-export const isNudging = (t: Timer) => now >= nudgeAt(t) && now < t.endsAt;
+const reminded = new Set<string>();
 
-const nudged = new Set<string>();
+function rings(t: Timer): string | null {
+	const job = due(t, now);
+	const at = isOver(t, now) ? t.endsAt : job?.cue ? job.at : null;
+	return at === null || at <= (t.quiet ?? 0) ? null : `${t.id} ${at}`;
+}
 
 function tick() {
 	now = Date.now();
 	for (const t of list) {
-		const key = `${t.id} ${t.endsAt}`;
-		if (!isNudging(t) || nudged.has(key)) continue;
-		nudged.add(key);
+		const job = due(t, now);
+		const key = job && `${t.id} ${job.at}`;
+		if (!key || job.cue || reminded.has(key)) continue;
+		reminded.add(key);
 		// Not again after a refresh later on
-		if (now - nudgeAt(t) > 60_000) continue;
+		if (now - job.at > 60_000) continue;
 		lastRing = now;
 		beep();
 	}
 	const ringing = list.filter(t => {
-		if (now < t.endsAt) return false;
-		if (!ringingSince.has(t.id)) ringingSince.set(t.id, now);
-		return now - ringingSince.get(t.id)! < RING_FOR_MS;
+		const key = rings(t);
+		if (!key) return false;
+		if (!ringingSince.has(key)) ringingSince.set(key, now);
+		return now - ringingSince.get(key)! < RING_FOR_MS;
 	});
 	if (ringing.length && now - lastRing >= RING_EVERY_MS) {
 		lastRing = now;
@@ -92,43 +101,118 @@ function tick() {
 }
 
 function save() {
-	try { localStorage.setItem(KEY, JSON.stringify(list)); } catch { /* storage full or blocked */ }
+	try {
+		localStorage.setItem(KEY, JSON.stringify(list));
+		localStorage.setItem(DONE_KEY, JSON.stringify(done));
+	} catch { /* storage full or blocked */ }
 }
 
 function load() {
 	try {
-		const saved = JSON.parse(localStorage.getItem(KEY) ?? '[]') as Timer[];
-		list = saved.filter(t => Date.now() - t.endsAt < KEEP_FINISHED_MS);
-	} catch { list = []; }
+		list = readSaved(localStorage.getItem(KEY), Date.now(), KEEP_FINISHED_MS);
+		const saved = JSON.parse(localStorage.getItem(DONE_KEY) ?? '{}') ?? {};
+		done = Object.fromEntries(Object.entries(saved).filter(([, at]) => Date.now() - Number(at) < KEEP_FINISHED_MS)) as Record<string, number>;
+	} catch { done = {}; }
+}
+
+const byId = (id: string) => list.find(t => t.id === id);
+
+function change(id: string, to: (t: Timer) => Timer, tellPhone = true) {
+	const before = byId(id);
+	if (!before) return;
+	const after = to(before);
+	if (after === before) return;
+	list = list.map(t => (t.id === id ? after : t));
+	save();
+	tick();
+	if (tellPhone) void syncAlerts(id, () => byId(id));
 }
 
 export const timers = {
 	get list() { return list; },
 	get now() { return now; },
-	find: (recipeId: string, stepId: string) => list.find(t => t.recipeId === recipeId && t.stepId === stepId),
-	start(timer: Omit<Timer, 'id' | 'endsAt'>) {
+	find: (recipeId: string, stepId: string, timerId?: string) => findTimer(list, recipeId, stepId, timerId),
+	/** It has run and been cleared. */
+	isDone: (recipeId: string, stepId: string, timerId?: string) => keyOf({ recipeId, stepId, timerId }) in done,
+	/** `after`: the id of the timer before it in the same step, which has to end first. */
+	start(timer: NewTimer, after?: string) {
 		unlockAudio();
-		const id = `${timer.recipeId}/${timer.stepId}`;
-		if (list.some(t => t.id === id)) return;
 		now = Date.now();
-		const started = { ...timer, id, endsAt: now + timer.total * 1000 };
-		list = [...list, started];
-		save();
-		void alertWhenDone(started, () => list.some(t => t.id === id && t.endsAt === started.endsAt));
-	},
-	stop(id: string) {
-		if (list.some(t => t.id === id && t.endsAt > Date.now())) void cancelAlert(id);
-		list = list.filter(t => t.id !== id);
-		ringingSince.delete(id);
+		const next = begin(list, timer, now, after);
+		if (!next) return;
+		const { id } = next.started;
+		done = { ...done, ...Object.fromEntries(next.cleared.map(t => [keyOf(t), now])) };
+		list = next.list;
 		save();
 		tick();
+		const allowed = askForAlerts();
+		for (const t of next.cleared) if (t.id !== id) void syncAlerts(t.id, () => byId(t.id));
+		void syncAlerts(id, () => byId(id), allowed);
+	},
+	startStep(spec: StepTimer, from: { recipeId: string; stepId: string; href: string }, seconds = spec.seconds, after?: string) {
+		timers.start({ ...from, timerId: spec.id, label: spec.name, total: seconds, reminders: spec.reminders, more: spec.more }, after);
+	},
+	/** "Not ready yet": also works once the timer has been cleared. */
+	more(spec: StepTimer, from: { recipeId: string; stepId: string; href: string }) {
+		const timer = findTimer(list, from.recipeId, from.stepId, spec.id);
+		const secs = moreFor(timer ?? { more: spec.more, total: spec.seconds });
+		if (timer) timers.extend(timer.id, secs);
+		else timers.startStep({ ...spec, reminders: undefined }, from, secs);
+	},
+	extend(id: string, secs: number) {
+		unlockAudio();
+		now = Date.now();
+		change(id, t => extend(t, secs, now));
+	},
+	/** Just after a start this undoes it. Later, it means the food is done. */
+	stop(id: string) {
+		const timer = byId(id);
+		if (!timer) return;
+		now = Date.now();
+		if (!isFresh(timer, now)) done = { ...done, [keyOf(timer)]: now };
+		list = list.filter(t => t.id !== id);
+		save();
+		tick();
+		void syncAlerts(id, () => byId(id));
+	},
+	/** The reminder on show has been dealt with. */
+	remindedOf(id: string) {
+		change(id, t => { const job = due(t, now); return job ? dealtWith(t, job) : t; });
+	},
+	/** What to do when the timer shows `left` seconds. */
+	cue(id: string, cue: Cue) { untrack(() => change(id, t => withCue(t, cue))); },
+	isShowing: (t: Timer) => showing.has(keyOf(t)),
+	mount(key: string) {
+		mounted.set(key, (mounted.get(key) ?? 0) + 1);
+		return () => { const n = mounted.get(key)! - 1; if (n) mounted.set(key, n); else mounted.delete(key); };
+	},
+	/** Call while the timer is in front of the cook. Moving on clears what they have seen. */
+	show(key: string) {
+		untrack(() => showing.set(key, (showing.get(key) ?? 0) + 1));
+		return () => {
+			const n = showing.get(key)! - 1;
+			if (n) { showing.set(key, n); return; }
+			showing.delete(key);
+			const timer = list.find(t => keyOf(t) === key);
+			if (!timer) return;
+			if (isOver(timer, now)) timers.stop(timer.id);
+			else timers.remindedOf(timer.id);
+		};
+	},
+	/** The cook is on the way to it: no more noise, and nothing left behind on screens that do not show it. */
+	answer(id: string) {
+		const timer = byId(id);
+		if (!timer) return;
+		if (mounted.has(keyOf(timer))) change(id, t => ({ ...t, quiet: now }), false);
+		else if (isOver(timer, now)) timers.stop(id);
+		else timers.remindedOf(id);
 	},
 	/** Call once from the root layout. Returns the clean-up. */
 	run() {
 		load();
 		tick();
 		const interval = setInterval(tick, 500);
-		const onStorage = (e: StorageEvent) => { if (e.key === KEY) load(); };
+		const onStorage = (e: StorageEvent) => { if (e.key === KEY || e.key === DONE_KEY) load(); };
 		window.addEventListener('storage', onStorage);
 		window.addEventListener('pointerdown', unlockAudio);
 		document.addEventListener('visibilitychange', tick);
@@ -141,31 +225,51 @@ export const timers = {
 	}
 };
 
-// The choice shown after tapping a running timer, so that none is stopped by accident
-let asking = $state<{ id: string; go: () => void } | null>(null);
+/** Attach to an element to hear when it comes on screen, and when it has gone completely. */
+export const onScreen = (set: (visible: boolean) => void) => (node: Element) => {
+	const watch = new IntersectionObserver(([e]) => {
+		if (e.intersectionRatio >= 0.6) set(true);
+		else if (!e.isIntersecting) set(false);
+	}, { threshold: [0, 0.6] });
+	watch.observe(node);
+	return () => watch.disconnect();
+};
+
+type Go = (timer: Timer) => void;
+let opener: Go | null = null;
+
+function goTo(timer: Timer) {
+	if (opener) { opener(timer); return; }
+	place.save(timer.recipeId, timer.stepId);
+	location.href = timer.href;
+}
+
+// The choices shown after tapping a running timer, so that none is stopped by accident
+let asking = $state<{ id: string; go: (() => void) | null } | null>(null);
 
 export const timerMenu = {
 	get timer() { return asking && list.find(t => t.id === asking!.id); },
-	open(timer: Timer, go: () => void) { asking = { id: timer.id, go }; },
+	get canGo() { return !!asking?.go; },
+	/** A finished timer has nothing to ask, so it goes straight there. Pass null for `go` when the cook is already at the step. */
+	open(timer: Timer, go: (() => void) | null = () => goTo(timer)) {
+		if (isOver(timer, now)) { go?.(); timers.answer(timer.id); return; }
+		asking = { id: timer.id, go };
+	},
+	/** The page's own way to show a timer's step. Returns the clean-up. */
+	goWith(go: Go) { opener = go; return () => { if (opener === go) opener = null; }; },
+	/** To the step where a finished timer or reminder is dealt with. */
+	answer(timer: Timer) {
+		const stepId = (isOver(timer, now) ? timer.cues?.find(c => c.left === 0) : due(timer, now)?.cue)?.stepId;
+		timers.answer(timer.id);
+		goTo(stepId ? { ...timer, stepId } : timer);
+	},
 	close() { asking = null; },
 	go() { const go = asking?.go; asking = null; go?.(); },
+	extend(secs: number) { const id = asking?.id; asking = null; if (id) timers.extend(id, secs); },
 	stop() { const id = asking?.id; asking = null; if (id) timers.stop(id); }
 };
 
-export function fmtCountdown(timer: Timer, at: number): string {
-	const left = Math.max(0, Math.ceil((timer.endsAt - at) / 1000));
-	const h = Math.floor(left / 3600);
-	const m = Math.floor((left % 3600) / 60);
-	const s = String(left % 60).padStart(2, '0');
-	return h ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
-}
-
-export function fmtDuration(secs: number): string {
-	const h = Math.floor(secs / 3600);
-	const m = Math.floor((secs % 3600) / 60);
-	const s = secs % 60;
-	return [h && `${h} hr`, m && `${m} min`, s && `${s} sec`].filter(Boolean).join(' ');
-}
+export const fmtCountdown = (timer: Timer, at: number) => fmtClock((timer.endsAt - at) / 1000);
 
 // Where the cook had got to in each recipe, so a refresh does not send them back to step 1
 const PLACE_KEEP_MS = 6 * 60 * 60 * 1000;
@@ -183,5 +287,15 @@ export const place = {
 	},
 	clear(recipeId: string) {
 		try { localStorage.removeItem(placeKey(recipeId)); } catch { /* blocked */ }
+		done = Object.fromEntries(Object.entries(done).filter(([key]) => !key.startsWith(`${recipeId}/`)));
+		save();
 	}
 };
+
+// An alert tapped while Sous was closed opens it with the timer's id, before any page has read its place
+if (typeof window !== 'undefined' && location.hash.startsWith('#timer=')) {
+	const id = decodeURIComponent(location.hash.slice(7));
+	const timer = readSaved(localStorage.getItem(KEY), Date.now(), KEEP_FINISHED_MS).find(t => t.id === id);
+	if (timer) place.save(timer.recipeId, timer.stepId);
+	history.replaceState(history.state, '', location.pathname + location.search);
+}

@@ -6,7 +6,7 @@ import { resolve } from 'path';
 // Waiting alerts are kept on disk, so a restart or deploy does not lose them.
 
 export interface PushJob {
-	id: string; // timer id
+	id: string; // timer id, then # and a number for its reminders
 	subscription: { endpoint: string; keys: { p256dh: string; auth: string } };
 	title: string;
 	url: string;
@@ -19,7 +19,7 @@ const JOBS = resolve(DIR, 'push-jobs.json');
 const MAX_AHEAD_MS = 24 * 60 * 60 * 1000;
 const MAX_LATE_MS = 10 * 60 * 1000;
 const MAX_JOBS = 1000;
-const MAX_JOBS_PER_PHONE = 20;
+const MAX_JOBS_PER_PHONE = 60;
 
 // Only the browsers' own delivery services, so this can't be used to call other addresses
 const SERVICES = /^(fcm\.googleapis\.com|web\.push\.apple\.com|[\w-]+\.push\.apple\.com|[\w.-]+\.push\.services\.mozilla\.com|[\w.-]+\.notify\.windows\.com)$/;
@@ -73,27 +73,37 @@ async function send(job: PushJob) {
 	}
 }
 
-export function add(job: PushJob): string | null {
+/** Replaces everything waiting for this timer, so an extended one never rings at its old time. */
+export function set(timer: Pick<PushJob, 'id' | 'subscription' | 'url'>, alerts: { title: string; at: number }[]): string | null {
+	const { endpoint, keys: phone } = timer.subscription;
 	let host = '';
-	try { const u = new URL(job.subscription.endpoint); if (u.protocol === 'https:') host = u.hostname; } catch { /* rejected below */ }
-	if (!SERVICES.test(host) || !job.subscription.keys?.p256dh || !job.subscription.keys?.auth) return 'Unknown alert service';
-	if (!(job.at > Date.now() - 1000 && job.at < Date.now() + MAX_AHEAD_MS)) return 'Time out of range';
-	if (!/^\/recipe\//.test(job.url)) return 'Bad address';
-	cancel(job.subscription.endpoint, job.id);
+	try { const u = new URL(endpoint); if (u.protocol === 'https:') host = u.hostname; } catch { /* rejected below */ }
+	if (!SERVICES.test(host) || !phone?.p256dh || !phone?.auth) return 'Unknown alert service';
+	if (!alerts.length || !alerts.every(a => a.at > Date.now() - 1000 && a.at < Date.now() + MAX_AHEAD_MS)) return 'Time out of range';
+	if (!/^\/recipe\//.test(timer.url)) return 'Bad address';
+	cancel(endpoint, timer.id);
 	const all = getJobs();
-	if (all.length >= MAX_JOBS || all.filter(j => j.subscription.endpoint === job.subscription.endpoint).length >= MAX_JOBS_PER_PHONE) return 'Too many timers';
-	all.push(job);
-	schedule(job);
+	if (all.length + alerts.length > MAX_JOBS || all.filter(j => j.subscription.endpoint === endpoint).length + alerts.length > MAX_JOBS_PER_PHONE) return 'Too many timers';
+	alerts.forEach((a, i) => {
+		const job = { ...timer, ...a, id: i ? `${timer.id}#${i}` : timer.id };
+		all.push(job);
+		schedule(job);
+	});
 	writeJson(JOBS, all);
 	return null;
 }
 
+/** Also cancels the timer's reminders. */
 export function cancel(endpoint: string, id: string) {
 	const key = keyOf({ id, subscription: { endpoint } });
-	clearTimeout(timeouts.get(key));
-	timeouts.delete(key);
 	const before = getJobs();
-	jobs = before.filter(j => keyOf(j) !== key);
+	jobs = before.filter(j => {
+		const own = keyOf(j);
+		if (own !== key && !own.startsWith(`${key}#`)) return true;
+		clearTimeout(timeouts.get(own));
+		timeouts.delete(own);
+		return false;
+	});
 	if (jobs.length !== before.length) writeJson(JOBS, jobs);
 }
 
